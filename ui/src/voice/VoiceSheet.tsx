@@ -6,6 +6,7 @@ import { addPluginListener } from '@tauri-apps/api/core';
 import { Loader2, Mic, X } from 'lucide-react';
 import { create } from 'zustand';
 import { api, isAndroid } from '../api';
+import { useLens } from '../hooks/useGlass';
 import { useStore } from '../store';
 import type { VoiceChoice, VoiceResult } from '../types';
 import { execute } from './execute';
@@ -176,6 +177,26 @@ export function VoiceButton({ className = 'icon-button' }: { className?: string 
         <Mic size={18} />
       </button>
     </>
+  );
+}
+
+/// The phone's own voice button: large and always in the dock, beside the player, so voice is
+/// one tap away from every page. It glows while listening.
+export function PhoneVoiceButton({ liquid }: { liquid: boolean }) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const live = useVoice((s) => s.open && (s.phase === 'listening' || s.phase === 'thinking'));
+  useLens(ref, liquid);
+  return (
+    <button
+      ref={ref}
+      className={`phone-voice-button${liquid ? ' glass-lit' : ''}`}
+      data-live={live || undefined}
+      aria-label="Voice"
+      title="Voice"
+      onClick={startVoice}
+    >
+      <Mic size={26} aria-hidden />
+    </button>
   );
 }
 

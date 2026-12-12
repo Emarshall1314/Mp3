@@ -3747,7 +3747,7 @@ kbd {
 /* Glass the page shows through. */
 :root[data-panels='liquid']
   .app[data-phone]
-  :is(.phone-tabs, .phone-player, .phone-search-button, .glass-button) {
+  :is(.phone-tabs, .phone-player, .phone-search-button, .phone-voice-button, .glass-button) {
   background-color: color-mix(in srgb, var(--color-surface-glass) 74%, transparent);
   backdrop-filter: blur(calc(var(--blur-glass) * 0.5)) saturate(190%);
   box-shadow:
@@ -3759,7 +3759,7 @@ kbd {
 
 :root[data-panels='liquid'][data-refraction]
   .app[data-phone]
-  :is(.phone-tabs, .phone-player, .phone-search-button, .glass-button) {
+  :is(.phone-tabs, .phone-player, .phone-search-button, .phone-voice-button, .glass-button) {
   backdrop-filter: blur(calc(var(--blur-glass) * 0.4)) var(--lens, url(#cadenza-liquid))
     saturate(190%);
 }
@@ -3779,7 +3779,16 @@ kbd {
   --tabs-full: calc(var(--dock-width) - var(--search-room));
   --glide: 460ms var(--ease-spring);
 
-  height: calc(var(--base) + var(--bar));
+  /* Two rows always: the voice button keeps the upper row even with nothing playing. */
+  height: calc(var(--base) + 2 * var(--bar) + 10px);
+  pointer-events: none;
+}
+
+/* Only the pieces take touches, not the empty space between them. */
+:root[data-panels='liquid']
+  .phone-dock
+  :is(.phone-tabs, .phone-player, .phone-search-button, .phone-voice-button) {
+  pointer-events: auto;
 }
 
 :root[data-panels='liquid'] .phone-dock[data-search] {
@@ -3914,6 +3923,7 @@ kbd {
   right: var(--side);
   /* Always on the lower row, lifted to the upper one by a transform (moved by the compositor,
    * not laid out again each frame). */
+  right: calc(var(--side) + var(--bar) + 10px);
   bottom: var(--base);
   translate: 0 calc(-1 * (var(--bar) + 10px));
   height: var(--bar);
@@ -3936,7 +3946,7 @@ kbd {
 }
 
 :root[data-panels='liquid'] .phone-dock .phone-player[data-style='minimal'] {
-  left: calc(100% - var(--side) - 116px);
+  left: calc(100% - var(--side) - var(--bar) - 10px - 116px);
 }
 
 /* Collapsed: the player drops into the gap between the circle and Search. */
@@ -5215,7 +5225,9 @@ kbd {
 }
 
 /* Leaning with the page as it scrolls (hooks/useDockPhysics.ts sets --wy and --ws). */
-:root[data-panels='liquid'] .phone-dock :is(.phone-tabs, .phone-player, .phone-search-button) {
+:root[data-panels='liquid']
+  .phone-dock
+  :is(.phone-tabs, .phone-player, .phone-search-button, .phone-voice-button) {
   transform: translateY(var(--wy, 0px)) scaleY(var(--ws, 1));
 }
 
@@ -5952,4 +5964,57 @@ kbd {
 
 .ai-status.on {
   background: color-mix(in srgb, #30d158 16%, transparent);
+}
+
+/* The voice button: large, round, always in the dock beside the player. */
+.phone-dock-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-2) var(--space-2);
+}
+
+.phone-dock-top > .phone-player {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.phone-voice-button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin-left: auto;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--color-accent);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+.phone-voice-button[data-live] {
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, var(--color-accent) 35%, transparent),
+    0 8px 24px rgb(0 0 0 / 25%);
+}
+
+:root[data-panels='liquid'] .phone-dock-top {
+  display: contents;
+}
+
+:root[data-panels='liquid'] .phone-dock .phone-voice-button {
+  position: absolute;
+  right: var(--side);
+  bottom: var(--base);
+  translate: 0 calc(-1 * (var(--bar) + 10px));
+  width: var(--bar);
+  height: var(--bar);
+  margin: 0;
+  color: var(--color-accent);
+}
+
+:root[data-panels='liquid'] .app[data-phone] .phone-voice-button[data-live] {
+  color: #fff;
+  background-color: var(--color-accent);
 }

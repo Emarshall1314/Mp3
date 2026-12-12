@@ -766,6 +766,8 @@ with AI → Repair without AI → Repair with AI.
       and JSON written as text is accepted. The page says plainly whether AI is on, or what is
       still needed; a pasted key saves when you leave the field. Test:
       `openai_compatible_service_without_forced_tool_choice`.
+- [x] A large voice button always in the phone dock, on the player's row (above Search in the
+      liquid layout; beside the player in the plain one), so voice is one tap from every page.
 
 ### Next
 1. **Owner tests**:

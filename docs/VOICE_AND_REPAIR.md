@@ -100,7 +100,8 @@ All numbers are in `core/ai/src/config.rs` (`AiConfig`), overridable from settin
 ## Voice
 
 ### Listening
-- Push-to-talk: mic button in the player bar and Now Playing; on desktop a global shortcut (hold
+- Push-to-talk: mic button in the player bar and Now Playing, and on phones a large round one
+  always in the dock beside the player, above Search (`PhoneVoiceButton`); on desktop a global shortcut (hold
   to talk or tap to toggle).
 - Speech to text on the device: Android's `SpeechRecognizer` with `EXTRA_PREFER_OFFLINE` in the
   system language, through the app's Android plugin. (Desktop speech to text — whisper.cpp — is

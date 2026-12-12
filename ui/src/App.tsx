@@ -7,7 +7,7 @@ import { useCurrentTrack } from './hooks/useCurrentTrack';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { presetMenu } from './components/LayoutSettings';
 import { handleShortcut } from './shortcuts';
-import { VoiceSheet } from './voice/VoiceSheet';
+import { PhoneVoiceButton, VoiceSheet } from './voice/VoiceSheet';
 import { Sidebar } from './components/Sidebar';
 import { PlayerBar } from './components/PlayerBar';
 import { Dock } from './components/Dock';
@@ -270,7 +270,10 @@ function PhoneApp() {
         data-search={(liquid && tabs.includes('search')) || undefined}
         data-player={playing || undefined}
       >
-        <PhonePlayer liquid={liquid} />
+        <div className="phone-dock-top">
+          <PhonePlayer liquid={liquid} />
+          <PhoneVoiceButton liquid={liquid} />
+        </div>
         <PhoneTabBar
           liquid={liquid}
           collapsed={collapsed.value || searching}
