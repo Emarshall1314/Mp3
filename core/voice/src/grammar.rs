@@ -793,6 +793,10 @@ fn target(body: &str) -> Option<Intent> {
     if let Some(kind) = current {
         return Some(Intent::default().with_kind(kind, None));
     }
+    // "A random album by D12", "any song by Eminem", "a random D12 album": one of theirs.
+    if let Some(i) = random_by(body) {
+        return Some(i);
+    }
     // Decades and genres: "90s jazz", "jazz from the 90s", "1990s rock".
     if let Some((decade, genre)) = decade_genre(body) {
         let mut i = Intent::default().with_kind(Kind::Decade, genre.as_deref());
@@ -854,6 +858,51 @@ fn target(body: &str) -> Option<Intent> {
         artist: artist.map(|a| a.trim().to_owned()),
         ..Intent::default()
     })
+}
+
+/// "A random album by X" and the like: an album or song of the artist's, no name given.
+fn random_by(body: &str) -> Option<Intent> {
+    let of = |kind: Kind, artist: &str| {
+        let artist = artist.trim();
+        (!artist.is_empty()).then(|| Intent {
+            kind: Some(kind),
+            artist: Some(artist.to_owned()),
+            ..Intent::default()
+        })
+    };
+    let kind_of = |w: &str| match w {
+        "album" | "record" => Some(Kind::Album),
+        "song" | "track" => Some(Kind::Track),
+        _ => None,
+    };
+    let lead = ["a random ", "random ", "any ", "an ", "a ", "one ", "1 "];
+    // "a random album by X" / "an album from X" / "any of the albums by X"
+    for l in lead.iter().chain(["any of the ", "one of the "].iter()) {
+        let Some(rest) = body.strip_prefix(l) else {
+            continue;
+        };
+        let rest = rest.strip_prefix("random ").unwrap_or(rest);
+        for sep in [" by ", " from ", " of "] {
+            if let Some((what, artist)) = rest.split_once(sep)
+                && let Some(kind) = kind_of(what.strip_suffix('s').unwrap_or(what))
+            {
+                return of(kind, artist);
+            }
+        }
+    }
+    // "a random X album", "any X song" (only with "random" or "any": "a Radiohead album" is
+    // too close to an album's own name).
+    for l in ["a random ", "random ", "any "] {
+        let Some(rest) = body.strip_prefix(l) else {
+            continue;
+        };
+        if let Some((artist, what)) = rest.rsplit_once(' ')
+            && let Some(kind) = kind_of(what)
+        {
+            return of(kind, artist);
+        }
+    }
+    None
 }
 
 fn decade_of(word: &str) -> Option<i64> {

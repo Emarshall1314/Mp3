@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
@@ -107,6 +108,83 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     private var recognizer: SpeechRecognizer? = null
     private val main = Handler(Looper.getMainLooper())
 
+    /**
+     * The speech recogniser's own beeps (when the mic opens, when it closes, and the "didn't
+     * catch that" tone) can't be turned off, so the streams they play on are muted around them.
+     * Notification and system sounds stay muted for the whole listen. Media is muted only for
+     * the moments a beep plays, since the (ducked) music and the spoken question play on it
+     * too; speech waits for media to come back. A stream the owner had muted is left alone.
+     */
+    private val audio: AudioManager by lazy { activity.getSystemService(AudioManager::class.java) }
+    private val mutedByUs = mutableSetOf<Int>()
+    private val unmuteMedia = Runnable {
+        unmute(AudioManager.STREAM_MUSIC)
+        val next = pendingSpeech
+        pendingSpeech = null
+        next?.second?.invoke()
+    }
+
+    /** Speech waiting for media to come back: its id, and what starts it. */
+    private var pendingSpeech: Pair<String, () -> Unit>? = null
+    /** What is being said now, and since when (a question just begun is restarted, not muted). */
+    private var nowSaying: Triple<String, () -> Unit, Long>? = null
+    /** An utterance stopped only to be restarted, so its stop doesn't count as finished. */
+    private var restarting: String? = null
+    private val unmuteAll = Runnable {
+        mutedByUs.toList().forEach { unmute(it) }
+    }
+
+    private fun mute(stream: Int) {
+        if (stream in mutedByUs) return
+        try {
+            if (audio.isStreamMute(stream)) return
+            audio.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
+            mutedByUs.add(stream)
+        } catch (_: Exception) {
+            // Do Not Disturb can refuse changes to notification sounds; then the beep plays.
+        }
+    }
+
+    private fun unmute(stream: Int) {
+        if (!mutedByUs.remove(stream)) return
+        try {
+            audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0)
+        } catch (_: Exception) {}
+    }
+
+    /** Mutes media for the next [ms] (a beep is about to play). */
+    private fun muteMediaFor(ms: Long) {
+        main.removeCallbacks(unmuteMedia)
+        mute(AudioManager.STREAM_MUSIC)
+        main.postDelayed(unmuteMedia, ms)
+    }
+
+    private fun hushBeeps() {
+        main.removeCallbacks(unmuteAll)
+        mute(AudioManager.STREAM_NOTIFICATION)
+        mute(AudioManager.STREAM_SYSTEM)
+        // A question that has only just begun ("Which one…") starts again once the opening
+        // beep is past, rather than being muted halfway through.
+        val saying = nowSaying
+        val engine = tts
+        if (saying != null && engine != null && engine.isSpeaking &&
+            System.currentTimeMillis() - saying.third < 1500
+        ) {
+            restarting = saying.first
+            engine.stop()
+            pendingSpeech = saying.first to saying.second
+        }
+        // The opening beep: until the recogniser is ready (then a moment more).
+        muteMediaFor(2500)
+    }
+
+    /** After the recogniser is gone: long enough for its closing beep to have played. */
+    private fun unhushBeeps() {
+        muteMediaFor(450)
+        main.removeCallbacks(unmuteAll)
+        main.postDelayed(unmuteAll, 450)
+    }
+
     /** The system's text-to-speech, for the assistant's short spoken replies. */
     private var tts: TextToSpeech? = null
     private var ttsReady = false
@@ -123,7 +201,9 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
                 override fun onDone(id: String?) = settle(id)
                 @Deprecated("Deprecated in Java")
                 override fun onError(id: String?) = settle(id)
-                override fun onStop(id: String?, interrupted: Boolean) = settle(id)
+                override fun onStop(id: String?, interrupted: Boolean) {
+                    if (id != null && id == restarting) restarting = null else settle(id)
+                }
             })
         }
     }
@@ -175,9 +255,22 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         if (text.isBlank() || engine == null || !ttsReady) return invoke.resolve()
         val id = "say-${System.nanoTime()}"
         synchronized(ttsWaiting) { ttsWaiting[id] = invoke }
-        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) settle(id)
+        lateinit var go: () -> Unit
+        go = {
+            nowSaying = Triple(id, go, System.currentTimeMillis())
+            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) settle(id)
+        }
+        main.post {
+            // Media is muted while a recogniser beep plays; speak once it's back.
+            if (AudioManager.STREAM_MUSIC in mutedByUs) {
+                pendingSpeech?.let { settle(it.first) }
+                pendingSpeech = id to go
+            } else {
+                go()
+            }
+        }
         // Never leave the conversation hanging on a silent engine.
-        main.postDelayed({ settle(id) }, 8000)
+        main.postDelayed({ settle(id) }, 12000)
     }
 
     /** The optional wake word (off until the owner turns it on); see [WakeWord]. */
@@ -234,6 +327,10 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onDestroy(activity: AppCompatActivity) {
+        // Never leave the phone's sounds muted if the app closes mid-listen.
+        main.removeCallbacks(unmuteAll)
+        main.removeCallbacks(unmuteMedia)
+        mutedByUs.toList().forEach { unmute(it) }
         wake.destroy()
     }
 
@@ -266,6 +363,10 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     /** Stops a reply mid-sentence (a choice was tapped); its `speak` resolves. */
     @Command
     fun stopSpeaking(invoke: Invoke) {
+        main.post {
+            pendingSpeech?.let { settle(it.first) }
+            pendingSpeech = null
+        }
         tts?.stop()
         invoke.resolve()
     }
@@ -325,13 +426,17 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             done = true
             main.removeCallbacks(settleOnPartial)
             PlaybackService.listening = false
+            unhushBeeps()
             wake.resume()
             invoke.resolve(result.put("onDevice", onDevice))
             r.destroy()
             if (recognizer === r) recognizer = null
         }
         r.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onReadyForSpeech(params: Bundle?) {
+                // The opening beep plays about now.
+                muteMediaFor(350)
+            }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float) {
                 // About 20 a second is plenty for the waves.
@@ -343,6 +448,8 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {
+                // The closing beep may come before the result does.
+                muteMediaFor(1500)
                 // The final result usually follows quickly; if not, what was heard so far will do
                 // (later when it stops on "play…", which has more coming).
                 main.removeCallbacks(settleOnPartial)
@@ -399,6 +506,7 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             }
         }
         PlaybackService.listening = true
+        hushBeeps()
         r.startListening(intent)
     }
 

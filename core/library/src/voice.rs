@@ -47,8 +47,9 @@ impl Library {
                  WHERE t.missing_since IS NULL AND t.artist <> ''
                  GROUP BY t.artist
                  UNION
-                 SELECT t.albumartist, MIN(t.sort_artist), COALESCE(SUM(u.play_count), 0)
+                 SELECT t.albumartist, COALESCE(MIN(a.sort_artist), ''), COALESCE(SUM(u.play_count), 0)
                  FROM tracks t LEFT JOIN user_data u ON u.track_uid = t.uid
+                 LEFT JOIN albums a ON a.id = t.album_id
                  WHERE t.missing_since IS NULL AND t.albumartist <> '' AND t.albumartist <> t.artist
                  GROUP BY t.albumartist",
             )?;

@@ -85,3 +85,12 @@ fix my tags | run open_repair
 play the album with the blue cover I had on last week | ai
 something mellow for a rainy afternoon | ai
 play zzyzx qwerty | ai
+# One of an artist's albums or songs, at random (Van Halen and The Beatles have one album each).
+play a random album by van halen | run play album:3
+play any album by the beatles | run play album:4
+play a random van halen album | run play album:3
+put on an album by AC/DC | run play album:11
+play a random song by radiohead | run play track:t1
+shuffle a random album by van halen | run shuffle_play album:3
+play an album by band | choose target
+play a random album by bjork | run play album:12

@@ -114,3 +114,19 @@ fn every_phrase_does_what_the_table_says() {
         failures.join("\n")
     );
 }
+
+#[test]
+fn a_random_album_is_one_of_theirs_and_varies() {
+    let ctx = library();
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..60 {
+        seen.insert(describe("play a random album by radiohead", &ctx));
+    }
+    let want: std::collections::HashSet<String> = ["run play album:1", "run play album:2"]
+        .map(str::to_owned)
+        .into();
+    assert_eq!(seen, want);
+    // An artist with no albums isn't played some other way: it's not found locally, which
+    // hands it to the AI path (when there is one).
+    assert_eq!(describe("play a random album by kesha", &ctx), "ai");
+}

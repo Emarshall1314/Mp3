@@ -225,14 +225,25 @@ export async function listen() {
   // The question being read out while it already listens, so you can answer over it.
   let speaking = false;
   let prompt = '';
+  let question = '';
   const hush = () => {
     if (speaking) void api.stopSpeaking().catch(() => undefined);
   };
   try {
     for (;;) {
       const early = tapped as VoiceChoice | null;
+      // The mic opens first, then the question is asked: Android mutes the moment its
+      // listening beep plays, and holds speech until that's past.
+      const listening: ReturnType<typeof hearOnce> = early
+        ? Promise.resolve({ text: null })
+        : hearOnce();
+      if (question) {
+        speaking = true;
+        void say(question).finally(() => (speaking = false));
+        question = '';
+      }
       const overSpeech = speaking;
-      const heard = early ? { text: null } : await hearOnce();
+      const heard = await listening;
       if (cancelled()) return;
       const tap = tapped as VoiceChoice | null;
       tapped = null;
@@ -297,8 +308,7 @@ export async function listen() {
         // Read out while already listening: answer whenever you like, even mid-list. Long lists
         // are just "Which one?"; the choices are on screen, numbered.
         prompt = o.options.length <= 4 ? askWhich(o.options) : 'Which one?';
-        speaking = true;
-        void say(prompt).finally(() => (speaking = false));
+        question = prompt;
         continue;
       }
       if (o.kind === 'ask') {

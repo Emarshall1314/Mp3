@@ -59,6 +59,22 @@ impl VoiceCache {
     }
 }
 
+/// A sort name is the same name rearranged ("Beatles, The", "West, Kanye"). One that isn't
+/// (a mis-tagged file's "50 Cent" on a Kanye West album) would make the artist answer to
+/// someone else's name.
+fn same_words(sort: &str, name: &str) -> bool {
+    let words = |s: &str| -> Vec<String> {
+        s.to_lowercase()
+            .split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty() && *w != "the")
+            .map(str::to_owned)
+            .collect()
+    };
+    let n = words(name);
+    let s = words(sort);
+    !s.is_empty() && s.iter().all(|w| n.contains(w))
+}
+
 impl Cadenza {
     fn voice_index(&self) -> Result<Arc<Index>> {
         let mut slot = self
@@ -83,7 +99,10 @@ impl Cadenza {
         let mut entries = Vec::new();
         for (name, sort, plays) in names.artists {
             let mut al = alias_for(Kind::Artist, &name);
-            if !sort.is_empty() && sort.to_lowercase() != name.to_lowercase() {
+            if !sort.is_empty()
+                && sort.to_lowercase() != name.to_lowercase()
+                && same_words(&sort, &name)
+            {
                 al.push(sort);
             }
             entries.push(Entry {
@@ -495,5 +514,21 @@ impl Cadenza {
         }
         self.voice.invalidate();
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::same_words;
+
+    #[test]
+    fn only_a_rearranged_name_counts_as_a_sort_name() {
+        assert!(same_words("Beatles, The", "The Beatles"));
+        assert!(same_words("West, Kanye", "Kanye West"));
+        assert!(same_words("Eminem", "eminem"));
+        // Another artist's sort name, picked up from a song on their album.
+        assert!(!same_words("50 Cent", "Kanye West"));
+        assert!(!same_words("50 Cent", "eminem"));
+        assert!(!same_words("", "Kanye West"));
     }
 }

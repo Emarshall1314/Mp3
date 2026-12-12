@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::matcher::{Entry, Index, Match, decisive};
+use crate::normalise::fold;
 use crate::schema::{Action, Intent, Kind, Question};
 
 /// What the app knows besides the library.
@@ -172,6 +173,39 @@ pub fn pick(intent: &Intent, field: Field, choice: Choice, ctx: &Context) -> Out
     resolve_with(intent, ctx, Some((field, choice)))
 }
 
+/// One of the artist's albums or songs, at random.
+fn one_of_theirs(index: &Index, artist: &Choice, kind: Kind) -> Option<Choice> {
+    use std::hash::{BuildHasher, Hasher};
+    let who = fold(&artist.label);
+    let theirs: Vec<&Entry> = index
+        .entries()
+        .iter()
+        .filter(|e| e.kind == kind && e.artist.as_deref().is_some_and(|a| fold(a) == who))
+        .collect();
+    if theirs.is_empty() {
+        return None;
+    }
+    let roll = std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish();
+    let pick = theirs[(roll % theirs.len() as u64) as usize];
+    Some(Choice::of(pick))
+}
+
+fn none_of_theirs(artist: &Choice, kind: Kind) -> Outcome {
+    Outcome::NotFound {
+        message: format!(
+            "No {} by {}",
+            if kind == Kind::Album {
+                "albums"
+            } else {
+                "songs"
+            },
+            artist.label
+        ),
+    }
+}
+
 fn nothing_playing() -> Outcome {
     Outcome::NotFound {
         message: "Nothing is playing".to_owned(),
@@ -235,8 +269,43 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
             };
         }
         Action::Play | Action::Shuffle | Action::PlayNext | Action::PlayLater => {
+            // "A random album by D12": no name, just whose.
+            let random_kind = match intent.kind {
+                Some(k @ (Kind::Album | Kind::Track))
+                    if intent.name.as_deref().is_none_or(|n| n.trim().is_empty()) =>
+                {
+                    Some(k)
+                }
+                _ => None,
+            };
             if let Some(c) = picked_for(Field::Target) {
-                r.target = Some(c);
+                r.target = Some(match random_kind {
+                    Some(k) if c.kind == Kind::Artist => match one_of_theirs(&ctx.library, &c, k) {
+                        Some(x) => x,
+                        None => return none_of_theirs(&c, k),
+                    },
+                    _ => c,
+                });
+            } else if let (Some(k), Some(artist)) = (random_kind, intent.artist.as_deref()) {
+                match lookup(&ctx.library, artist, None, &[Kind::Artist]) {
+                    Found::One(a) => match one_of_theirs(&ctx.library, &a, k) {
+                        Some(x) => r.target = Some(x),
+                        None => return none_of_theirs(&a, k),
+                    },
+                    Found::Many(options) => {
+                        return Outcome::Choose {
+                            intent: intent.clone(),
+                            field: Field::Target,
+                            prompt: format!("Which {artist}?"),
+                            options,
+                        };
+                    }
+                    Found::None => {
+                        return Outcome::NotFound {
+                            message: format!("Couldn't find {artist}"),
+                        };
+                    }
+                }
             } else {
                 match intent.kind {
                     Some(k @ (Kind::CurrentTrack | Kind::CurrentAlbum | Kind::CurrentArtist)) => {

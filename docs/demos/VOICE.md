@@ -9,7 +9,11 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
 1. Play something. Tap the large **microphone** in the dock (beside the player, above Search).
    The first time, allow the microphone. Coloured waves rise along the bottom and follow your
    voice, the words appear as you speak, and the music drops to a quarter of its volume.
-   Listening ends within about a second of you stopping: no late beep.
+   Listening ends within about a second of you stopping. No beeps when the mic opens or closes
+   (music dips silent for a moment instead), and none after "didn't catch that".
+   Say "play 50 Cent" (or any artist): only that artist, or real sound-alikes, are offered.
+   Say "play a random album by" an artist with several albums, a few times: a different one
+   of theirs each time, straight away.
    - For fully offline recognition the phone needs its offline language pack (Settings → System →
      Languages → On-device speech, or Google app → Settings → Voice → Offline speech recognition).
      Without one, Android may send the audio to Google; the error says so if it can't.

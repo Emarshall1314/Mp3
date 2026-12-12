@@ -796,6 +796,20 @@ with AI → Repair without AI → Repair with AI.
       Artist* (the album artist, plus the song's own artist when it's a different single name),
       followed by the usual song actions; choosing one closes Now Playing first. Menus taller than
       the screen now stay on it and scroll (they were measured mid pop-in animation, at 94%).
+- [x] "Play 50 Cent" offered Kanye West and eminem: an album artist took its alternative name
+      from the sort tag of a song by someone else on the album (and "50 Cent" sorts first).
+      Album artists now use the album's own sort name, and a sort name only counts if it is
+      the same name rearranged ("Beatles, The"). Test: `only_a_rearranged_name_counts_as_a_sort_name`.
+- [x] No more beeps around listening. They are the phone's speech recogniser's, and it can't
+      be told not to play them, so Cadenza mutes notification and system sounds while the mic
+      is open, and media only for the moments the beeps play (the mic opening, closing, "didn't
+      catch that"). The spoken question waits for media to come back, and the mic now opens
+      before it's asked. A stream you had muted yourself is left alone; nothing stays muted if
+      the app closes mid-listen.
+- [x] "Play a random album by D12" (also "any album by…", "an album from…", "a random D12
+      album", "a random song by…") plays one of that artist's albums or songs at random. It was
+      read as a name, "a random album", and came closest to the genre R&B. Tests: the phrase
+      table, `a_random_album_is_one_of_theirs_and_varies`.
 
 ### Next
 1. **Owner tests**:
