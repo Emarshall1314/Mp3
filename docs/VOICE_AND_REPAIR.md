@@ -54,6 +54,13 @@ Status per step is in `docs/PROGRESS.md`; what to click is in `docs/demos/VOICE.
 
 - **Modes per feature**: Off, Local only, Cloud allowed (default). Cloud allowed falls back to the
   local provider until a key exists (`FeatureAi::route`). Everything without AI works in every mode.
+- **The settings page asks questions rather than showing modes** (`ui/src/ai/setup.ts`): *Use AI?*
+  (No AI / Use AI), then *Where should it run?* (On this device: Ollama or LM Studio at localhost,
+  desktop only, since no model ships inside the app; Local AI on my network: a server type and the
+  computer's address; Cloud: a service, its key and a model), then which features use it. The
+  answers become the per-feature modes above: No AI and unticked features are Off, the first two
+  places are Local only, Cloud is Cloud allowed. The log, What Leaves This Device and every number
+  sit under Advanced.
 - **Providers**: one adapter interface (`adapters::build` / `adapters::parse`) over Anthropic
   (Messages API), OpenAI (chat completions), Google Gemini (generateContent), any
   OpenAI-compatible server, and Ollama (its OpenAI-compatible endpoint). LM Studio is

@@ -1,174 +1,285 @@
-import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { useEffect, useRef, useState } from 'react';
+import { api, isAndroid } from '../api';
 import { attempt } from '../store';
+import {
+  CLOUDS,
+  SERVERS,
+  localAddress,
+  readSetup,
+  startingProvider,
+  writeSetup,
+  type Setup,
+  type Where,
+} from '../ai/setup';
 import type {
   AiFeature,
   AiLogEntry,
-  AiMode,
   AiOverview,
   AiProvider,
   AiRoute,
   AiSettings as Settings,
   CapabilityReport,
-  FeatureAi,
   ProviderSettings,
 } from '../types';
 
-const PROVIDERS: { kind: AiProvider; name: string; cloud: boolean; needsUrl: boolean }[] = [
-  { kind: 'anthropic', name: 'Anthropic', cloud: true, needsUrl: false },
-  { kind: 'open-ai', name: 'OpenAI', cloud: true, needsUrl: false },
-  { kind: 'gemini', name: 'Google Gemini', cloud: true, needsUrl: false },
-  { kind: 'open-ai-compatible', name: 'OpenAI-compatible server', cloud: true, needsUrl: true },
-  { kind: 'ollama', name: 'Ollama', cloud: false, needsUrl: false },
-];
-
-const providerName = (k: AiProvider) => PROVIDERS.find((p) => p.kind === k)?.name ?? k;
+const NAMES: Record<AiProvider, string> = {
+  anthropic: 'Anthropic',
+  'open-ai': 'OpenAI',
+  gemini: 'Google Gemini',
+  'open-ai-compatible': 'OpenAI-compatible',
+  ollama: 'Ollama',
+};
 
 const FEATURES: { id: AiFeature; name: string; what: string }[] = [
   {
     id: 'voice',
     name: 'Voice',
-    what: 'Loose requests (“that blue album I played last week”) and names the grammar can’t place.',
+    what: 'loose requests (“that blue album I played last week”)',
   },
   {
     id: 'repair',
     name: 'Library Repair',
-    what: 'Close-match decisions and tag clean-up, album by album.',
+    what: 'close-match decisions and tag clean-up',
+  },
+];
+
+const PLACES: { id: Where; name: string; what: string }[] = [
+  {
+    id: 'device',
+    name: 'On this device',
+    what: 'A model running on this computer, in Ollama or LM Studio. Nothing leaves it.',
+  },
+  {
+    id: 'network',
+    name: 'Local AI on my network',
+    what: 'A computer at home runs the model. Nothing leaves your network.',
+  },
+  {
+    id: 'cloud',
+    name: 'Cloud',
+    what: 'Anthropic, OpenAI, Gemini or another service. Needs an API key; stays within a budget.',
   },
 ];
 
 function routeText(r: AiRoute): string {
   if (r.kind === 'none') return r.reason;
   const where = r.local ? 'on your network' : 'in the cloud';
-  return `Uses ${providerName(r.settings.kind)} (${r.settings.model}) ${where}`;
+  return `Ready: ${NAMES[r.settings.kind]} (${r.settings.model}) ${where}.`;
 }
 
 function money(usd: number): string {
   return usd < 0.01 && usd > 0 ? `$${usd.toFixed(4)}` : `$${usd.toFixed(2)}`;
 }
 
-function ProviderFields({
+/// "192.168.1.20", "studio.local:1234" or a full address, as the address of the server's API.
+function toAddress(text: string, kind: AiProvider): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  if (t.includes('://')) return t;
+  const port = SERVERS.find((s) => s.kind === kind)?.port ?? 11434;
+  const host = t.replace(/\/+$/, '');
+  return /:\d+$/.test(host) ? `http://${host}/v1` : `http://${host}:${port}/v1`;
+}
+
+function Choice({
+  on,
+  name,
+  what,
+  disabled,
+  onPick,
+}: {
+  on: boolean;
+  name: string;
+  what: string;
+  disabled?: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={on}
+      className={on ? 'ai-choice on' : 'ai-choice'}
+      disabled={disabled}
+      onClick={onPick}
+    >
+      <strong>{name}</strong>
+      <span className="muted small">{what}</span>
+    </button>
+  );
+}
+
+function KeyField({
+  kind,
+  overview,
+  update,
+}: {
+  kind: AiProvider;
+  overview: AiOverview;
+  update: (o: AiOverview) => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const has = overview.keys.includes(kind);
+  return (
+    <form
+      className="field-row"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void attempt(api.setAiKey(kind, draft)).then((o) => {
+          if (o) update(o);
+          setDraft('');
+        });
+      }}
+    >
+      <span>API key</span>
+      <input
+        type="password"
+        autoComplete="off"
+        aria-label={`${NAMES[kind]} API key`}
+        placeholder={has ? 'Stored' : 'Paste a key'}
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+      />
+      {draft ? (
+        <button className="pill" type="submit">
+          Save
+        </button>
+      ) : (
+        has && (
+          <button
+            className="pill"
+            type="button"
+            onClick={() => void attempt(api.setAiKey(kind, null)).then((o) => o && update(o))}
+          >
+            Remove
+          </button>
+        )
+      )}
+    </form>
+  );
+}
+
+/// The third question: which model, and where exactly.
+function ModelFields({
+  where,
   value,
-  local,
-  suggested,
+  overview,
+  update,
   onChange,
 }: {
-  value: ProviderSettings | null;
-  local: boolean;
-  suggested: [AiProvider, string][];
-  onChange: (p: ProviderSettings | null) => void;
+  where: Where;
+  value: ProviderSettings;
+  overview: AiOverview;
+  update: (o: AiOverview) => void;
+  onChange: (p: ProviderSettings) => void;
 }) {
-  const choices = local
-    ? PROVIDERS.filter((p) => !p.cloud || p.needsUrl)
-    : PROVIDERS.filter((p) => p.cloud);
-  const kind = value?.kind ?? '';
-  const needsUrl = local || PROVIDERS.find((p) => p.kind === kind)?.needsUrl;
-  return (
-    <>
-      <label className="field-row">
-        <span>{local ? 'Local server' : 'Provider'}</span>
-        <select
-          value={kind}
-          onChange={(e) => {
-            const k = e.target.value as AiProvider | '';
-            if (!k) return onChange(null);
-            const model = suggested.find(([p]) => p === k)?.[1] ?? value?.model ?? '';
-            onChange({ kind: k, model, base_url: value?.base_url ?? null });
-          }}
-        >
-          <option value="">None</option>
-          {choices.map((p) => (
-            <option key={p.kind} value={p.kind}>
-              {p.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {value && (
+  const [addr, setAddr] = useState(value.base_url ?? '');
+  const suggested = (k: AiProvider) => overview.suggested.find(([p]) => p === k)?.[1];
+  const pick = (kind: AiProvider) => {
+    const model = suggested(kind) ?? (where === 'cloud' ? '' : value.model);
+    let base_url: string | null = null;
+    if (where === 'device') base_url = localAddress(kind);
+    if (where === 'network') base_url = toAddress(addr, kind);
+    onChange({ kind, model, base_url });
+  };
+  if (where === 'cloud') {
+    const cloud = CLOUDS.find((c) => c.kind === value.kind);
+    return (
+      <>
+        <label className="field-row">
+          <span>Service</span>
+          <select value={value.kind} onChange={(e) => pick(e.target.value as AiProvider)}>
+            {CLOUDS.map((c) => (
+              <option key={c.kind} value={c.kind}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {cloud?.needsUrl && (
+          <label className="field-row">
+            <span>Address</span>
+            <input
+              value={value.base_url ?? ''}
+              placeholder="https://api.deepseek.com/v1"
+              onChange={(e) => onChange({ ...value, base_url: e.target.value || null })}
+            />
+          </label>
+        )}
+        <KeyField key={value.kind} kind={value.kind} overview={overview} update={update} />
         <label className="field-row">
           <span>Model</span>
           <input
             value={value.model}
-            placeholder={local ? 'e.g. a model you’ve pulled' : 'model name'}
+            placeholder={suggested(value.kind) ?? 'model name'}
             onChange={(e) => onChange({ ...value, model: e.target.value })}
           />
         </label>
-      )}
-      {value && needsUrl && (
+      </>
+    );
+  }
+  return (
+    <>
+      <label className="field-row">
+        <span>Runs in</span>
+        <select value={value.kind} onChange={(e) => pick(e.target.value as AiProvider)}>
+          {SERVERS.map((s) => (
+            <option key={s.kind} value={s.kind}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {where === 'network' && (
         <label className="field-row">
-          <span>Address</span>
+          <span>Computer’s address</span>
           <input
-            value={value.base_url ?? ''}
-            placeholder={value.kind === 'ollama' ? 'http://localhost:11434/v1' : 'https://…/v1'}
-            onChange={(e) => onChange({ ...value, base_url: e.target.value || null })}
+            value={addr}
+            placeholder="192.168.1.20 or studio.local"
+            onChange={(e) => {
+              setAddr(e.target.value);
+              onChange({ ...value, base_url: toAddress(e.target.value, value.kind) });
+            }}
           />
         </label>
       )}
+      <label className="field-row">
+        <span>Model</span>
+        <input
+          value={value.model}
+          placeholder={value.kind === 'ollama' ? 'e.g. llama3.1 (one you’ve pulled)' : 'model name'}
+          onChange={(e) => onChange({ ...value, model: e.target.value })}
+        />
+      </label>
+      <p className="muted small">
+        {where === 'device'
+          ? `Cadenza talks to it at ${value.base_url ?? localAddress(value.kind)}.`
+          : value.base_url
+            ? `Cadenza talks to it at ${value.base_url}. On that computer, let it accept connections from the network.`
+            : 'The address of the computer running it, on your home network.'}
+      </p>
     </>
   );
 }
 
-function Feature({
-  f,
-  overview,
-  save,
-}: {
-  f: (typeof FEATURES)[number];
-  overview: AiOverview;
-  save: (s: Settings) => void;
-}) {
-  const s = overview.settings[f.id];
-  const route = f.id === 'voice' ? overview.voiceRoute : overview.repairRoute;
+function Check({ feature, target }: { feature: AiFeature; target: ProviderSettings }) {
   const [report, setReport] = useState<CapabilityReport | null>(null);
   const [checking, setChecking] = useState(false);
-  const set = (next: FeatureAi) => save({ ...overview.settings, [f.id]: next });
-  const target = route.kind === 'provider' ? route.settings : null;
   return (
-    <div className="settings-group">
-      <h2>{f.name}</h2>
-      <p className="muted small">{f.what}</p>
-      <label className="field-row">
-        <span>AI</span>
-        <select value={s.mode} onChange={(e) => set({ ...s, mode: e.target.value as AiMode })}>
-          <option value="off">Off</option>
-          <option value="local">Local only (this device or your network)</option>
-          <option value="cloud">Cloud allowed</option>
-        </select>
-      </label>
-      {s.mode === 'cloud' && (
-        <ProviderFields
-          value={s.cloud}
-          local={false}
-          suggested={overview.suggested}
-          onChange={(cloud) => set({ ...s, cloud })}
-        />
-      )}
-      {s.mode !== 'off' && (
-        <ProviderFields
-          value={s.local}
-          local
-          suggested={overview.suggested}
-          onChange={(l) => set({ ...s, local: l })}
-        />
-      )}
-      <p className="muted small" role="status">
-        {routeText(route)}
-      </p>
-      {target && (
-        <button
-          className="pill"
-          disabled={checking}
-          onClick={() => {
-            setChecking(true);
-            setReport(null);
-            void attempt(api.aiCheck(f.id, target))
-              .then((r) => r && setReport(r))
-              .finally(() => setChecking(false));
-          }}
-        >
-          {checking ? 'Checking…' : 'Check this model'}
-        </button>
-      )}
+    <>
+      <button
+        className="pill"
+        disabled={checking}
+        onClick={() => {
+          setChecking(true);
+          setReport(null);
+          void attempt(api.aiCheck(feature, target))
+            .then((r) => r && setReport(r))
+            .finally(() => setChecking(false));
+        }}
+      >
+        {checking ? 'Checking…' : 'Check this model'}
+      </button>
       {report && (
         <div className="ai-report">
           <p className={report.ok ? '' : 'error'}>{report.summary}</p>
@@ -188,64 +299,7 @@ function Feature({
           </ul>
         </div>
       )}
-    </div>
-  );
-}
-
-function Keys({ overview, update }: { overview: AiOverview; update: (o: AiOverview) => void }) {
-  const [drafts, setDrafts] = useState<Partial<Record<AiProvider, string>>>({});
-  return (
-    <div className="settings-group">
-      <h2>API Keys</h2>
-      <p className="muted small">
-        Kept in {overview.keyStorage}, never in settings, logs or sync. A key is only sent to its
-        own provider.
-      </p>
-      {PROVIDERS.filter((p) => p.cloud).map((p) => {
-        const has = overview.keys.includes(p.kind);
-        const draft = drafts[p.kind] ?? '';
-        return (
-          <form
-            key={p.kind}
-            className="field-row"
-            onSubmit={(e) => {
-              e.preventDefault();
-              void attempt(api.setAiKey(p.kind, draft)).then((o) => {
-                if (o) update(o);
-                setDrafts((d) => ({ ...d, [p.kind]: '' }));
-              });
-            }}
-          >
-            <span>{p.name}</span>
-            <input
-              type="password"
-              autoComplete="off"
-              aria-label={`${p.name} API key`}
-              placeholder={has ? 'Stored' : 'Paste a key'}
-              value={draft}
-              onChange={(e) => setDrafts((d) => ({ ...d, [p.kind]: e.target.value }))}
-            />
-            {draft ? (
-              <button className="pill" type="submit">
-                Save
-              </button>
-            ) : (
-              has && (
-                <button
-                  className="pill"
-                  type="button"
-                  onClick={() =>
-                    void attempt(api.setAiKey(p.kind, null)).then((o) => o && update(o))
-                  }
-                >
-                  Remove
-                </button>
-              )
-            )}
-          </form>
-        );
-      })}
-    </div>
+    </>
   );
 }
 
@@ -258,7 +312,7 @@ function Log() {
   if (!log) return null;
   return (
     <div className="settings-group">
-      <h2>Request Log</h2>
+      <h3>Request Log</h3>
       <p className="muted small">
         Every request: when, to whom, what was sent, and what it cost. Keys are never logged.
       </p>
@@ -274,7 +328,7 @@ function Log() {
                   {e.summary}
                 </span>
                 <span className="muted small">
-                  {new Date(e.at * 1000).toLocaleString()} · {providerName(e.provider)} {e.model}
+                  {new Date(e.at * 1000).toLocaleString()} · {NAMES[e.provider]} {e.model}
                   {e.local ? ' (local)' : ''} · {e.inputTokens}+{e.outputTokens} tokens ·{' '}
                   {e.cached ? 'from cache' : money(e.costUsd)}
                   {e.error ? ` · ${e.error}` : ''}
@@ -307,8 +361,8 @@ function Numbers({ overview, save }: { overview: AiOverview; save: (s: Settings)
   const [text, setText] = useState(() => JSON.stringify(overview.config, null, 2));
   const [error, setError] = useState<string | null>(null);
   return (
-    <details className="settings-group">
-      <summary>Every Number</summary>
+    <div className="settings-group">
+      <h3>Every Number</h3>
       <p className="muted small">
         Timeouts, token caps, effort, prices per million tokens, the budget. Only values that differ
         from the defaults are saved.
@@ -339,67 +393,188 @@ function Numbers({ overview, save }: { overview: AiOverview; save: (s: Settings)
       >
         Save Numbers
       </button>
-    </details>
+    </div>
   );
 }
 
-/// Settings → AI: per feature, whether AI may be used and which model; keys; the monthly budget;
-/// what is sent; the request log.
+/// Settings → AI, as three questions: use AI at all? where does it run? which model? The answers
+/// become the per-feature settings the core routes by; everything else sits under Advanced.
 export function AiSettings() {
   const [overview, setOverview] = useState<AiOverview | null>(null);
+  const [setup, setSetup] = useState<Setup | null>(null);
+  // What was chosen for each place, so switching back and forth doesn't lose it.
+  const remembered = useRef<Partial<Record<Where, ProviderSettings>>>({});
   useEffect(() => {
-    void api.aiOverview().then(setOverview);
+    void api.aiOverview().then((o) => {
+      setOverview(o);
+      const s = readSetup(o.settings);
+      if (s.where && s.provider) remembered.current[s.where] = s.provider;
+      setSetup(s);
+    });
   }, []);
-  if (!overview) return null;
+  if (!overview || !setup) return null;
+
   const save = (s: Settings) => {
     setOverview({ ...overview, settings: s });
     void attempt(api.setAiSettings(s)).then((o) => o && setOverview(o));
   };
+  const answer = (next: Setup) => {
+    if (next.where && next.provider) remembered.current[next.where] = next.provider;
+    setSetup(next);
+    save(writeSetup(overview.settings, next));
+  };
+  const goTo = (where: Where) =>
+    answer({
+      ...setup,
+      where,
+      provider: remembered.current[where] ?? startingProvider(where, overview.suggested),
+    });
+
+  const used = FEATURES.filter((f) => setup[f.id]);
+  const route = (f: AiFeature) => (f === 'voice' ? overview.voiceRoute : overview.repairRoute);
+  const ready = used.map((f) => route(f.id)).find((r) => r.kind === 'provider');
   const budget = overview.budget;
+
   return (
     <>
       <div className="settings-group">
         <h2>AI</h2>
         <p className="muted small">
-          Optional. Everything works without it; AI helps with loose voice requests and hard repair
-          decisions. Cloud use is off until you add a key, and stays within the budget below.
+          Optional. Everything in Cadenza works without it; AI only helps with loose voice requests
+          and hard repair decisions.
         </p>
-        <label className="field-row">
-          <span>Monthly budget (US$)</span>
-          <input
-            type="number"
-            min={0}
-            step={0.5}
-            value={budget}
-            onChange={(e) =>
-              save({
-                ...overview.settings,
-                config: {
-                  ...(overview.settings.config ?? {}),
-                  monthly_budget_usd: Math.max(0, Number(e.target.value) || 0),
-                },
+        <h3>Use AI?</h3>
+        <div className="ai-choices two" role="radiogroup" aria-label="Use AI?">
+          <Choice
+            on={!setup.on}
+            name="No AI"
+            what="Nothing is ever sent anywhere."
+            onPick={() => answer({ ...setup, on: false })}
+          />
+          <Choice
+            on={setup.on}
+            name="Use AI"
+            what="Choose where it runs next."
+            onPick={() =>
+              answer({
+                ...setup,
+                on: true,
+                voice: setup.voice || !setup.repair,
+                repair: setup.repair || !setup.voice,
               })
             }
           />
-        </label>
-        <p className="muted small">
-          {money(overview.spentThisMonth)} spent this month of {money(budget)}.
-        </p>
+        </div>
       </div>
-      {FEATURES.map((f) => (
-        <Feature key={f.id} f={f} overview={overview} save={save} />
-      ))}
-      <Keys overview={overview} update={setOverview} />
-      <div className="settings-group">
-        <h2>What Leaves This Device</h2>
+
+      {setup.on && (
+        <div className="settings-group">
+          <h3>Where should it run?</h3>
+          <div className="ai-choices" role="radiogroup" aria-label="Where should it run?">
+            {PLACES.map((p) => {
+              const unavailable = p.id === 'device' && isAndroid;
+              return (
+                <Choice
+                  key={p.id}
+                  on={setup.where === p.id}
+                  name={p.name}
+                  what={
+                    unavailable
+                      ? 'Not on phones yet: Cadenza doesn’t include a model of its own. Use a computer on your network instead.'
+                      : p.what
+                  }
+                  disabled={unavailable}
+                  onPick={() => goTo(p.id)}
+                />
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {setup.on && setup.where && setup.provider && (
+        <div className="settings-group">
+          <h3>{setup.where === 'cloud' ? 'Which service?' : 'Which model?'}</h3>
+          <ModelFields
+            key={setup.where}
+            where={setup.where}
+            value={setup.provider}
+            overview={overview}
+            update={setOverview}
+            onChange={(provider) => answer({ ...setup, provider })}
+          />
+          <fieldset className="ai-uses">
+            <legend className="small">Use it for</legend>
+            {FEATURES.map((f) => (
+              <label key={f.id} className="check-row">
+                <input
+                  type="checkbox"
+                  checked={setup[f.id]}
+                  onChange={(e) => {
+                    const next = { ...setup, [f.id]: e.target.checked };
+                    answer({ ...next, on: next.voice || next.repair });
+                  }}
+                />
+                <span>
+                  {f.name} <span className="muted small">({f.what})</span>
+                </span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="muted small" role="status">
+            {ready ? routeText(ready) : used[0] ? routeText(route(used[0].id)) : ''}
+          </p>
+          {ready?.kind === 'provider' && used[0] && (
+            <Check
+              key={JSON.stringify(ready.settings)}
+              feature={used[0].id}
+              target={ready.settings}
+            />
+          )}
+          {setup.where === 'cloud' && (
+            <>
+              <label className="field-row">
+                <span>Monthly budget (US$)</span>
+                <input
+                  type="number"
+                  min={0}
+                  step={0.5}
+                  value={budget}
+                  onChange={(e) =>
+                    save({
+                      ...overview.settings,
+                      config: {
+                        ...(overview.settings.config ?? {}),
+                        monthly_budget_usd: Math.max(0, Number(e.target.value) || 0),
+                      },
+                    })
+                  }
+                />
+              </label>
+              <p className="muted small">
+                {money(overview.spentThisMonth)} spent this month of {money(budget)}. Requests stop
+                at the budget.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
+      <details className="settings-group">
+        <summary>Advanced</summary>
+        <h3>What Leaves This Device</h3>
         <ul className="plain-list small">
           {overview.whatIsSent.map((w) => (
             <li key={w}>{w}</li>
           ))}
         </ul>
-      </div>
-      <Log />
-      <Numbers key={JSON.stringify(overview.config)} overview={overview} save={save} />
+        <p className="muted small">
+          Keys are kept in {overview.keyStorage}, never in settings, logs or sync, and are only sent
+          to their own service.
+        </p>
+        <Log />
+        <Numbers key={JSON.stringify(overview.config)} overview={overview} save={save} />
+      </details>
     </>
   );
 }

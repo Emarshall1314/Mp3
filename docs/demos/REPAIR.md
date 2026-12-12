@@ -40,7 +40,8 @@ Use a **copy** of some music the first time.
 
 ## Step 5: Repair with AI
 
-1. In **Settings → AI**, set Library Repair to *Cloud allowed* with a provider and key, and run
+1. In **Settings → AI**, choose *Use AI* → *Cloud*, a service and its key, keep Library Repair
+   ticked, and run
    **Check this model** for Repair: both checks (bonus-track pick, abstain) should pass.
 2. Find an album with two pressings that MusicBrainz can't tell apart from track lists alone
    (step 4, item 3). Tag one file with the barcode of one pressing, **Check Library** again and
@@ -48,7 +49,7 @@ Use a **copy** of some music the first time.
 3. That album now shows a match whose reason starts "AI chose between 2 close releases: …",
    naming the barcode, with that pressing's values. The status line counts it as "chosen by AI".
 4. Remove the barcode tag and look it up again: the AI should abstain and the flag stays.
-5. **Settings → AI → Request log** shows the request: tags, file names, lengths, the candidates;
+5. **Settings → AI → Advanced → Request Log** shows the request: tags, file names, lengths, the candidates;
    no paths.
 
 ### Text tidy-up and the style guide
@@ -100,7 +101,7 @@ Use a **copy** of some music the first time.
    the key.
 2. Strip the tags from a copy of an album MusicBrainz knows (or use one with poor tags) and
    **Look Up on MusicBrainz**: it should match from the songs' sound alone. Settings → AI →
-   Request log doesn't show these (they aren't AI requests); nothing but fingerprints and
+   Advanced → Request Log doesn't show these (they aren't AI requests); nothing but fingerprints and
    lengths is sent.
 
 ### Classical

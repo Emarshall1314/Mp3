@@ -5892,3 +5892,53 @@ kbd {
   color: var(--color-accent);
   border-color: var(--color-accent);
 }
+
+/* Settings → AI: the questions are answered with big choices, not drop-downs. */
+.settings-group h3 {
+  margin: var(--space-3) 0 var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.settings-group > h2 + p + h3,
+.settings-group > h3:first-child {
+  margin-top: 0;
+}
+
+.ai-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-2);
+}
+
+.ai-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--space-3);
+  border: 1.5px solid var(--color-border, rgb(127 127 127 / 25%));
+  border-radius: var(--radius-m);
+  text-align: left;
+  background: none;
+}
+
+.ai-choice.on {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+}
+
+.ai-choice:disabled {
+  opacity: 0.55;
+}
+
+.ai-uses {
+  margin: var(--space-3) 0;
+  padding: 0;
+  border: 0;
+}
+
+.ai-uses legend {
+  padding: 0;
+  font-weight: 600;
+}

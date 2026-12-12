@@ -754,7 +754,11 @@ with AI → Repair without AI → Repair with AI.
       the engine's own events).
 - [x] "Full effects" in Appearance (refraction lens, tilt light, Now Playing's drifting colours),
       on by default on desktops and off by default on phones. The liquid glass look itself stays.
-- [ ] The AI settings page as three questions (use AI? where? which model?).
+- [x] The AI settings page as three questions: *Use AI?* → *Where should it run?* (On this
+      device, Local AI on my network, Cloud) → which model/service, its key inline, and which
+      features use it. The log, what is sent and every number moved under Advanced. "On this
+      device" means Ollama or LM Studio on the same computer; on phones it's greyed out with the
+      reason, since no model ships inside the app. Tests: `ui/src/ai/setup.test.ts`.
 
 ### Next
 1. **Owner tests**:

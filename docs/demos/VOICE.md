@@ -37,14 +37,19 @@ On the **desktop**: press `Ctrl+Shift+V` (or the microphone) and type any of the
 
 ## AI (optional)
 
-1. **Settings → AI**: Voice → Cloud allowed → Anthropic, model `claude-opus-5-5`; paste a key
-   under API Keys (it goes to the system keychain). **Check this model** runs the voice probes.
+1. **Settings → AI**: *Use AI* → *Cloud* → Anthropic; paste a key in the API key field (it goes
+   to the system keychain); the model is filled in. Leave Voice ticked. **Check this model** runs
+   the voice probes. Pick *No AI*: Voice and Repair both turn off; *Use AI* again brings the same
+   choices back.
 2. Loose requests now work: "play that album I listened to a lot last week", "play something
    blue I played recently", "put on some 90s jazz". The request log lists each request, what was
    sent (the words and up to 8 candidate names, never audio), tokens and cost.
 3. Set the budget to 0: cloud requests stop; simple commands still work.
-4. Local only: with Ollama running on the network, choose Local only → Ollama, a model you've
-   pulled, the address; nothing goes to the cloud.
+4. *Local AI on my network*: with Ollama running on another computer (started with
+   `OLLAMA_HOST=0.0.0.0`), choose Ollama, type that computer's address (just `192.168.1.20` is
+   enough) and a model you've pulled; nothing goes to the cloud. On the desktop, *On this device*
+   does the same with Ollama or LM Studio on that computer. On the phone, *On this device* is
+   greyed out and says why.
 
 ## Step 3: other devices
 
@@ -77,7 +82,7 @@ with the same songs (or song copying turned on).
 
 1. On the desktop, add an AI key (Settings → AI). On both devices, Settings → Sync → tick
    **Share AI and AcoustID keys…**.
-2. Within a sync round (or press Sync Now on the phone), Settings → AI on the phone shows the key
-   as saved; voice's AI path works there without typing the key.
+2. Within a sync round (or press Sync Now on the phone), Settings → AI → Use AI → Cloud → that
+   service on the phone shows the key as Stored; voice's AI path works there without typing the key.
 3. Untick it on one device: the next key you add elsewhere doesn't arrive.
 
