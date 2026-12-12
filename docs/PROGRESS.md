@@ -785,6 +785,11 @@ with AI → Repair without AI → Repair with AI.
       tap counts even mid-sentence. Replies sound more like a person ("Here's Kind of Blue by
       Miles Davis.", "Sure.") in the best installed on-device voice. Test:
       `names_with_digits_and_short_sound_alikes`.
+- [x] "Play …" while music played answered "Already playing": listening ended at the pause after
+      "play", and a bare "play" means resume. It now waits longer when the words so far end on
+      "play", "the", "by" and the like, and a bare "play" with music on asks "What would you like
+      to hear?". The choices are read out while it already listens, so an answer counts mid-list
+      (the question's own words coming back through the microphone are ignored: `isEcho`).
 
 ### Next
 1. **Owner tests**:

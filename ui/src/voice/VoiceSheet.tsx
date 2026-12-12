@@ -9,7 +9,7 @@ import { api, isAndroid } from '../api';
 import { useLens } from '../hooks/useGlass';
 import { useStore } from '../store';
 import type { VoiceChoice, VoiceResult } from '../types';
-import { askWhich, matchChoice, reply } from './choose';
+import { askWhich, bareplay, isEcho, matchChoice, reply } from './choose';
 import { execute } from './execute';
 import { Assistant } from './Assistant';
 import { initWake, WakePill } from './wake';
@@ -222,14 +222,28 @@ export async function listen() {
   let choosing: VoiceResult | null = null;
   let asked = '';
   let retries = 0;
+  // The question being read out while it already listens, so you can answer over it.
+  let speaking = false;
+  let prompt = '';
+  const hush = () => {
+    if (speaking) void api.stopSpeaking().catch(() => undefined);
+  };
   try {
     for (;;) {
       const early = tapped as VoiceChoice | null;
+      const overSpeech = speaking;
       const heard = early ? { text: null } : await hearOnce();
       if (cancelled()) return;
       const tap = tapped as VoiceChoice | null;
       tapped = null;
-      const text = tap ? tap.label : heard.text?.trim();
+      let text = tap ? tap.label : heard.text?.trim();
+      if (!tap && overSpeech) {
+        // Heard while the question was still being read: its own words don't count.
+        if (!text || isEcho(text, prompt)) {
+          if (speaking || !text) continue;
+          text = undefined;
+        } else hush();
+      }
       if (!text) {
         close();
         await restore();
@@ -256,6 +270,14 @@ export async function listen() {
           }
           result = await api.voicePick(choosing.transcript, o.intent, o.field, choice);
         } else {
+          // "Play…" cut short while music is on: ask what, rather than "Already playing".
+          if (!asked && bareplay(text) && (await api.player()).status === 'playing') {
+            asked = 'play';
+            useVoice.setState({ phase: 'speaking' });
+            await say('What would you like to hear?');
+            if (cancelled()) return;
+            continue;
+          }
           result = await api.voiceInterpret(asked ? `${asked} ${text}` : text);
           asked = '';
         }
@@ -271,11 +293,12 @@ export async function listen() {
         choosing = result;
         retries = 0;
         tapped = null;
-        useVoice.setState({ phase: 'speaking', result });
-        // Short, so you can answer straight away; the choices are on screen.
-        const ask = askWhich(o.options);
-        await say(ask.length <= 48 ? ask : 'Which one?');
-        if (cancelled()) return;
+        useVoice.setState({ result });
+        // Read out while already listening: answer whenever you like, even mid-list. Long lists
+        // are just "Which one?"; the choices are on screen, numbered.
+        prompt = o.options.length <= 4 ? askWhich(o.options) : 'Which one?';
+        speaking = true;
+        void say(prompt).finally(() => (speaking = false));
         continue;
       }
       if (o.kind === 'ask') {
@@ -285,6 +308,7 @@ export async function listen() {
         if (cancelled()) return;
         continue;
       }
+      hush();
       close();
       // The music comes back up before the command runs, so "louder" starts from the real volume.
       await restore();

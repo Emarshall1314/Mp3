@@ -277,6 +277,15 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve()
     }
 
+    /** Words a request doesn't end on: "play…", "put on the…", "by…". */
+    private val trailing = setOf(
+        "play", "put", "on", "to", "the", "by", "some", "add", "me", "a", "an", "listen",
+        "shuffle", "and", "of", "from", "start", "queue",
+    )
+
+    private fun unfinished(text: String?): Boolean =
+        text.isNullOrBlank() || text.trim().lowercase().split(' ').last() in trailing
+
     /** Set per listen: ends it with what was heard so far. */
     private var finishEarly: (SpeechRecognizer, String) -> Unit = { _, _ -> }
 
@@ -334,9 +343,10 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             }
             override fun onBufferReceived(buffer: ByteArray?) {}
             override fun onEndOfSpeech() {
-                // The final result usually follows quickly; if not, what was heard so far will do.
+                // The final result usually follows quickly; if not, what was heard so far will do
+                // (later when it stops on "play…", which has more coming).
                 main.removeCallbacks(settleOnPartial)
-                main.postDelayed(settleOnPartial, 350)
+                main.postDelayed(settleOnPartial, if (unfinished(lastPartial)) 1800 else 600)
             }
             override fun onPartialResults(partial: Bundle?) {
                 val text = partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -346,7 +356,7 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
                     if (text != lastPartial) {
                         lastPartial = text
                         main.removeCallbacks(settleOnPartial)
-                        main.postDelayed(settleOnPartial, 900)
+                        main.postDelayed(settleOnPartial, if (unfinished(text)) 2000 else 1000)
                     }
                 }
             }

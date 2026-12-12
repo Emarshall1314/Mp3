@@ -52,3 +52,23 @@ describe('asking', () => {
     expect(reply({ say: 'Volume 40%', undo })).toBe('Volume 40%');
   });
 });
+
+describe('answering over the question', async () => {
+  const { isEcho, bareplay } = await import('./choose');
+  const prompt = 'Which one: the album, or the song?';
+  it('ignores the question coming back through the microphone', () => {
+    expect(isEcho('which one the album', prompt)).toBe(true);
+    expect(isEcho('the album or the song', prompt)).toBe(true);
+    expect(isEcho('album or', prompt)).toBe(true);
+  });
+  it('hears a real answer', () => {
+    expect(isEcho('the second one', prompt)).toBe(false);
+    expect(isEcho('album', prompt)).toBe(false);
+    expect(isEcho('the album', prompt)).toBe(false);
+    expect(isEcho('number two', prompt)).toBe(false);
+  });
+  it('knows a cut-short play', () => {
+    expect(bareplay('Play')).toBe(true);
+    expect(bareplay('play 2pac')).toBe(false);
+  });
+});

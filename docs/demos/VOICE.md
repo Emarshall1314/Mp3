@@ -22,7 +22,10 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
 4. A name that is two things, e.g. **"play Back in Black"**: it asks aloud "Which one: the album,
    or the song?" and listens. Say **"the album"** ("the second one", "the Amy Winehouse one" and
    "the 1980 one" work too): "Got it", and it plays. The choices fill the screen, large and numbered ("number two" works too); tap one if you prefer.
-   If the answer could still be either, it asks "Sorry, which one?" once.
+   If the answer could still be either, it asks "Sorry, which one?" once. Answer before it
+   finishes reading the choices: it stops and plays your pick.
+   - With music playing, say "play" and pause before the name: it waits for the rest instead of
+     answering "Already playing".
 5. Transport: "pause", "resume", "next", "previous", "louder", "quieter", "volume 30",
    "mute", "shuffle on", "repeat this song", "repeat off". Volume changes say the new level.
 6. "Add this to favourites", "rate this five stars" (favourites it; there are no star ratings),

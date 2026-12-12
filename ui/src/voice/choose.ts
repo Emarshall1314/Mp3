@@ -106,6 +106,26 @@ export function matchChoice(
   return top > 0 && winners.length === 1 ? (winners[0]?.o ?? null) : null;
 }
 
+/// Whether something heard while the question was being read out is just the question itself
+/// coming back through the microphone: "which one…", a run of its own words, "… or the song".
+export function isEcho(heard: string, prompt: string): boolean {
+  const h = words(heard);
+  if (!h.length) return true;
+  if (h.includes('which') || h.includes('or')) return true;
+  const p = words(prompt);
+  if (h.length < 3) return false;
+  // Its words, in its order, somewhere in the question.
+  for (let i = 0; i + h.length <= p.length; i++) if (h.every((w, j) => p[i + j] === w)) return true;
+  return false;
+}
+
+/// A request with nothing after "play" ("play…" cut short): with music already on, ask what.
+export function bareplay(heard: string): boolean {
+  return /^(play|put on|listen to|play something|play some music|play music|play me)$/.test(
+    words(heard).join(' '),
+  );
+}
+
 /// "Which one: the album by AC/DC, or the song by AC/DC?" Names only what tells them apart.
 export function askWhich(options: VoiceChoice[]): string {
   const shown = options.slice(0, 4);
