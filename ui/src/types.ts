@@ -901,7 +901,8 @@ export type RepairCheck =
   | 'genre'
   | 'missingArtwork'
   | 'smallArtwork'
-  | 'identified';
+  | 'identified'
+  | 'textCleanup';
 
 export type RepairSource =
   | { kind: 'tag'; field: string }
@@ -911,7 +912,8 @@ export type RepairSource =
   | { kind: 'styleGuide' }
   | { kind: 'musicBrainz'; release: string }
   | { kind: 'acoustId'; id: string }
-  | { kind: 'coverArtArchive'; release: string };
+  | { kind: 'coverArtArchive'; release: string }
+  | { kind: 'reformatted'; field: string; model: string };
 
 export interface RepairChange {
   trackId: number;
@@ -938,6 +940,7 @@ export interface RepairReport {
   albumTitles: Record<string, string>;
   applied: number[];
   identified: number[];
+  tidied: number[];
 }
 
 export interface IdentifyStatus {
@@ -960,6 +963,7 @@ export interface RepairStyle {
   genreMap: Record<string, string>;
   minArtworkPx: number;
   preferThe: boolean;
+  featuredInTitle: boolean;
 }
 
 export interface RepairSettings {

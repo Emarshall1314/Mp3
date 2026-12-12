@@ -235,5 +235,222 @@ pub fn probes(cfg: &AiConfig) -> Vec<Probe> {
                 _ => Err(format!("expected null (abstain), got {v}")),
             },
         },
+        Probe {
+            name: "Tidy capitals without changing words".to_owned(),
+            needed_for: "tidying text".to_owned(),
+            ask: tidy_request(
+                &[
+                    TidyItem {
+                        track_id: 1,
+                        field: "title".to_owned(),
+                        value: "SONG OF THE YEAR".to_owned(),
+                    },
+                    TidyItem {
+                        track_id: 1,
+                        field: "artist".to_owned(),
+                        value: "Gamma".to_owned(),
+                    },
+                ],
+                false,
+                cfg,
+            ),
+            expect: |v| {
+                let edits = v["edits"].as_array().cloned().unwrap_or_default();
+                let ok = edits.len() == 1
+                    && edits[0]["i"] == 0
+                    && edits[0]["value"].as_str().is_some_and(|s| {
+                        s.eq_ignore_ascii_case("song of the year") && s.starts_with("Song")
+                    });
+                if ok {
+                    Ok(())
+                } else {
+                    Err(format!(
+                        "expected only item 0 as \"Song of the Year\", got {v}"
+                    ))
+                }
+            },
+        },
     ]
+}
+
+// ---- Text tidying ----------------------------------------------------------------------------
+
+pub const TIDY_TOOL: &str = "tidy_text";
+
+/// Fields the AI may reformat.
+const TIDY_FIELDS: &[&str] = &["title", "artist", "albumartist", "album"];
+
+const TIDY_SYSTEM: &str = "You tidy the text of music tags by calling the tidy_text tool. Never \
+answer in prose.\n\
+Rules:\n\
+- Change only capitalisation, spacing, punctuation, and the form of featured credits (write \
+\"feat.\"). Never add, remove, translate or correct words; never add version info.\n\
+- Use title case as releases usually print it (small words like of, the, a, and, in lower case \
+unless first), but keep names the way the artist writes them (AC/DC, will.i.am, iPhone).\n\
+- A featured artist belongs in the artist field as \"Main feat. Guest\", unless `featured` says \
+\"title\": then the title gets \" (feat. Guest)\" and the artist is the main artist.\n\
+- Return only items you change, by their index. Return an empty list if nothing needs it.";
+
+pub fn tidy_schema() -> Value {
+    json!({
+        "type": "object",
+        "properties": {
+            "edits": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "i": { "type": "integer", "description": "Index into items." },
+                        "value": { "type": "string" }
+                    },
+                    "required": ["i", "value"],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "required": ["edits"],
+        "additionalProperties": false
+    })
+}
+
+/// One field of one song offered for tidying.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TidyItem {
+    pub track_id: i64,
+    pub field: String,
+    pub value: String,
+}
+
+/// Whether an album has text worth asking about.
+pub fn wants_tidy(album: &Album) -> bool {
+    album.tracks.iter().any(|t| {
+        TIDY_FIELDS
+            .iter()
+            .any(|f| t.get(f).is_some_and(crate::text::looks_untidy))
+    })
+}
+
+/// The items sent: every tidy field of the album (so the model sees the context), one value each.
+pub fn tidy_items(album: &Album) -> Vec<TidyItem> {
+    album
+        .tracks
+        .iter()
+        .flat_map(|t| {
+            TIDY_FIELDS.iter().filter_map(move |f| {
+                let v = t.values(f);
+                (v.len() == 1 && !v[0].trim().is_empty()).then(|| TidyItem {
+                    track_id: t.id,
+                    field: (*f).to_owned(),
+                    value: v[0].clone(),
+                })
+            })
+        })
+        .collect()
+}
+
+/// `featured_in_title`: the style guide puts featured artists in the title.
+pub fn tidy_request(items: &[TidyItem], featured_in_title: bool, cfg: &AiConfig) -> Ask {
+    let list: Vec<Value> = items
+        .iter()
+        .enumerate()
+        .map(|(i, it)| json!({ "i": i, "song": it.track_id, "field": it.field, "value": it.value }))
+        .collect();
+    Ask {
+        system: TIDY_SYSTEM.to_owned(),
+        user: json!({
+            "featured": if featured_in_title { "title" } else { "artist" },
+            "items": list,
+        })
+        .to_string(),
+        tool: ToolSpec {
+            name: TIDY_TOOL.to_owned(),
+            description: "The items whose text changes, with the new text.".to_owned(),
+            schema: tidy_schema(),
+        },
+        max_tokens: cfg.repair_max_tokens,
+        effort: Some(cfg.repair_effort.clone()),
+        refusal_fallback: cfg.anthropic_refusal_fallback,
+    }
+}
+
+pub fn tidy_summary(items: usize) -> String {
+    format!("{items} titles, artists and album names from one album (no paths, no other tags).")
+}
+
+/// The answer as a finding. Each song's edits are kept only if, taken together, they keep the
+/// song's words (a featured credit may move between artist and title); everything else is
+/// dropped. Always medium: style is a matter of taste, so it's never applied unreviewed.
+pub fn tidy_finding(
+    album: &Album,
+    items: &[TidyItem],
+    value: &Value,
+    model: &str,
+) -> Option<crate::model::Finding> {
+    use std::collections::BTreeMap;
+    let edits = value.get("edits")?.as_array()?;
+    // song → field → new value
+    let mut per_song: BTreeMap<i64, BTreeMap<String, String>> = BTreeMap::new();
+    for e in edits {
+        let Some(it) = e
+            .get("i")
+            .and_then(Value::as_u64)
+            .and_then(|i| items.get(usize::try_from(i).ok()?))
+        else {
+            continue;
+        };
+        let Some(v) = e.get("value").and_then(Value::as_str) else {
+            continue;
+        };
+        let v = v.split_whitespace().collect::<Vec<_>>().join(" ");
+        if v != it.value {
+            per_song
+                .entry(it.track_id)
+                .or_default()
+                .insert(it.field.clone(), v);
+        }
+    }
+    let mut changes = Vec::new();
+    for (song, new) in per_song {
+        let Some(track) = album.tracks.iter().find(|t| t.id == song) else {
+            continue;
+        };
+        let fields: Vec<&String> = new.keys().collect();
+        let before: Vec<String> = fields.iter().map(|f| track.values(f).concat()).collect();
+        let after: Vec<&str> = new.values().map(String::as_str).collect();
+        let before: Vec<&str> = before.iter().map(String::as_str).collect();
+        if !crate::text::same_words(&before, &after) {
+            continue;
+        }
+        for (f, v) in new {
+            changes.push(crate::model::Change {
+                track_id: song,
+                before: track.values(&f),
+                field: f,
+                after: vec![v],
+            });
+        }
+    }
+    if changes.is_empty() {
+        return None;
+    }
+    let first = &changes[0];
+    let reason = format!(
+        "Tidied text, same words: “{}” → “{}”",
+        first.before.concat(),
+        first.after.concat()
+    );
+    let mut tracks: Vec<i64> = changes.iter().map(|c| c.track_id).collect();
+    tracks.dedup();
+    Some(crate::model::Finding {
+        album_id: album.id,
+        check: crate::model::Check::TextCleanup,
+        confidence: Confidence::Medium,
+        source: crate::model::Source::Reformatted {
+            field: first.field.clone(),
+            model: model.to_owned(),
+        },
+        reason,
+        changes,
+        tracks,
+    })
 }

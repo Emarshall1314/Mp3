@@ -279,6 +279,7 @@ export const api = {
     invoke<number>('repair_apply', { madeAt, findings }),
   /// Looks the report's albums up on MusicBrainz (about 4 s an album); resumes where it stopped.
   repairIdentify: (madeAt: number) => invoke<RepairReport>('repair_identify', { madeAt }),
+  repairTidy: (madeAt: number) => invoke<RepairReport>('repair_tidy', { madeAt }),
   repairStop: () => invoke<null>('repair_stop'),
   repairStatus: () => invoke<IdentifyStatus>('repair_status'),
   repairSettings: () => invoke<RepairSettings>('repair_settings'),

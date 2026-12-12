@@ -50,3 +50,14 @@ Use a **copy** of some music the first time.
 4. Remove the barcode tag and look it up again: the AI should abstain and the flag stays.
 5. **Settings → AI → Request log** shows the request: tags, file names, lengths, the candidates;
    no paths.
+
+### Text tidy-up and the style guide
+
+1. Open **Style Guide** on the Library Repair page: set a genre list ("Rock", "Jazz") and a
+   mapping ("hip hop → Hip-Hop"), tick **Featured artists in the title** if you like that form.
+   **Check Again**: genre findings follow the new list.
+2. Give a song a title with doubled spaces: **Check Again** shows a sure **Text tidy-up**.
+3. Give an album all-capitals or all-lower-case titles, or "ft" credits. **Tidy Text with AI**
+   (needs an AI for Library Repair): a **Likely** tidy-up per album, not ticked, whose source
+   says which model reformatted it. Every change keeps the same words; nothing added.
+4. Tick, apply, revert as usual. Pressing the button again doesn't ask about albums already done.

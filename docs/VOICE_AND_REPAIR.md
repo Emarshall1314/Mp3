@@ -176,6 +176,9 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
 - **Track totals** are never guessed from the files (half of a split album looks complete); they
   come with a matched release.
 - **Ids**: the recording id is written to `musicbrainz_trackid`, as Picard does.
+- **Tidying is checked**: an AI tidy-up is kept for a song only if it has the same words as the
+  tags it replaces (case, spacing, punctuation and the form of "feat." aside); it is never above
+  medium confidence.
 - **Online is opt-in**: MusicBrainz lookups are off until turned on in Library Repair.
 - **Auto-apply**: off by default; when on, only high-confidence changes apply; medium and low wait.
 - **Artwork**: front cover from the Cover Art Archive for the matched release, checked against the

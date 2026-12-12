@@ -1,0 +1,23 @@
+{
+  "id": "msg_synthetic",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_synthetic",
+      "name": "tidy_text",
+      "input": {
+        "edits": [
+          { "i": 0, "value": "Song of the Year" },
+          { "i": 3, "value": "Neon" },
+          { "i": 4, "value": "Gamma feat. Delta" },
+          { "i": 6, "value": "Tail Lights (Remastered)" }
+        ]
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "usage": { "input_tokens": 600, "output_tokens": 90 }
+}

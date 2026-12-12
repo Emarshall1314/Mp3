@@ -1,0 +1,26 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": {
+              "name": "tidy_text",
+              "args": {
+                "edits": [
+                  { "i": 2, "value": "Night Drive" },
+                  { "i": 5, "value": "Night Drive" },
+                  { "i": 8, "value": "Night Drive" },
+                  { "i": 42, "value": "Out of Range" }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 580, "candidatesTokenCount": 50 }
+}

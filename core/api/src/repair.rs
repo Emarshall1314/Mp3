@@ -78,6 +78,9 @@ pub struct RepairReport {
     /// Albums already looked up online, so a stopped run resumes where it was.
     #[serde(default)]
     pub identified: Vec<i64>,
+    /// Albums whose text the AI has already looked at.
+    #[serde(default)]
+    pub tidied: Vec<i64>,
 }
 
 /// An online lookup in progress (or the last one's end).
@@ -222,6 +225,7 @@ impl Cadenza {
             album_titles: titles,
             applied: Vec::new(),
             identified: Vec::new(),
+            tidied: Vec::new(),
         };
         self.repair.save(&report);
         *self
@@ -475,6 +479,68 @@ impl Cadenza {
     }
 
     /// Stops an online lookup after the current album; it resumes from there next time.
+    /// Asks the Repair AI to tidy text (capitals, spacing, "feat.") on albums whose text looks
+    /// untidy. Only reformatting with the same words survives; findings are medium, never
+    /// applied without review. Blocking: one request per such album. Resumes after albums
+    /// already tidied; [`Cadenza::repair_stop`] stops after the current album.
+    pub fn repair_tidy(&self, made_at: u64) -> Result<RepairReport> {
+        let ai = self.ai();
+        if !ai.available(Feature::Repair) {
+            return Err(Error::Other(
+                "Set up an AI for Library Repair in Settings → AI first".into(),
+            ));
+        }
+        let report = self
+            .repair_report()
+            .filter(|r| r.made_at == made_at)
+            .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
+        let featured_in_title = self.settings().repair.style.featured_in_title;
+        let todo: Vec<i64> = report
+            .album_titles
+            .keys()
+            .copied()
+            .filter(|id| !report.tidied.contains(id))
+            .collect();
+        self.repair.stop.store(false, Ordering::Release);
+        for id in todo {
+            if self.repair.stop.load(Ordering::Acquire) {
+                break;
+            }
+            let (albums, _, _) = self.read_albums(&[id])?;
+            let mut found = Vec::new();
+            if let Some(album) = albums.first().filter(|a| repair_ai::wants_tidy(a)) {
+                let items = repair_ai::tidy_items(album);
+                let ask = repair_ai::tidy_request(&items, featured_in_title, &ai.config());
+                let answer = ai
+                    .ask(
+                        Feature::Repair,
+                        &ask,
+                        &repair_ai::tidy_summary(items.len()),
+                        true,
+                    )
+                    .map_err(|e| Error::Other(e.to_string()))?;
+                found.extend(repair_ai::tidy_finding(
+                    album,
+                    &items,
+                    &answer.value,
+                    &answer.model,
+                ));
+            }
+            let mut guard = self
+                .repair
+                .report
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+                r.findings.extend(found);
+                r.tidied.push(id);
+                self.repair.save(r);
+            }
+        }
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
     pub fn repair_stop(&self) {
         self.repair.stop.store(true, Ordering::Release);
     }

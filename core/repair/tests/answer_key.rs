@@ -370,6 +370,25 @@ fn library() -> (Vec<Album>, Key, Vec<i64>) {
                 art: COVER,
             }],
         ),
+        // 8. Stray spaces; the double space inside a name is collapsed too.
+        album(
+            8,
+            "Delta - Sky",
+            &[T {
+                file: "01.flac",
+                tags: &[
+                    ("title", " Blue  Hour "),
+                    ("artist", "Delta"),
+                    ("albumartist", "Delta"),
+                    ("album", "Sky"),
+                    ("tracknumber", "1"),
+                    ("tracktotal", "1"),
+                    ("date", "2001"),
+                    ("genre", "Rock"),
+                ],
+                art: COVER,
+            }],
+        ),
     ];
     let answers = key(&[
         // 1
@@ -402,6 +421,8 @@ fn library() -> (Vec<Album>, Key, Vec<i64>) {
         (701, "compilation", "1"),
         (700, "genre", "Jazz"),
         (701, "genre", "Hip-Hop"),
+        // 8
+        (800, "title", "Blue Hour"),
     ]);
     // Albums that must get no changes.
     let clean = vec![20, 21, 22, 23];

@@ -173,8 +173,90 @@ pub fn has_accents(s: &str) -> bool {
     s.nfkd().any(unicode_normalization::char::is_combining_mark)
 }
 
+/// Doubled, leading or trailing spaces collapsed. `None` when there's nothing to fix.
+pub fn fix_spaces(s: &str) -> Option<String> {
+    let fixed = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    (fixed != s && !fixed.is_empty()).then_some(fixed)
+}
+
+/// The words of a text, for checking that a tidy-up only reformatted it: lower case, without
+/// punctuation or brackets, "ft"/"ft."/"featuring"/"feat" all as "feat", "&" as "and", sorted
+/// (a featured credit may move from the artist to the title).
+fn words(s: &str) -> Vec<String> {
+    s.to_lowercase()
+        .replace('&', " and ")
+        .replace(['\u{2019}', '\u{2018}'], "'")
+        .split(|c: char| !c.is_alphanumeric() && c != '\'')
+        .map(|w| w.trim_matches('\''))
+        .filter(|w| !w.is_empty())
+        .map(|w| match w {
+            "ft" | "feat" | "featuring" => "feat".to_owned(),
+            _ => w.to_owned(),
+        })
+        .collect()
+}
+
+/// Whether `after` has the same words as `before`: only case, spacing, punctuation and the
+/// form of "feat." changed. An AI tidy-up that fails this is thrown away.
+pub fn same_words(before: &[&str], after: &[&str]) -> bool {
+    let all = |v: &[&str]| {
+        let mut w: Vec<String> = v.iter().flat_map(|s| words(s)).collect();
+        w.sort();
+        w
+    };
+    let (b, a) = (all(before), all(after));
+    !b.is_empty() && b == a
+}
+
+/// Text that looks like it wants tidying: all capitals (three words or more; short ones are
+/// often how the artist writes it), all lower case, or a featured credit written other than
+/// "feat.".
+pub fn looks_untidy(s: &str) -> bool {
+    let letters: Vec<char> = s.chars().filter(|c| c.is_alphabetic()).collect();
+    if letters.len() >= 4 {
+        let all_upper = letters.iter().all(|c| c.is_uppercase());
+        let all_lower = letters.iter().all(|c| c.is_lowercase());
+        if (all_upper && s.split_whitespace().count() >= 3) || all_lower {
+            return true;
+        }
+    }
+    s.split(|c: char| c.is_whitespace() || c == '(' || c == '[')
+        .any(|w| {
+            let l = w.to_lowercase();
+            matches!(l.as_str(), "ft" | "ft." | "feat" | "featuring")
+                || (w != "feat." && l == "feat.")
+        })
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn tidy_helpers() {
+        assert_eq!(
+            super::fix_spaces("  Song  Title "),
+            Some("Song Title".into())
+        );
+        assert_eq!(super::fix_spaces("Song Title"), None);
+        assert!(super::same_words(
+            &["SONG OF THE YEAR"],
+            &["Song of the Year"]
+        ));
+        assert!(super::same_words(
+            &["Gamma", "Neon ft Delta"],
+            &["Gamma feat. Delta", "Neon"]
+        ));
+        assert!(super::same_words(&["dont stop"], &["Dont Stop"]));
+        assert!(super::same_words(&["don't stop"], &["Don\u{2019}t Stop"]));
+        assert!(!super::same_words(&["Neon"], &["Neon (Remastered)"]));
+        assert!(!super::same_words(&["Neon"], &["Neone"]));
+        assert!(super::looks_untidy("the long road home"));
+        assert!(super::looks_untidy("SONG OF THE YEAR"));
+        assert!(!super::looks_untidy("ABBA"));
+        assert!(super::looks_untidy("Neon ft Delta"));
+        assert!(super::looks_untidy("Neon (Feat. Delta)"));
+        assert!(!super::looks_untidy("Neon (feat. Delta)"));
+        assert!(!super::looks_untidy("Night Drive"));
+    }
     use super::*;
 
     #[test]

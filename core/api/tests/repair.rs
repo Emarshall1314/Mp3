@@ -411,3 +411,111 @@ fn close_releases_go_to_the_repair_ai() {
     assert_eq!(sent.len(), 1);
     assert!(sent[0].body.to_string().contains("Fixture Records"));
 }
+
+#[test]
+fn tidy_text_with_the_repair_ai() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    let count =
+        |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
+    app.add_root(&music).unwrap();
+    wait("first scan", || {
+        count(&|e| matches!(e, ApiEvent::ScanFinished { .. })) >= 1
+    });
+    let clean = app.repair_scan(None).unwrap();
+    assert!(app.repair_tidy(clean.made_at).is_err(), "needs an AI");
+
+    // An untidy first title: lower case with a doubled space.
+    let album_id = *clean.album_titles.keys().next().unwrap();
+    let first = app.album(album_id).unwrap().tracks[0].id;
+    let scans = count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
+    app.edit_tracks(
+        vec![TrackEdit {
+            track_id: first,
+            fields: [("title".to_owned(), vec!["the  first song here".to_owned()])].into(),
+            pictures: None,
+        }],
+        "Break",
+    )
+    .unwrap();
+    wait("rescan", || {
+        count(&|e| matches!(e, ApiEvent::ScanFinished { .. })) > scans
+    });
+
+    let report = app.repair_scan(None).unwrap();
+    let spaces = report
+        .findings
+        .iter()
+        .find(|f| f.check == RepairCheck::TextCleanup)
+        .unwrap();
+    assert_eq!(spaces.confidence, RepairConfidence::High);
+    assert_eq!(
+        spaces.changes[0].after,
+        vec!["the first song here".to_owned()]
+    );
+
+    let replay = Replay::new();
+    replay.push(
+        200,
+        serde_json::json!({
+            "id": "msg_synthetic", "type": "message", "role": "assistant",
+            "model": "claude-opus-5-5",
+            "content": [{ "type": "tool_use", "id": "toolu_synthetic", "name": "tidy_text",
+                "input": { "edits": [{ "i": 0, "value": "The First Song Here" }] } }],
+            "stop_reason": "tool_use",
+            "usage": { "input_tokens": 500, "output_tokens": 40 }
+        })
+        .to_string(),
+    );
+    let secrets = MemoryStore::default();
+    secrets.set("anthropic", "k").unwrap();
+    app.set_ai_settings(AiSettings {
+        repair: FeatureAi {
+            mode: Mode::Cloud,
+            cloud: Some(ProviderSettings {
+                kind: ProviderKind::Anthropic,
+                model: "claude-opus-5-5".into(),
+                base_url: None,
+            }),
+            local: None,
+        },
+        ..AiSettings::default()
+    })
+    .unwrap();
+    app.replace_ai(Ai::new(
+        &tmp.path().join("ai"),
+        AiSettings::default(),
+        Box::new(secrets),
+        Box::new(replay.clone()),
+    ));
+    let report = app.repair_tidy(report.made_at).unwrap();
+    let tidy = report
+        .findings
+        .iter()
+        .find(|f| f.check == RepairCheck::TextCleanup && f.confidence == RepairConfidence::Medium)
+        .unwrap();
+    assert_eq!(tidy.changes.len(), 1);
+    assert_eq!(tidy.changes[0].track_id, first);
+    assert_eq!(
+        tidy.changes[0].after,
+        vec!["The First Song Here".to_owned()]
+    );
+    assert_eq!(report.tidied, vec![album_id]);
+    // Done albums aren't asked again.
+    app.repair_tidy(report.made_at).unwrap();
+    assert_eq!(replay.sent().len(), 1);
+}

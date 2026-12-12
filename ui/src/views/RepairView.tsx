@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, onApiEvent } from '../api';
 import { attempt, useStore } from '../store';
+import { StyleGuide } from '../components/RepairStyle';
 import type {
   IdentifyStatus,
   RepairCheck,
@@ -28,6 +29,7 @@ const CHECK_NAMES: Record<RepairCheck, string> = {
   missingArtwork: 'No artwork',
   smallArtwork: 'Small artwork',
   identified: 'Matched online',
+  textCleanup: 'Text tidy-up',
 };
 
 const CONFIDENCE: Record<RepairConfidence, string> = {
@@ -54,6 +56,8 @@ function sourceText(s: RepairSource): string {
       return `AcoustID ${s.id}`;
     case 'coverArtArchive':
       return `Cover Art Archive (${s.release})`;
+    case 'reformatted':
+      return `your ${s.field} tag, reformatted by ${s.model} (same words)`;
   }
 }
 
@@ -154,6 +158,20 @@ export function RepairView() {
       });
       setChosen(keep);
     });
+  };
+
+  const [tidying, setTidying] = useState(false);
+  const tidy = () => {
+    if (!report) return;
+    const keep = new Set(chosen);
+    setTidying(true);
+    void attempt(api.repairTidy(report.madeAt))
+      .then((r) => {
+        if (!r) return;
+        setReport(r);
+        setChosen(keep);
+      })
+      .finally(() => setTidying(false));
   };
 
   const choose = (r: RepairReport | null) => {
@@ -259,6 +277,12 @@ export function RepairView() {
         </div>
       )}
       {settings && (
+        <StyleGuide
+          style={settings.style}
+          onChange={(style) => saveSettings({ ...settings, style })}
+        />
+      )}
+      {settings && (
         <label className="check-row">
           <input
             type="checkbox"
@@ -303,6 +327,14 @@ export function RepairView() {
                     : 'Look Up on MusicBrainz'}
                 </button>
               ))}
+            <button
+              className="pill"
+              disabled={tidying || report.tidied.length >= report.albums}
+              title="Asks the AI set up for Library Repair to fix capitals, spacing and “feat.”; only changes that keep the same words are shown, and none start ticked"
+              onClick={tidy}
+            >
+              {tidying ? 'Tidying…' : 'Tidy Text with AI'}
+            </button>
             <button className="pill" disabled={chosen.size === 0} onClick={apply}>
               Apply {changeCount} change{changeCount === 1 ? '' : 's'}
             </button>

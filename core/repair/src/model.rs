@@ -79,6 +79,11 @@ pub enum Source {
     CoverArtArchive {
         release: String,
     },
+    /// The same words as the existing tag, reformatted (case, spacing, "feat.") by an AI model.
+    Reformatted {
+        field: String,
+        model: String,
+    },
 }
 
 impl Source {
@@ -92,6 +97,9 @@ impl Source {
             Source::MusicBrainz { release } => format!("MusicBrainz release {release}"),
             Source::AcoustId { id } => format!("AcoustID {id}"),
             Source::CoverArtArchive { release } => format!("Cover Art Archive, release {release}"),
+            Source::Reformatted { field, model } => {
+                format!("existing {field} tag, reformatted by {model}")
+            }
         }
     }
 }
@@ -123,6 +131,8 @@ pub enum Check {
     SmallArtwork,
     /// Matched against an online source (MusicBrainz).
     Identified,
+    /// Spacing, capitalisation or the form of "feat." (same words).
+    TextCleanup,
 }
 
 /// One field's new value on one file.

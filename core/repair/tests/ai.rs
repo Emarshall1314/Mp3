@@ -174,9 +174,114 @@ fn a_pick_outside_the_candidates_is_ignored() {
 fn probes_expect_a_pick_and_an_abstention() {
     let cfg = cadenza_ai::AiConfig::default();
     let probes = ai::probes(&cfg);
-    assert_eq!(probes.len(), 2);
+    assert_eq!(probes.len(), 3);
+    assert!(
+        (probes[2].expect)(&serde_json::json!({"edits": [{"i": 0, "value": "Song of the Year"}]}))
+            .is_ok()
+    );
+    assert!((probes[2].expect)(&serde_json::json!({"edits": []})).is_err());
     assert!((probes[0].expect)(&serde_json::json!({"choice": 1})).is_ok());
     assert!((probes[0].expect)(&serde_json::json!({"choice": 0})).is_err());
     assert!((probes[1].expect)(&serde_json::json!({"choice": null})).is_ok());
     assert!((probes[1].expect)(&serde_json::json!({"choice": 0})).is_err());
+}
+
+/// Untidy text: an all-capitals title, "ft" in a title, a lower-case album name.
+fn untidy() -> Album {
+    let t = |id, file: &str, title: &str, artist: &str| {
+        track(
+            id,
+            file,
+            200_000,
+            &[
+                ("title", title),
+                ("artist", artist),
+                ("album", "night drive"),
+            ],
+        )
+    };
+    Album {
+        id: 9,
+        folder: "Gamma - Night Drive".into(),
+        tracks: vec![
+            t(1, "01.flac", "SONG OF THE YEAR", "Gamma"),
+            t(2, "02.flac", "Neon ft Delta", "Gamma"),
+            t(3, "03.flac", "Tail Lights", "Gamma"),
+        ],
+    }
+}
+
+fn tidy(kind: ProviderKind, fixture: &str) -> (Option<cadenza_repair::Finding>, String) {
+    let replay = Replay::new();
+    replay.push(
+        200,
+        std::fs::read_to_string(format!("tests/fixtures/{fixture}")).unwrap(),
+    );
+    let (svc, dir) = service(kind, &replay, fixture);
+    let album = untidy();
+    assert!(ai::wants_tidy(&album));
+    let items = ai::tidy_items(&album);
+    let answer = svc
+        .ask(
+            Feature::Repair,
+            &ai::tidy_request(&items, false, &svc.config()),
+            &ai::tidy_summary(items.len()),
+            false,
+        )
+        .unwrap();
+    let sent = replay.sent()[0].body.to_string();
+    let _ = std::fs::remove_dir_all(dir);
+    (
+        ai::tidy_finding(&album, &items, &answer.value, "model-under-test"),
+        sent,
+    )
+}
+
+#[test]
+fn anthropic_tidies_and_added_words_are_dropped() {
+    let (f, sent) = tidy(ProviderKind::Anthropic, "synthetic-anthropic-tidy.json");
+    let f = f.unwrap();
+    assert_eq!(f.confidence, Confidence::Medium);
+    assert_eq!(
+        f.source,
+        Source::Reformatted {
+            field: "title".into(),
+            model: "model-under-test".into()
+        }
+    );
+    let get = |t: i64, field: &str| {
+        f.changes
+            .iter()
+            .find(|c| c.track_id == t && c.field == field)
+            .map(|c| c.after[0].clone())
+    };
+    assert_eq!(get(1, "title").as_deref(), Some("Song of the Year"));
+    // The featured credit moved from the title to the artist: same words, kept.
+    assert_eq!(get(2, "title").as_deref(), Some("Neon"));
+    assert_eq!(get(2, "artist").as_deref(), Some("Gamma feat. Delta"));
+    // "(Remastered)" is a new word: dropped.
+    assert_eq!(get(3, "title"), None);
+    assert!(sent.contains("SONG OF THE YEAR") && !sent.contains("01.flac"));
+}
+
+#[test]
+fn gemini_tidies_the_album_name_and_ignores_unknown_items() {
+    let (f, _) = tidy(ProviderKind::Gemini, "synthetic-gemini-tidy.json");
+    let f = f.unwrap();
+    assert_eq!(f.changes.len(), 3);
+    assert!(
+        f.changes
+            .iter()
+            .all(|c| c.field == "album" && c.after == vec!["Night Drive".to_owned()])
+    );
+}
+
+#[test]
+fn tidy_text_is_left_alone() {
+    let mut album = untidy();
+    for t in &mut album.tracks {
+        t.fields.insert("title".into(), vec!["Night Drive".into()]);
+        t.fields.insert("album".into(), vec!["Night Drive".into()]);
+    }
+    assert!(!ai::wants_tidy(&album));
 }

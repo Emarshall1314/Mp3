@@ -77,6 +77,7 @@ type AlbumCheck = fn(&Album, &Style, &mut Vec<Finding>);
 pub fn scan(albums: &[Album], style: &Style) -> Vec<Finding> {
     const PER_ALBUM: &[AlbumCheck] = &[
         mojibake,
+        spaces,
         title_numbers,
         album_artist,
         compilation,
@@ -159,6 +160,34 @@ fn mojibake(a: &Album, _style: &Style, out: &mut Vec<Finding>) {
             Confidence::High,
             Source::Encoding,
             reason,
+            changes,
+        ));
+    }
+}
+
+fn spaces(a: &Album, _style: &Style, out: &mut Vec<Finding>) {
+    let mut changes = Vec::new();
+    for t in &a.tracks {
+        for f in TEXT_FIELDS {
+            let vals = t.values(f);
+            if vals.iter().any(|v| text::fix_spaces(v).is_some()) {
+                let after = vals
+                    .iter()
+                    .map(|v| text::fix_spaces(v).unwrap_or_else(|| v.clone()))
+                    .collect();
+                changes.push(change(t, f, after));
+            }
+        }
+    }
+    if !changes.is_empty() {
+        out.push(finding(
+            a,
+            Check::TextCleanup,
+            Confidence::High,
+            Source::Tag {
+                field: changes[0].field.clone(),
+            },
+            "Extra spaces at the start, end or between words".to_owned(),
             changes,
         ));
     }

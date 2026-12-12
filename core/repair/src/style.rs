@@ -21,6 +21,8 @@ pub struct Style {
     pub min_artwork_px: u32,
     /// "The Beatles" over "Beatles" when both appear equally often.
     pub prefer_the: bool,
+    /// Featured artists in the title ("Song (feat. X)") instead of the artist field.
+    pub featured_in_title: bool,
 }
 
 impl Default for Style {
@@ -33,6 +35,7 @@ impl Default for Style {
             genre_map: BTreeMap::new(),
             min_artwork_px: 500,
             prefer_the: true,
+            featured_in_title: false,
         }
     }
 }

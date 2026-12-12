@@ -670,7 +670,6 @@ with AI → Repair without AI → Repair with AI.
       Picard, so the recording id is written as `musicbrainz_trackid`.
 - [ ] AcoustID (Chromaprint fingerprints on the device) and Cover Art Archive artwork. Blocked
       here like MusicBrainz; AcoustID also needs a client key.
-- [ ] Style guide editor in the UI (genre list and mapping, Various Artists name).
 
 **Step 5, Repair with AI — in progress.**
 - [x] Close calls: when several MusicBrainz releases fit about as well, the Repair AI (if one is
@@ -683,8 +682,18 @@ with AI → Repair without AI → Repair with AI.
       in Anthropic, Gemini and OpenAI formats (synthetic until recorded) and end to end.
 - [x] Capability check for Repair: two probes (pick the release with the bonus track; abstain
       on identical pressings).
-- [ ] Text cleanup, the style guide editor, Cover Art Archive artwork with an image check,
-      the import inbox.
+- [x] Text cleanup: stray spaces are fixed without AI (sure). **Tidy Text with AI** sends
+      albums whose text looks untidy (all capitals, all lower case, "ft"/"featuring") to the
+      Repair AI as title / artist / album values only, and keeps a song's edits only if they
+      keep its words (case, spacing, punctuation and the form of "feat." may change; a featured
+      credit may move between artist and title). Always "Likely", never pre-ticked or
+      auto-applied; the source names the model. Tested with Anthropic- and Gemini-format answers
+      (one adding "(Remastered)", dropped) and end to end; the capability check gained a tidy
+      probe.
+- [x] Style guide editor in Library Repair: Various Artists name, fill album artist, join split
+      albums, prefer "The", featured artists in the title, smallest cover size, the genre list
+      and genre mapping.
+- [ ] Cover Art Archive artwork with an image check, the import inbox.
 
 ### Next
 1. **Owner tests**:

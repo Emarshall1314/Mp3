@@ -5845,3 +5845,17 @@ kbd {
   text-decoration: none;
   font-weight: 500;
 }
+
+.field-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.field-col textarea {
+  width: 100%;
+  max-width: 480px;
+  font: inherit;
+  resize: vertical;
+}
