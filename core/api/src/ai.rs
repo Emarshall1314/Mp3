@@ -163,15 +163,7 @@ impl Cadenza {
         let cfg = ai.config();
         let probes = match feature {
             Feature::Voice => cadenza_voice::ai::probes(&cfg),
-            Feature::Repair => {
-                return CapabilityReport {
-                    provider: provider.kind.name().to_owned(),
-                    model: provider.model,
-                    results: Vec::new(),
-                    ok: false,
-                    summary: "Repair's checks arrive with Repair".to_owned(),
-                };
-            }
+            Feature::Repair => cadenza_repair::ai::probes(&cfg),
         };
         check_model(&ai, feature, &provider, &probes)
     }

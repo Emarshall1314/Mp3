@@ -1,0 +1,23 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": {
+              "name": "release_choice",
+              "args": {
+                "choice": null,
+                "confidence": "low",
+                "reason": "Both pressings have the same tracks and nothing in the files tells them apart"
+              }
+            }
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 1380, "candidatesTokenCount": 40 }
+}

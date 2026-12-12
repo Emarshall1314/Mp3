@@ -947,6 +947,8 @@ export interface IdentifyStatus {
   etaSecs: number;
   matched: number;
   close: number;
+  /** Of `matched`, albums where the AI chose between close releases. */
+  aiChose: number;
   error: string | null;
 }
 

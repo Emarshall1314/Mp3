@@ -653,6 +653,7 @@ dependencies = [
 name = "cadenza-repair"
 version = "0.1.0"
 dependencies = [
+ "cadenza-ai",
  "serde",
  "serde_json",
  "unicode-normalization",

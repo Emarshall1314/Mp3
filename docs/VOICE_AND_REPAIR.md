@@ -170,6 +170,13 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
 ### Rules
 - **Grounding**: every factual value (dates, credits, track lists, ids) comes from a source record
   or an existing tag, and the report names it. No source: the value stays and is flagged.
+- **AI choices**: the AI picks only by index among the candidates it was shown (a pick outside
+  them is ignored), so its values are the release's. Its "high" counts only when the scores agree
+  (its pick is the best-scored candidate); otherwise the finding is medium. It may abstain.
+- **Track totals** are never guessed from the files (half of a split album looks complete); they
+  come with a matched release.
+- **Ids**: the recording id is written to `musicbrainz_trackid`, as Picard does.
+- **Online is opt-in**: MusicBrainz lookups are off until turned on in Library Repair.
 - **Auto-apply**: off by default; when on, only high-confidence changes apply; medium and low wait.
 - **Artwork**: front cover from the Cover Art Archive for the matched release, checked against the
   current artwork by perceptual hash (a different picture is flagged, not applied). Never generated

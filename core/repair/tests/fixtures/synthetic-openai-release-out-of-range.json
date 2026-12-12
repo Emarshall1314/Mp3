@@ -1,0 +1,25 @@
+{
+  "id": "chatcmpl-synthetic",
+  "object": "chat.completion",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_synthetic",
+            "type": "function",
+            "function": {
+              "name": "release_choice",
+              "arguments": "{\"choice\":5,\"confidence\":\"high\",\"reason\":\"A release that isn't a candidate\"}"
+            }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": { "prompt_tokens": 1350, "completion_tokens": 30 }
+}

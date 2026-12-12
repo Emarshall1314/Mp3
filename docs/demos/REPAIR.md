@@ -37,3 +37,16 @@ Use a **copy** of some music the first time.
 3. An album with several equally good releases (two pressings) says "Several MusicBrainz releases
    fit about as well: …" and changes nothing.
 4. Apply and revert as before.
+
+## Step 5: Repair with AI
+
+1. In **Settings → AI**, set Library Repair to *Cloud allowed* with a provider and key, and run
+   **Check this model** for Repair: both checks (bonus-track pick, abstain) should pass.
+2. Find an album with two pressings that MusicBrainz can't tell apart from track lists alone
+   (step 4, item 3). Tag one file with the barcode of one pressing, **Check Library** again and
+   **Look Up on MusicBrainz**.
+3. That album now shows a match whose reason starts "AI chose between 2 close releases: …",
+   naming the barcode, with that pressing's values. The status line counts it as "chosen by AI".
+4. Remove the barcode tag and look it up again: the AI should abstain and the flag stays.
+5. **Settings → AI → Request log** shows the request: tags, file names, lengths, the candidates;
+   no paths.

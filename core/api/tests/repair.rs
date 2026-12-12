@@ -5,6 +5,10 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use cadenza_ai::secrets::MemoryStore;
+use cadenza_ai::{
+    Ai, AiSettings, FeatureAi, Mode, ProviderKind, ProviderSettings, Replay, SecretStore,
+};
 use cadenza_api::{ApiEvent, Cadenza, RepairCheck, RepairConfidence, TrackEdit};
 use cadenza_engine::Capture;
 use cadenza_testkit::fixtures_dir;
@@ -158,7 +162,8 @@ fn scan_apply_and_revert() {
 /// MusicBrainz stand-in: a search finding one release, and that release with the fixture
 /// album's own songs and lengths, a label and a date the files don't have.
 struct FakeMb {
-    release: String,
+    /// (release id, release JSON); the search finds them all.
+    releases: Vec<(String, String)>,
     asked: Mutex<Vec<String>>,
 }
 
@@ -166,17 +171,46 @@ impl cadenza_api::RepairFetch for FakeMb {
     fn get(&self, url: &str) -> Result<(u16, String), String> {
         self.asked.lock().unwrap().push(url.to_owned());
         if url.contains("/release?query=") {
-            Ok((
-                200,
-                r#"{"releases":[{"id":"55555555-5555-4555-8555-555555555555","score":100,"title":"x"}]}"#
-                    .to_owned(),
-            ))
-        } else if url.contains("/release/55555555") {
-            Ok((200, self.release.clone()))
-        } else {
-            Ok((404, String::new()))
+            let found: Vec<String> = self
+                .releases
+                .iter()
+                .map(|(id, _)| format!(r#"{{"id":"{id}","score":100,"title":"x"}}"#))
+                .collect();
+            return Ok((200, format!(r#"{{"releases":[{}]}}"#, found.join(","))));
         }
+        for (id, body) in &self.releases {
+            if url.contains(&format!("/release/{id}")) {
+                return Ok((200, body.clone()));
+            }
+        }
+        Ok((404, String::new()))
     }
+}
+
+/// A release matching the album's tracks exactly.
+fn release_for(detail: &cadenza_api::AlbumDetail, id: &str, country: &str) -> String {
+    let tracks: Vec<String> = detail
+        .tracks
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            format!(
+                r#"{{"id":"t{i}","position":{},"title":{},"length":{},"recording":{{"id":"r{i}"}}}}"#,
+                i + 1,
+                serde_json::to_string(&t.title).unwrap(),
+                t.duration_ms
+            )
+        })
+        .collect();
+    format!(
+        r#"{{"id":"{id}","title":{},"date":"2001-04-01","country":"{country}",
+            "artist-credit":[{{"name":{},"joinphrase":""}}],
+            "label-info":[{{"catalog-number":"FIX-9","label":{{"name":"Fixture Records"}}}}],
+            "media":[{{"position":1,"tracks":[{}]}}]}}"#,
+        serde_json::to_string(&detail.album.title).unwrap(),
+        serde_json::to_string(&detail.album.albumartist).unwrap(),
+        tracks.join(",")
+    )
 }
 
 #[test]
@@ -215,30 +249,11 @@ fn identify_online_then_apply() {
 
     let album_id = *report.album_titles.keys().next().unwrap();
     let detail = app.album(album_id).unwrap();
-    let tracks: Vec<String> = detail
-        .tracks
-        .iter()
-        .enumerate()
-        .map(|(i, t)| {
-            format!(
-                r#"{{"id":"t{i}","position":{},"title":{},"length":{},"recording":{{"id":"r{i}"}}}}"#,
-                i + 1,
-                serde_json::to_string(&t.title).unwrap(),
-                t.duration_ms
-            )
-        })
-        .collect();
-    let release = format!(
-        r#"{{"id":"55555555-5555-4555-8555-555555555555","title":{},"date":"2001-04-01",
-            "artist-credit":[{{"name":{},"joinphrase":""}}],
-            "label-info":[{{"catalog-number":"FIX-9","label":{{"name":"Fixture Records"}}}}],
-            "media":[{{"position":1,"tracks":[{}]}}]}}"#,
-        serde_json::to_string(&detail.album.title).unwrap(),
-        serde_json::to_string(&detail.album.albumartist).unwrap(),
-        tracks.join(",")
-    );
     let mb = Arc::new(FakeMb {
-        release,
+        releases: vec![(
+            "55555555-5555-4555-8555-555555555555".into(),
+            release_for(&detail, "55555555-5555-4555-8555-555555555555", "GB"),
+        )],
         asked: Mutex::new(Vec::new()),
     });
     app.replace_repair_fetch(mb.clone());
@@ -291,4 +306,108 @@ fn identify_online_then_apply() {
             .iter()
             .all(|t| t.fields.get("label") == Some(&vec!["Fixture Records".to_owned()]))
     });
+}
+
+#[test]
+fn close_releases_go_to_the_repair_ai() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    app.add_root(&music).unwrap();
+    wait("first scan", || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, ApiEvent::ScanFinished { .. }))
+    });
+    let report = app.repair_scan(None).unwrap();
+    let mut settings = app.repair_settings();
+    settings.online = true;
+    app.set_repair_settings(settings).unwrap();
+    let album_id = *report.album_titles.keys().next().unwrap();
+    let detail = app.album(album_id).unwrap();
+    let (gb, us) = (
+        "55555555-5555-4555-8555-555555555555",
+        "66666666-6666-4666-8666-666666666666",
+    );
+    let mb = Arc::new(FakeMb {
+        releases: vec![
+            (gb.into(), release_for(&detail, gb, "GB")),
+            (us.into(), release_for(&detail, us, "US")),
+        ],
+        asked: Mutex::new(Vec::new()),
+    });
+    app.replace_repair_fetch(mb);
+
+    // Without an AI the pressings stay a flag for the owner.
+    let flagged = app.repair_identify(report.made_at).unwrap();
+    let f = flagged
+        .findings
+        .iter()
+        .find(|f| f.check == RepairCheck::Identified)
+        .unwrap();
+    assert_eq!(f.confidence, RepairConfidence::Low);
+    assert!(f.changes.is_empty());
+
+    // With one, it picks a candidate and the values come from that release.
+    let replay = Replay::new();
+    replay.push(
+        200,
+        std::fs::read_to_string("../repair/tests/fixtures/synthetic-anthropic-release-choice.json")
+            .unwrap(),
+    );
+    let secrets = MemoryStore::default();
+    secrets.set("anthropic", "k").unwrap();
+    app.set_ai_settings(AiSettings {
+        repair: FeatureAi {
+            mode: Mode::Cloud,
+            cloud: Some(ProviderSettings {
+                kind: ProviderKind::Anthropic,
+                model: "claude-opus-5-5".into(),
+                base_url: None,
+            }),
+            local: None,
+        },
+        ..AiSettings::default()
+    })
+    .unwrap();
+    app.replace_ai(Ai::new(
+        &tmp.path().join("ai"),
+        AiSettings::default(),
+        Box::new(secrets),
+        Box::new(replay.clone()),
+    ));
+    let report = app.repair_scan(None).unwrap();
+    let report = app.repair_identify(report.made_at).unwrap();
+    let f = report
+        .findings
+        .iter()
+        .find(|f| f.check == RepairCheck::Identified)
+        .unwrap();
+    assert_eq!(f.confidence, RepairConfidence::High, "{f:#?}");
+    assert!(f.reason.starts_with("AI chose"), "{}", f.reason);
+    assert!(
+        f.changes
+            .iter()
+            .any(|c| c.field == "musicbrainz_albumid" && c.after == vec![us.to_owned()]),
+        "{f:#?}"
+    );
+    assert_eq!(app.repair_status().ai_chose, 1);
+    let sent = replay.sent();
+    assert_eq!(sent.len(), 1);
+    assert!(sent[0].body.to_string().contains("Fixture Records"));
 }

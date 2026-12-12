@@ -8,6 +8,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use cadenza_ai::Feature;
+use cadenza_repair::ai as repair_ai;
 use cadenza_repair::musicbrainz::{self, Fetch, Verdict};
 use cadenza_repair::{Album, Check, Confidence, Finding, Source, Style, Track};
 use serde::{Deserialize, Serialize};
@@ -89,6 +91,8 @@ pub struct IdentifyStatus {
     pub eta_secs: u64,
     pub matched: usize,
     pub close: usize,
+    /// Of `matched`, albums where the AI chose between close releases.
+    pub ai_chose: usize,
     pub error: Option<String>,
 }
 
@@ -305,6 +309,40 @@ impl Cadenza {
         Ok(batch)
     }
 
+    /// When several releases fit about as well, asks the Repair AI (if one is set up) to pick
+    /// one. It chooses only among the candidates; the values still come from MusicBrainz.
+    /// `None` when there's no AI, it abstains, or the request fails (the flag stays instead).
+    fn ai_choose_release(
+        &self,
+        album: &Album,
+        candidates: &[(musicbrainz::Release, f64)],
+    ) -> Option<Finding> {
+        let ai = self.ai();
+        if !ai.available(Feature::Repair) {
+            return None;
+        }
+        let releases: Vec<musicbrainz::Release> =
+            candidates.iter().map(|(r, _)| r.clone()).collect();
+        let scores: Vec<f64> = candidates.iter().map(|(_, s)| *s).collect();
+        let ask = repair_ai::request(album, &releases, &ai.config());
+        let answer = ai
+            .ask(
+                Feature::Repair,
+                &ask,
+                &repair_ai::summary(album, releases.len()),
+                true,
+            )
+            .ok()?;
+        let (i, confidence, why) = repair_ai::choice(&answer.value, &scores)?;
+        let mut f = musicbrainz::propose(album, &releases[i], confidence)?;
+        f.reason = format!(
+            "AI chose between {} close releases: {why}. {}",
+            releases.len(),
+            f.reason
+        );
+        Some(f)
+    }
+
     /// Looks the report's albums up on MusicBrainz, adding a finding for each match (and a flag
     /// where several releases fit about as well). Blocking: about four seconds an album, with
     /// progress as [`ApiEvent::RepairProgress`]. Resumes after albums already looked up;
@@ -367,39 +405,45 @@ impl Cadenza {
                         status.matched += 1;
                     }
                     Ok(Verdict::Close { candidates }) => {
-                        let names: Vec<String> = candidates
-                            .iter()
-                            .map(|(r, score)| {
-                                format!(
-                                    "{} ({}{}, {:.0}%)",
-                                    r.title,
-                                    r.date.clone().unwrap_or_default(),
-                                    r.country
-                                        .as_ref()
-                                        .map(|c| format!(" {c}"))
+                        if let Some(f) = self.ai_choose_release(album, &candidates) {
+                            found.push(f);
+                            status.matched += 1;
+                            status.ai_chose += 1;
+                        } else {
+                            let names: Vec<String> = candidates
+                                .iter()
+                                .map(|(r, score)| {
+                                    format!(
+                                        "{} ({}{}, {:.0}%)",
+                                        r.title,
+                                        r.date.clone().unwrap_or_default(),
+                                        r.country
+                                            .as_ref()
+                                            .map(|c| format!(" {c}"))
+                                            .unwrap_or_default(),
+                                        score * 100.0
+                                    )
+                                })
+                                .collect();
+                            found.push(Finding {
+                                album_id: album.id,
+                                check: Check::Identified,
+                                confidence: Confidence::Low,
+                                source: Source::MusicBrainz {
+                                    release: candidates
+                                        .first()
+                                        .map(|(r, _)| r.id.clone())
                                         .unwrap_or_default(),
-                                    score * 100.0
-                                )
-                            })
-                            .collect();
-                        found.push(Finding {
-                            album_id: album.id,
-                            check: Check::Identified,
-                            confidence: Confidence::Low,
-                            source: Source::MusicBrainz {
-                                release: candidates
-                                    .first()
-                                    .map(|(r, _)| r.id.clone())
-                                    .unwrap_or_default(),
-                            },
-                            reason: format!(
-                                "Several MusicBrainz releases fit about as well: {}",
-                                names.join("; ")
-                            ),
-                            changes: vec![],
-                            tracks: album.tracks.iter().map(|t| t.id).collect(),
-                        });
-                        status.close += 1;
+                                },
+                                reason: format!(
+                                    "Several MusicBrainz releases fit about as well: {}",
+                                    names.join("; ")
+                                ),
+                                changes: vec![],
+                                tracks: album.tracks.iter().map(|t| t.id).collect(),
+                            });
+                            status.close += 1;
+                        }
                     }
                     Ok(Verdict::None) => {}
                     Err(e) => {

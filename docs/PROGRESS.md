@@ -672,6 +672,20 @@ with AI → Repair without AI → Repair with AI.
       here like MusicBrainz; AcoustID also needs a client key.
 - [ ] Style guide editor in the UI (genre list and mapping, Various Artists name).
 
+**Step 5, Repair with AI — in progress.**
+- [x] Close calls: when several MusicBrainz releases fit about as well, the Repair AI (if one is
+      set up) gets the album's tags that tell releases apart, file names, lengths and the folder
+      name (no paths, no comments or lyrics) and the candidates' track lists, and picks one or
+      abstains through the `release_choice` tool. It can only pick a candidate, so every value
+      still comes from MusicBrainz. Its "high" stands only when the scores agree (its pick is
+      the best-scored); otherwise the finding is medium and not pre-ticked. No AI, an abstention,
+      a failed request or a pick outside the list leaves the flag as before. Tested with answers
+      in Anthropic, Gemini and OpenAI formats (synthetic until recorded) and end to end.
+- [x] Capability check for Repair: two probes (pick the release with the bonus track; abstain
+      on identical pressings).
+- [ ] Text cleanup, the style guide editor, Cover Art Archive artwork with an image check,
+      the import inbox.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

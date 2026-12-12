@@ -319,7 +319,9 @@ export function RepairView() {
           </div>
           {status && !status.running && status.total > 0 && (
             <p className="muted small" role="status">
-              MusicBrainz: {status.matched} matched, {status.close} with several close releases
+              MusicBrainz: {status.matched} matched
+              {status.aiChose > 0 ? ` (${status.aiChose} chosen by AI)` : ''}, {status.close} with
+              several close releases
               {status.error ? ` · stopped: ${status.error}` : ''}
             </p>
           )}
