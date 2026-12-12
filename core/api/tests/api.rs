@@ -130,16 +130,25 @@ fn replay_gain_measures_untagged_albums_and_plays_at_album_gain() {
 
     let album = app.albums(AlbumSort::Artist, 0, 1).unwrap()[0].id;
     app.play_album(album, 0, false).unwrap();
-    wait("album to play through", Duration::from_secs(20), || {
-        app.player().status == Status::Stopped
-            && events.lock().unwrap().iter().any(|e| {
-                matches!(
-                    e,
-                    ApiEvent::Player {
-                        event: PlayerEvent::TrackFinished { .. }
-                    }
-                )
+    // Every song started with a stream (the status can read Stopped for a moment between songs).
+    let started = || {
+        let mut ids: Vec<_> = events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match e {
+                ApiEvent::Player {
+                    event: PlayerEvent::State(s),
+                } if s.stream.is_some() => s.track_id,
+                _ => None,
             })
+            .collect();
+        ids.sort_unstable();
+        ids.dedup();
+        ids.len()
+    };
+    wait("album to play through", Duration::from_secs(30), || {
+        app.player().status == Status::Stopped && started() == 3
     });
     let mut gains = Vec::new();
     for e in events.lock().unwrap().iter() {
