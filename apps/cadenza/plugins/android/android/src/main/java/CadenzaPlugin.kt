@@ -17,6 +17,7 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
+import androidx.appcompat.app.AppCompatActivity
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -144,15 +145,15 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     // Only while Cadenza is on screen.
-    override fun onPause() {
+    override fun onPause(activity: AppCompatActivity) {
         wake.setVisible(false)
     }
 
-    override fun onResume() {
+    override fun onResume(activity: AppCompatActivity) {
         wake.setVisible(true)
     }
 
-    override fun onDestroy() {
+    override fun onDestroy(activity: AppCompatActivity) {
         wake.destroy()
     }
 
