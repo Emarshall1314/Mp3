@@ -13,6 +13,9 @@ import android.os.Bundle
 class AssistActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Android only brings a running Cadenza to the front, without handing it this intent's
+        // extras, so the request is also left here for the plugin to pick up when it resumes.
+        requested = true
         val open = packageManager.getLaunchIntentForPackage(packageName)
         if (open != null) {
             open.addFlags(
@@ -28,5 +31,9 @@ class AssistActivity : Activity() {
 
     companion object {
         const val EXTRA_ASSIST = "app.cadenza.android.ASSIST"
+
+        /** Set by the assistant button; taken (once) by the plugin when Cadenza is in front. */
+        @Volatile
+        var requested = false
     }
 }

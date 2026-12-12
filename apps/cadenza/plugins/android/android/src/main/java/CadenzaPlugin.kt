@@ -329,9 +329,12 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     private var assistPending = false
 
     private fun noteAssist(intent: Intent?) {
-        if (intent?.getBooleanExtra(AssistActivity.EXTRA_ASSIST, false) != true) return
-        intent.removeExtra(AssistActivity.EXTRA_ASSIST)
+        val fromIntent = intent?.getBooleanExtra(AssistActivity.EXTRA_ASSIST, false) == true
+        intent?.removeExtra(AssistActivity.EXTRA_ASSIST)
+        if (!fromIntent && !AssistActivity.requested) return
+        AssistActivity.requested = false
         assistPending = true
+        // Heard by the app if it's running; otherwise it asks (takeAssist) as it starts.
         trigger("assist", JSObject())
     }
 
@@ -386,6 +389,8 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     override fun onResume(activity: AppCompatActivity) {
+        // Brought to the front by the assistant button (no new intent arrives then).
+        noteAssist(null)
         wake.setVisible(true)
     }
 

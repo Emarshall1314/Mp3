@@ -837,6 +837,9 @@ with AI → Repair without AI → Repair with AI.
       from a cold start too. Voice settings show whether it's set up and open the right page.
       Samsung phones also need Side button → Press and hold → Digital assistant, which older One
       UI versions don't offer (only Bixby or the power menu).
+- [x] …and it now starts listening when Cadenza was already open. Android only brought the
+      running app to the front, without the request; the request is now also left for the plugin
+      to take whenever Cadenza comes to the front.
 
 ### Next
 1. **Owner tests**:
