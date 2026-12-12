@@ -901,6 +901,7 @@ export type RepairCheck =
   | 'genre'
   | 'missingArtwork'
   | 'smallArtwork'
+  | 'differentArtwork'
   | 'identified'
   | 'textCleanup';
 

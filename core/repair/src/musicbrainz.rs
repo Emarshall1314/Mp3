@@ -25,6 +25,11 @@ const FLOOR: f64 = 0.70;
 /// GETs a URL: (status, body).
 pub trait Fetch {
     fn get(&self, url: &str) -> Result<(u16, String), String>;
+
+    /// Bytes (cover images). Fetchers that only do text say so.
+    fn get_bytes(&self, url: &str) -> Result<(u16, Vec<u8>), String> {
+        Err(format!("can't download {url}"))
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]

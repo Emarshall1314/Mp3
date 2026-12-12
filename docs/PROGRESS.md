@@ -693,7 +693,14 @@ with AI → Repair without AI → Repair with AI.
 - [x] Style guide editor in Library Repair: Various Artists name, fill album artist, join split
       albums, prefer "The", featured artists in the title, smallest cover size, the genre list
       and genre mapping.
-- [ ] Cover Art Archive artwork with an image check, the import inbox.
+- [x] Cover Art Archive: after a match (sure or chosen by AI), the release's front cover (the
+      1200 px version) is fetched and compared with the album's own by a difference hash. No
+      artwork: proposed as likely. The same picture, smaller than the style guide's minimum:
+      replaced (sure). A different picture: flagged, nothing changed. Never generated or
+      upscaled. The image goes into the artwork cache at lookup time and is written as the front
+      cover on apply. Tested end to end with generated pictures (the archive itself is
+      unreachable here).
+- [ ] The import inbox.
 
 ### Next
 1. **Owner tests**:

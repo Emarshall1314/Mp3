@@ -560,6 +560,7 @@ dependencies = [
  "cadenza-voice",
  "ciborium",
  "ebur128",
+ "image",
  "notify",
  "rayon",
  "serde",

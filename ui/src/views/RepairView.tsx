@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, onApiEvent } from '../api';
+import { api, artUrl, onApiEvent } from '../api';
 import { attempt, useStore } from '../store';
 import { StyleGuide } from '../components/RepairStyle';
 import type {
@@ -28,6 +28,7 @@ const CHECK_NAMES: Record<RepairCheck, string> = {
   genre: 'Genre',
   missingArtwork: 'No artwork',
   smallArtwork: 'Small artwork',
+  differentArtwork: 'Different cover online',
   identified: 'Matched online',
   textCleanup: 'Text tidy-up',
 };
@@ -106,7 +107,17 @@ function Finding({
             {(open ? lines : lines.slice(0, 3)).map((l) => (
               <li key={`${l.field}${l.before}${l.after}`}>
                 <span className="muted">{l.field}</span> <del>{l.before}</del> →{' '}
-                <ins>{l.after}</ins>
+                {l.after.startsWith('front:') ? (
+                  <img
+                    className="repair-cover"
+                    src={artUrl(l.after.slice('front:'.length), 128)}
+                    alt="The proposed front cover"
+                    width={64}
+                    height={64}
+                  />
+                ) : (
+                  <ins>{l.after}</ins>
+                )}
                 {l.n > 1 && <span className="muted small"> ×{l.n}</span>}
               </li>
             ))}

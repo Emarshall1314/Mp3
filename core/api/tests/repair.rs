@@ -167,6 +167,43 @@ struct FakeMb {
     asked: Mutex<Vec<String>>,
 }
 
+/// MusicBrainz plus a Cover Art Archive holding one front cover for every release.
+struct FakeMbArt {
+    mb: FakeMb,
+    cover: Vec<u8>,
+}
+
+impl cadenza_api::RepairFetch for FakeMbArt {
+    fn get(&self, url: &str) -> Result<(u16, String), String> {
+        if url.starts_with("https://coverartarchive.org/release/") {
+            return Ok((
+                200,
+                r#"{"images":[{"front":true,"image":"http://ia.example/front.jpg",
+                    "thumbnails":{"1200":"http://ia.example/front-1200.png"}}]}"#
+                    .to_owned(),
+            ));
+        }
+        self.mb.get(url)
+    }
+
+    fn get_bytes(&self, url: &str) -> Result<(u16, Vec<u8>), String> {
+        assert_eq!(url, "https://ia.example/front-1200.png");
+        Ok((200, self.cover.clone()))
+    }
+}
+
+/// A test picture: a diagonal gradient, or the same turned around.
+fn picture(size: u32, turned: bool) -> Vec<u8> {
+    let img = image::RgbImage::from_fn(size, size, |x, y| {
+        let v = ((x * 200 / size) + (y * 55 / size)) as u8;
+        let v = if turned { 255 - v } else { v };
+        image::Rgb([v, v / 2, 255 - v])
+    });
+    let mut out = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut out, image::ImageFormat::Png).unwrap();
+    out.into_inner()
+}
+
 impl cadenza_api::RepairFetch for FakeMb {
     fn get(&self, url: &str) -> Result<(u16, String), String> {
         self.asked.lock().unwrap().push(url.to_owned());
@@ -518,4 +555,120 @@ fn tidy_text_with_the_repair_ai() {
     // Done albums aren't asked again.
     app.repair_tidy(report.made_at).unwrap();
     assert_eq!(replay.sent().len(), 1);
+}
+
+#[test]
+fn covers_from_the_cover_art_archive() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    let count =
+        |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
+    let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
+    let edits = || count(&|e| matches!(e, ApiEvent::EditFinished { .. }));
+    app.add_root(&music).unwrap();
+    wait("first scan", || scans() >= 1);
+    let mut settings = app.repair_settings();
+    settings.online = true;
+    app.set_repair_settings(settings).unwrap();
+    let report = app.repair_scan(None).unwrap();
+    let album_id = *report.album_titles.keys().next().unwrap();
+    let detail = app.album(album_id).unwrap();
+    let ids: Vec<i64> = detail.tracks.iter().map(|t| t.id).collect();
+    let id = "55555555-5555-4555-8555-555555555555";
+    app.replace_repair_fetch(Arc::new(FakeMbArt {
+        mb: FakeMb {
+            releases: vec![(id.into(), release_for(&detail, id, "GB"))],
+            asked: Mutex::new(Vec::new()),
+        },
+        cover: picture(1200, false),
+    }));
+
+    // Sets the front cover on every song (`None`: no pictures), then looks the album up.
+    let with_cover = |cover: Option<Vec<u8>>| {
+        let pictures = match cover {
+            None => cadenza_api::PictureEdit::RemoveAll,
+            Some(bytes) => {
+                let file = tmp.path().join("cover.png");
+                std::fs::write(&file, bytes).unwrap();
+                cadenza_api::PictureEdit::SetFront {
+                    hash: app.import_artwork(&file).unwrap().hash,
+                }
+            }
+        };
+        let (before, done) = (scans(), edits());
+        app.edit_tracks(
+            ids.iter()
+                .map(|&track_id| TrackEdit {
+                    track_id,
+                    fields: Default::default(),
+                    pictures: Some(pictures.clone()),
+                })
+                .collect(),
+            "Cover",
+        )
+        .unwrap();
+        wait("cover edit", || edits() > done);
+        wait("rescan", || scans() > before);
+        let report = app.repair_scan(None).unwrap();
+        let report = app.repair_identify(report.made_at).unwrap();
+        let art: Vec<(usize, RepairCheck, RepairConfidence, usize)> = report
+            .findings
+            .iter()
+            .enumerate()
+            .filter(|(_, f)| matches!(f.source, cadenza_api::RepairSource::CoverArtArchive { .. }))
+            .map(|(i, f)| (i, f.check, f.confidence, f.changes.len()))
+            .collect();
+        (report, art)
+    };
+
+    // No artwork: the archive's cover is proposed as likely.
+    let (_, art) = with_cover(None);
+    assert_eq!(art.len(), 1, "{art:?}");
+    assert_eq!(
+        (art[0].1, art[0].2, art[0].3),
+        (
+            RepairCheck::MissingArtwork,
+            RepairConfidence::Medium,
+            ids.len()
+        )
+    );
+
+    // A different picture: flagged, nothing changes.
+    let (_, art) = with_cover(Some(picture(800, true)));
+    assert_eq!(art.len(), 1, "{art:?}");
+    assert_eq!(
+        (art[0].1, art[0].2, art[0].3),
+        (RepairCheck::DifferentArtwork, RepairConfidence::Low, 0)
+    );
+
+    // The same picture, too small: replaced at high confidence, and applying it writes it.
+    let (report, art) = with_cover(Some(picture(200, false)));
+    assert_eq!(art.len(), 1, "{art:?}");
+    assert_eq!(
+        (art[0].1, art[0].2),
+        (RepairCheck::SmallArtwork, RepairConfidence::High)
+    );
+    let done = edits();
+    app.repair_apply(report.made_at, &[art[0].0]).unwrap();
+    wait("apply", || edits() > done);
+    wait("cover written", || {
+        app.track_tags(&ids)
+            .unwrap()
+            .iter()
+            .all(|t| t.pictures.iter().any(|p| p.width == 1200))
+    });
 }

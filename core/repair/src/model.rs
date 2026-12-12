@@ -129,6 +129,8 @@ pub enum Check {
     Genre,
     MissingArtwork,
     SmallArtwork,
+    /// The matched release's cover is a different picture from the files'.
+    DifferentArtwork,
     /// Matched against an online source (MusicBrainz).
     Identified,
     /// Spacing, capitalisation or the form of "feat." (same words).

@@ -5859,3 +5859,9 @@ kbd {
   font: inherit;
   resize: vertical;
 }
+
+.repair-cover {
+  vertical-align: middle;
+  border-radius: var(--radius-1, 4px);
+  object-fit: cover;
+}

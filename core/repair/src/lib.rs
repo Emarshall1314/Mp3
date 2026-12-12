@@ -3,6 +3,7 @@
 //! the online lookups and applies chosen changes as one undoable edit batch.
 
 pub mod ai;
+pub mod artwork;
 pub mod checks;
 pub mod model;
 pub mod musicbrainz;

@@ -10,11 +10,12 @@ use std::time::{Duration, Instant};
 
 use cadenza_ai::Feature;
 use cadenza_repair::ai as repair_ai;
+use cadenza_repair::artwork;
 use cadenza_repair::musicbrainz::{self, Fetch, Verdict};
 use cadenza_repair::{Album, Check, Confidence, Finding, Source, Style, Track};
 use serde::{Deserialize, Serialize};
 
-use crate::edit::TrackEdit;
+use crate::edit::{PictureEdit, TrackEdit};
 use crate::{ApiEvent, Cadenza, Error, Result};
 
 /// MusicBrainz allows one request a second per client.
@@ -22,7 +23,8 @@ const MB_GAP: Duration = Duration::from_millis(1_100);
 /// Candidate releases looked up per album.
 const MB_CANDIDATES: usize = 3;
 /// Requests per album, for the estimate: a search and the candidates.
-const MB_REQUESTS_PER_ALBUM: u64 = 1 + MB_CANDIDATES as u64;
+/// Search, candidate lookups, and the cover listing and image.
+const MB_REQUESTS_PER_ALBUM: u64 = 1 + MB_CANDIDATES as u64 + 2;
 
 /// HTTPS to MusicBrainz at its pace.
 #[derive(Debug)]
@@ -44,6 +46,11 @@ impl Fetch for Paced {
             *last = Some(Instant::now());
         }
         cadenza_ai::transport::get(url, &self.user_agent, Duration::from_secs(30))
+    }
+
+    fn get_bytes(&self, url: &str) -> std::result::Result<(u16, Vec<u8>), String> {
+        // The Cover Art Archive has no published rate limit; one image at a time is enough.
+        cadenza_ai::transport::get_bytes(url, &self.user_agent, Duration::from_secs(60), 16 << 20)
     }
 }
 
@@ -277,12 +284,22 @@ impl Cadenza {
         chosen.sort_unstable();
         chosen.dedup();
         let mut per_track: BTreeMap<i64, BTreeMap<String, Vec<String>>> = BTreeMap::new();
+        // Front covers (artwork-cache hashes) by track.
+        let mut covers: BTreeMap<i64, String> = BTreeMap::new();
         let mut count = 0;
         for i in chosen {
             let Some(f) = report.findings.get(i) else {
                 continue;
             };
             for c in &f.changes {
+                if c.field == "picture" {
+                    if let Some(hash) = c.after.first().and_then(|a| a.strip_prefix("front:")) {
+                        covers.insert(c.track_id, hash.to_owned());
+                        per_track.entry(c.track_id).or_default();
+                        count += 1;
+                    }
+                    continue;
+                }
                 per_track
                     .entry(c.track_id)
                     .or_default()
@@ -298,7 +315,9 @@ impl Cadenza {
             .map(|(track_id, fields)| TrackEdit {
                 track_id,
                 fields,
-                pictures: None,
+                pictures: covers
+                    .get(&track_id)
+                    .map(|hash| PictureEdit::SetFront { hash: hash.clone() }),
             })
             .collect();
         let description = format!(
@@ -311,6 +330,45 @@ impl Cadenza {
         report.applied.push(batch);
         self.repair.save(report);
         Ok(batch)
+    }
+
+    /// The matched release's front cover from the Cover Art Archive, compared with the album's
+    /// own. `None` when the release has no cover, it can't be read, or nothing needs doing.
+    fn repair_cover(
+        &self,
+        album: &Album,
+        release: &str,
+        fetch: &(dyn Fetch + Send + Sync),
+        min_px: u32,
+    ) -> Option<Finding> {
+        let (status, listing) = fetch.get(&artwork::release_url(release)).ok()?;
+        if status != 200 {
+            return None;
+        }
+        let url = artwork::front_url(&listing)?;
+        let (status, bytes) = fetch.get_bytes(&url).ok()?;
+        if status != 200 {
+            return None;
+        }
+        let found = picture_hash(&image::load_from_memory(&bytes).ok()?);
+        let stored = self.library.store_artwork(&bytes).ok()??;
+        // The album's largest embedded picture.
+        let ids: Vec<i64> = album.tracks.iter().map(|t| t.id).collect();
+        let current = self
+            .editor
+            .tags(&ids)
+            .ok()?
+            .into_iter()
+            .flat_map(|t| t.pictures)
+            .filter_map(|p| Some((p.hash?, p.width, p.height)))
+            .max_by_key(|(_, w, h)| u64::from(*w) * u64::from(*h))
+            .and_then(|(hash, width, height)| {
+                let path = self.library.artwork_thumbnail(&hash, 256).ok()?;
+                let mut pic = picture_hash(&image::open(path).ok()?);
+                (pic.width, pic.height) = (width, height);
+                Some(pic)
+            });
+        artwork::decide(album, release, current, found, &stored.hash, min_px)
     }
 
     /// When several releases fit about as well, asks the Repair AI (if one is set up) to pick
@@ -456,6 +514,21 @@ impl Cadenza {
                     }
                 }
             }
+            // The matched release's cover, compared with the album's own.
+            if let Some(album) = albums.first() {
+                let matched = found.iter().find_map(|f| match &f.source {
+                    Source::MusicBrainz { release }
+                        if f.check == Check::Identified && !f.changes.is_empty() =>
+                    {
+                        Some(release.clone())
+                    }
+                    _ => None,
+                });
+                if let Some(release) = matched {
+                    let min_px = settings.style.min_artwork_px;
+                    found.extend(self.repair_cover(album, &release, fetch.as_ref(), min_px));
+                }
+            }
             {
                 let mut guard = self
                     .repair
@@ -585,5 +658,19 @@ impl Cadenza {
             *s = settings;
         }
         Ok(())
+    }
+}
+
+/// A picture's size and difference hash.
+fn picture_hash(img: &image::DynamicImage) -> artwork::Pic {
+    let small = img
+        .resize_exact(9, 8, image::imageops::FilterType::Triangle)
+        .to_luma8();
+    let mut grey = [0u8; 72];
+    grey.copy_from_slice(small.as_raw());
+    artwork::Pic {
+        width: img.width(),
+        height: img.height(),
+        hash: artwork::dhash(&grey),
     }
 }

@@ -61,3 +61,13 @@ Use a **copy** of some music the first time.
    (needs an AI for Library Repair): a **Likely** tidy-up per album, not ticked, whose source
    says which model reformatted it. Every change keeps the same words; nothing added.
 4. Tick, apply, revert as usual. Pressing the button again doesn't ask about albums already done.
+
+### Cover Art Archive
+
+1. With MusicBrainz lookups on, look up an album with no artwork that MusicBrainz knows: it gets
+   **No artwork · Likely** with the cover shown, from "Cover Art Archive (release id)".
+2. An album with a small cover (under the style guide's size) whose release has the same picture
+   larger: **Small artwork · Sure**, ticked. Apply: the songs now carry the larger cover.
+3. An album whose cover differs from the release's (a reissue sleeve): **Different cover online
+   · Check**, no change.
+4. The network needs coverartarchive.org and archive.org (where the images live).
