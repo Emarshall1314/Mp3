@@ -8,9 +8,13 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.Settings
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
@@ -22,9 +26,15 @@ import app.tauri.plugin.Invoke
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
-/** Storage access and the folder picker, called by the shell (`plugins/android/src`). */
+/**
+ * Storage access, the folder picker and voice listening, called by the shell
+ * (`plugins/android/src`).
+ */
 @TauriPlugin(
-    permissions = [Permission(strings = [Manifest.permission.READ_EXTERNAL_STORAGE], alias = "storage")]
+    permissions = [
+        Permission(strings = [Manifest.permission.READ_EXTERNAL_STORAGE], alias = "storage"),
+        Permission(strings = [Manifest.permission.RECORD_AUDIO], alias = "microphone"),
+    ]
 )
 class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
 
@@ -85,6 +95,110 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
 
     @PermissionCallback
     fun permissionResult(invoke: Invoke) = resolveAccess(invoke)
+
+    private var recognizer: SpeechRecognizer? = null
+
+    private fun micGranted(): Boolean =
+        activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Listens once with the system speech recogniser, on the device where it can (Android 12+
+     * with an on-device model; otherwise offline is preferred). Resolves with what was heard
+     * ({ text, alternatives }), or { text: null, error } when nothing was. Push-to-talk: the
+     * recogniser ends at a pause, or at `stopListening`.
+     */
+    @Command
+    fun listen(invoke: Invoke) {
+        if (!micGranted()) return requestPermissionForAlias("microphone", invoke, "micResult")
+        activity.runOnUiThread { startListening(invoke) }
+    }
+
+    @PermissionCallback
+    fun micResult(invoke: Invoke) {
+        if (!micGranted()) {
+            return invoke.resolve(
+                JSObject().put("text", null).put("error", "Voice needs the microphone permission")
+            )
+        }
+        activity.runOnUiThread { startListening(invoke) }
+    }
+
+    /** Ends listening now (the button was released); the result arrives on `listen`. */
+    @Command
+    fun stopListening(invoke: Invoke) {
+        activity.runOnUiThread { recognizer?.stopListening() }
+        invoke.resolve()
+    }
+
+    private fun startListening(invoke: Invoke) {
+        recognizer?.destroy()
+        recognizer = null
+        val onDevice = Build.VERSION.SDK_INT >= 31 &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)
+        if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(activity)) {
+            return invoke.resolve(
+                JSObject().put("text", null)
+                    .put("error", "This phone has no speech recogniser (install Google's speech services)")
+            )
+        }
+        val r = if (onDevice) {
+            SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
+        } else {
+            SpeechRecognizer.createSpeechRecognizer(activity)
+        }
+        recognizer = r
+        var done = false
+        fun finish(result: JSObject) {
+            if (done) return
+            done = true
+            PlaybackService.listening = false
+            invoke.resolve(result.put("onDevice", onDevice))
+            r.destroy()
+            if (recognizer === r) recognizer = null
+        }
+        r.setRecognitionListener(object : RecognitionListener {
+            override fun onReadyForSpeech(params: Bundle?) {}
+            override fun onBeginningOfSpeech() {}
+            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onBufferReceived(buffer: ByteArray?) {}
+            override fun onEndOfSpeech() {}
+            override fun onPartialResults(partial: Bundle?) {
+                val text = partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()
+                if (!text.isNullOrBlank()) trigger("voicePartial", JSObject().put("text", text))
+            }
+            override fun onEvent(eventType: Int, params: Bundle?) {}
+            override fun onResults(results: Bundle?) {
+                val all = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?: arrayListOf()
+                val alternatives = app.tauri.plugin.JSArray()
+                all.forEach { alternatives.put(it) }
+                finish(JSObject().put("text", all.firstOrNull()).put("alternatives", alternatives))
+            }
+            override fun onError(error: Int) {
+                val message = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> null
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Voice needs the microphone permission"
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT ->
+                        "Speech recognition needs a connection on this phone (no offline language pack)"
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "The speech recogniser is busy"
+                    SpeechRecognizer.ERROR_AUDIO -> "The microphone couldn't be read"
+                    else -> "Speech recognition failed (error $error)"
+                }
+                finish(JSObject().put("text", null).put("error", message))
+            }
+        })
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.packageName)
+        }
+        PlaybackService.listening = true
+        r.startListening(intent)
+    }
 
     /** Back from the first screen: to the background, not closed, so the music carries on. */
     @Command

@@ -6,6 +6,8 @@ import {
   FolderSync,
   Info,
   Keyboard,
+  BrainCircuit,
+  Mic,
   LayoutTemplate,
   Palette,
   SlidersHorizontal,
@@ -15,6 +17,8 @@ import {
 import { AppearanceSettings } from '../components/AppearanceSettings';
 import { LayoutSettings } from '../components/LayoutSettings';
 import { MixesSettings } from '../components/MixesSettings';
+import { AiSettings } from '../components/AiSettings';
+import { VoiceSettings } from '../components/VoiceSettings';
 import { GlobalShortcutSettings, ShortcutSettings } from '../components/ShortcutSettings';
 import { CustomCssSettings } from '../components/CustomCssSettings';
 import { api, isAndroid } from '../api';
@@ -35,6 +39,8 @@ const TITLES: Record<SettingsSection, string> = {
   appearance: 'Appearance',
   layout: 'Layout',
   mixes: 'Mixes',
+  voice: 'Voice',
+  ai: 'AI',
   shortcuts: 'Keyboard',
   css: 'Custom CSS',
   about: 'About',
@@ -62,6 +68,20 @@ function entries(): Entry[][] {
       icon: Sparkles,
       tint: '#bf5af2',
       to: { name: 'settings', section: 'mixes' },
+    },
+    {
+      label: 'Voice',
+      detail: 'Spoken replies, other names for things',
+      icon: Mic,
+      tint: '#ff9500',
+      to: { name: 'settings', section: 'voice' },
+    },
+    {
+      label: 'AI',
+      detail: 'Optional models for voice and repair, keys, budget, log',
+      icon: BrainCircuit,
+      tint: '#32ade6',
+      to: { name: 'settings', section: 'ai' },
     },
   ];
   if (!isAndroid)
@@ -138,6 +158,8 @@ export function SettingsView({ section }: { section?: SettingsSection }) {
         {section === 'appearance' && <AppearanceSettings />}
         {section === 'layout' && <LayoutSettings />}
         {section === 'mixes' && <MixesSettings />}
+        {section === 'voice' && <VoiceSettings />}
+        {section === 'ai' && <AiSettings />}
         {section === 'shortcuts' && (
           <>
             <ShortcutSettings />

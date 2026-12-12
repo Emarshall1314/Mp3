@@ -238,7 +238,8 @@ export type ApiEvent =
   | { kind: 'mixesChanged' }
   | { kind: 'editProgress'; status: EditStatus }
   | { kind: 'editFinished'; report: EditReport }
-  | { kind: 'sync'; status: SyncStatus };
+  | { kind: 'sync'; status: SyncStatus }
+  | { kind: 'timers'; status: TimerStatus };
 
 export interface SyncSettings {
   deviceName: string;
@@ -656,4 +657,225 @@ export interface MixSettings {
   disabled: string[];
   config: Record<string, unknown> | null;
   params: Record<string, Record<string, unknown>>;
+}
+
+// ---- Voice (docs/VOICE_AND_REPAIR.md) ----
+
+export type VoiceAction =
+  | 'play'
+  | 'shuffle_play'
+  | 'pause'
+  | 'resume'
+  | 'next'
+  | 'previous'
+  | 'set_volume'
+  | 'volume_up'
+  | 'volume_down'
+  | 'mute'
+  | 'shuffle_on'
+  | 'shuffle_off'
+  | 'repeat_off'
+  | 'repeat_all'
+  | 'repeat_one'
+  | 'favourite'
+  | 'unfavourite'
+  | 'rate'
+  | 'play_next'
+  | 'play_later'
+  | 'stop_after_track'
+  | 'stop_after_album'
+  | 'sleep'
+  | 'cancel_sleep'
+  | 'whats_playing'
+  | 'question'
+  | 'add_to_playlist'
+  | 'never_in_mixes'
+  | 'start_mix'
+  | 'steady_tempo'
+  | 'common_thread'
+  | 'play_on_device'
+  | 'pause_device'
+  | 'resume_device'
+  | 'continue_here'
+  | 'open_repair'
+  | 'clarify'
+  | 'unsupported';
+
+export type VoiceKind =
+  | 'album'
+  | 'artist'
+  | 'track'
+  | 'playlist'
+  | 'mix'
+  | 'genre'
+  | 'decade'
+  | 'current_track'
+  | 'current_album'
+  | 'current_artist'
+  | 'search'
+  | 'history'
+  | 'device';
+
+/** One command; fields that don't apply are null. */
+export interface VoiceIntent {
+  action: VoiceAction | null;
+  kind: VoiceKind | null;
+  name: string | null;
+  artist: string | null;
+  candidate: number | null;
+  number: number | null;
+  minutes: number | null;
+  device: string | null;
+  playlist: string | null;
+  mix: string | null;
+  question: string | null;
+  since_days: number | null;
+  until_days: number | null;
+  colour: string | null;
+  decade: number | null;
+  ask: string | null;
+}
+
+export interface VoiceChoice {
+  kind: VoiceKind;
+  id: string;
+  label: string;
+  detail?: string | null;
+}
+
+export type VoiceField = 'target' | 'playlist' | 'mix' | 'device';
+
+export interface VoiceResolved {
+  intent: VoiceIntent;
+  target: VoiceChoice | null;
+  playlist: VoiceChoice | null;
+  mix: VoiceChoice | null;
+  device: VoiceChoice | null;
+  say: string;
+}
+
+export type VoiceOutcome =
+  | ({ kind: 'run' } & VoiceResolved)
+  | {
+      kind: 'choose';
+      intent: VoiceIntent;
+      field: VoiceField;
+      options: VoiceChoice[];
+      prompt: string;
+    }
+  | { kind: 'ask'; question: string }
+  | { kind: 'notFound'; message: string }
+  | { kind: 'needsAi' }
+  | { kind: 'unsupported'; message: string };
+
+export interface VoiceResult {
+  transcript: string;
+  outcome: VoiceOutcome;
+  via: 'grammar' | 'ai' | 'picker';
+  /** A spoken answer, or why the AI path wasn't used. */
+  answer: string | null;
+  /** The songs the target stands for, in play order. */
+  trackIds: number[];
+}
+
+export interface VoiceAlias {
+  kind: VoiceKind;
+  id: string;
+  alias: string;
+}
+
+export interface VoiceSettings {
+  aliases: VoiceAlias[];
+  speakReplies: boolean;
+  wakeWord: boolean;
+}
+
+export interface TimerStatus {
+  sleepAtMs: number | null;
+  stopAfterTrack: number | null;
+}
+
+// ---- AI layer ----
+
+export type AiProvider = 'anthropic' | 'open-ai' | 'gemini' | 'open-ai-compatible' | 'ollama';
+export type AiFeature = 'voice' | 'repair';
+export type AiMode = 'off' | 'local' | 'cloud';
+
+export interface ProviderSettings {
+  kind: AiProvider;
+  model: string;
+  base_url?: string | null;
+}
+
+export interface FeatureAi {
+  mode: AiMode;
+  cloud: ProviderSettings | null;
+  local: ProviderSettings | null;
+}
+
+export interface AiSettings {
+  voice: FeatureAi;
+  repair: FeatureAi;
+  /** Overrides of AiConfig's numbers, by field name. */
+  config: Record<string, unknown> | null;
+  syncKeys: boolean;
+}
+
+export type AiRoute =
+  | { kind: 'none'; reason: string }
+  | { kind: 'provider'; settings: ProviderSettings; local: boolean };
+
+export interface AiOverview {
+  settings: AiSettings;
+  voiceRoute: AiRoute;
+  repairRoute: AiRoute;
+  keys: AiProvider[];
+  keyStorage: string;
+  spentThisMonth: number;
+  budget: number;
+  config: Record<string, unknown>;
+  suggested: [AiProvider, string][];
+  whatIsSent: string[];
+}
+
+export interface AiLogEntry {
+  at: number;
+  feature: AiFeature;
+  provider: AiProvider;
+  model: string;
+  host: string;
+  local: boolean;
+  summary: string;
+  sent: string;
+  inputTokens: number;
+  outputTokens: number;
+  costUsd: number;
+  ok: boolean;
+  error: string | null;
+  cached: boolean;
+}
+
+export interface AiEstimate {
+  costUsd: number;
+  spentUsd: number;
+  budgetUsd: number;
+  withinBudget: boolean;
+  priceKnown: boolean;
+  local: boolean;
+}
+
+export interface ProbeResult {
+  name: string;
+  neededFor: string;
+  ok: boolean;
+  detail: string;
+  millis: number;
+}
+
+export interface CapabilityReport {
+  provider: string;
+  model: string;
+  results: ProbeResult[];
+  ok: boolean;
+  summary: string;
 }

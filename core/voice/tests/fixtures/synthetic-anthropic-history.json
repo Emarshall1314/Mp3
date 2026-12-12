@@ -1,1 +1,33 @@
-{"id":"msg_synthetic","type":"message","role":"assistant","model":"claude-opus-5-5","content":[{"type":"tool_use","id":"toolu_synthetic","name":"music_command","input":{"action":"play","kind":"history","name":null,"artist":null,"candidate":null,"number":null,"minutes":null,"device":null,"playlist":null,"mix":null,"question":null,"since_days":14,"until_days":7,"colour":"blue","decade":null,"ask":null}}],"stop_reason":"tool_use","usage":{"input_tokens":812,"output_tokens":96}}
+{
+  "id": "msg_synthetic",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-opus-5-5",
+  "content": [
+    {
+      "type": "tool_use",
+      "id": "toolu_synthetic",
+      "name": "music_command",
+      "input": {
+        "action": "play",
+        "kind": "history",
+        "name": null,
+        "artist": null,
+        "candidate": null,
+        "number": null,
+        "minutes": null,
+        "device": null,
+        "playlist": null,
+        "mix": null,
+        "question": null,
+        "since_days": 14,
+        "until_days": 7,
+        "colour": "blue",
+        "decade": null,
+        "ask": null
+      }
+    }
+  ],
+  "stop_reason": "tool_use",
+  "usage": { "input_tokens": 812, "output_tokens": 96 }
+}

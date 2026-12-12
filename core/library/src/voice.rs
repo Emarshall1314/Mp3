@@ -128,6 +128,35 @@ impl Library {
         })
     }
 
+    /// Present songs by an artist (as artist or album artist), album by album.
+    pub fn songs_of_artist(&self, name: &str) -> Result<Vec<i64>> {
+        let name = name.to_owned();
+        self.db.read(move |c| {
+            let mut s = c.prepare(
+                "SELECT t.id FROM tracks t
+                 WHERE t.missing_since IS NULL AND (t.artist = ?1 OR t.albumartist = ?1)
+                 ORDER BY t.year, t.sort_album, t.disc_no, t.track_no",
+            )?;
+            let rows = s.query_map(params![name], |r| r.get(0))?;
+            rows.collect::<std::result::Result<Vec<i64>, _>>()
+                .map_err(Into::into)
+        })
+    }
+
+    /// Present songs of an album, in order.
+    pub fn songs_of_album(&self, album_id: i64) -> Result<Vec<i64>> {
+        self.db.read(move |c| {
+            let mut s = c.prepare(
+                "SELECT t.id FROM tracks t
+                 WHERE t.missing_since IS NULL AND t.album_id = ?1
+                 ORDER BY t.disc_no, t.track_no, t.title",
+            )?;
+            let rows = s.query_map(params![album_id], |r| r.get(0))?;
+            rows.collect::<std::result::Result<Vec<i64>, _>>()
+                .map_err(Into::into)
+        })
+    }
+
     /// Present songs in a genre (case-insensitive) and decade, for "play some 90s jazz".
     pub fn songs_by_genre_and_decade(
         &self,

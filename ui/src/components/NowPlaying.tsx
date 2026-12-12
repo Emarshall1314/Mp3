@@ -1,3 +1,4 @@
+import { VoiceButton } from '../voice/VoiceSheet';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -81,6 +82,7 @@ export function NowPlaying() {
   const playing = player?.status === 'playing';
   const toggles = (
     <div className="np-panel-toggles">
+      <VoiceButton className={`icon-button${glass}`} />
       <button
         className={`icon-button${glass} ${panel === 'lyrics' ? 'active' : ''}`}
         aria-pressed={panel === 'lyrics'}

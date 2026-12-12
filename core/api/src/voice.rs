@@ -305,13 +305,64 @@ impl Cadenza {
                     answer = Some(self.voice_answer(&r.intent)?);
                     r.say = answer.clone().unwrap_or_default();
                 }
-                _ => {}
+                _ => {
+                    if let Some(t) = &r.target {
+                        track_ids = self.voice_tracks(t)?;
+                    }
+                }
             }
+        }
+        // A history request with one match became that album above.
+        if track_ids.is_empty()
+            && let Outcome::Run(r) = &i.outcome
+            && let Some(t) = r.target.as_ref().filter(|t| t.kind == Kind::Album)
+        {
+            track_ids = self.voice_tracks(t)?;
         }
         Ok(VoiceResult {
             interpretation: i,
             answer,
             track_ids,
+        })
+    }
+
+    /// The songs a picked target stands for, in play order.
+    fn voice_tracks(&self, t: &Choice) -> Result<Vec<i64>> {
+        let state = self.engine.state();
+        let current = state.track_id;
+        let facts = || -> Result<Option<cadenza_library::SongFacts>> {
+            match current {
+                Some(id) => Ok(self.library.song_facts(id)?),
+                None => Ok(None),
+            }
+        };
+        Ok(match t.kind {
+            Kind::Album => match t.id.parse() {
+                Ok(id) => self.library.songs_of_album(id)?,
+                Err(_) => vec![],
+            },
+            Kind::Artist => self.library.songs_of_artist(&t.id)?,
+            Kind::Track => t.id.parse().map(|id| vec![id]).unwrap_or_default(),
+            Kind::Playlist => match t.id.parse() {
+                Ok(id) => self
+                    .library
+                    .playlist(id)?
+                    .items
+                    .into_iter()
+                    .map(|i| i.track.id)
+                    .collect(),
+                Err(_) => vec![],
+            },
+            Kind::CurrentTrack => current.into_iter().collect(),
+            Kind::CurrentAlbum => match facts()?.and_then(|f| f.album_id) {
+                Some(a) => self.library.songs_of_album(a)?,
+                None => vec![],
+            },
+            Kind::CurrentArtist => match facts()? {
+                Some(f) => self.library.songs_of_artist(&f.artist)?,
+                None => vec![],
+            },
+            _ => vec![],
         })
     }
 

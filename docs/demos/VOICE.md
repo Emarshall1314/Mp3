@@ -1,0 +1,47 @@
+# Voice demo
+
+Design: `docs/VOICE_AND_REPAIR.md`. Built step by step; each step adds its part here.
+
+## Step 1–2: voice without AI (works offline)
+
+On the **phone** (speech recognition is Android-only for now; the desktop takes typed commands).
+
+1. Play something. Tap the **microphone** in the player bar (or in Now Playing). The first time,
+   allow the microphone. While it listens the music drops to a quarter of its volume and the
+   words appear as you speak.
+   - For fully offline recognition the phone needs its offline language pack (Settings → System →
+     Languages → On-device speech, or Google app → Settings → Voice → Offline speech recognition).
+     Without one, Android may send the audio to Google; the error says so if it can't.
+2. Say **"play Kind of Blue"** (any album you have). It plays; the toast says "Playing Kind of
+   Blue by Miles Davis" with **Undo**. Tap Undo: the old queue, song and position come back.
+3. Names that are hard to say: try an artist with accents or symbols (Björk, Sigur Rós, AC/DC,
+   Ke$ha, P!nk), "play led zeppelin four", "play the album nineteen eighty four". They should
+   find the right thing.
+4. A name that is two things (an album and a song, or two albums): a picker appears; tap one.
+5. Transport: "pause", "resume", "next", "previous", "louder", "quieter", "volume 30",
+   "mute", "shuffle on", "repeat this song", "repeat off". Each has Undo.
+6. "Add this to favourites", "rate this five stars" (favourites it; there are no star ratings),
+   "play this album next", "add Kid A to the queue", "add this to <a playlist>" (Undo removes
+   just what was added), "never play this in mixes".
+7. "Sleep in 20 minutes" then "cancel the sleep timer"; "stop after this song", "stop after this
+   album": playback stops at the right point.
+8. Questions: "what's playing?", "what year is this?", "who produced this?", "what format is
+   this?" (e.g. "FLAC, 24-bit / 96 kHz"). Turn on **Settings → Voice → Speak replies** to hear
+   them.
+9. Mixes: "start Wind Down", "steady tempo at 170 for 30 minutes", "make a common thread mix from
+   this song".
+10. **Settings → Voice → Other Names**: add "the gym one" for a playlist; "play the gym one".
+11. Something it can't do: "order a pizza": it says so; nothing happens.
+
+On the **desktop**: press `Ctrl+Shift+V` (or the microphone) and type any of the above.
+
+## AI (optional)
+
+1. **Settings → AI**: Voice → Cloud allowed → Anthropic, model `claude-opus-5-5`; paste a key
+   under API Keys (it goes to the system keychain). **Check this model** runs the voice probes.
+2. Loose requests now work: "play that album I listened to a lot last week", "play something
+   blue I played recently", "put on some 90s jazz". The request log lists each request, what was
+   sent (the words and up to 8 candidate names, never audio), tokens and cost.
+3. Set the budget to 0: cloud requests stop; simple commands still work.
+4. Local only: with Ollama running on the network, choose Local only → Ollama, a model you've
+   pulled, the address; nothing goes to the cloud.

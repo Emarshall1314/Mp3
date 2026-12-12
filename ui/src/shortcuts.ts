@@ -1,6 +1,7 @@
 // Keyboard shortcuts: actions with default keys, which the owner can remap in Settings
 // (stored in the look's `shortcuts`). The handler and the Settings list come from this table.
 import { api, isAndroid } from './api';
+import { startVoice } from './voice/VoiceSheet';
 import { attempt, useStore } from './store';
 import { cyclePreset } from './components/LayoutSettings';
 import { turnOffCustomCss, useLook } from './hooks/useAppearance';
@@ -37,6 +38,12 @@ function nowPlayingPanel(panel: 'lyrics' | 'queue') {
 }
 
 export const ACTIONS: ShortcutAction[] = [
+  {
+    id: 'voice',
+    action: 'Voice command',
+    keys: 'Ctrl+Shift+V',
+    run: () => startVoice(),
+  },
   {
     id: 'playPause',
     action: 'Play or pause',

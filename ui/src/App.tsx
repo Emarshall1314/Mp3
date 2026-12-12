@@ -7,6 +7,7 @@ import { useCurrentTrack } from './hooks/useCurrentTrack';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { presetMenu } from './components/LayoutSettings';
 import { handleShortcut } from './shortcuts';
+import { VoiceSheet } from './voice/VoiceSheet';
 import { Sidebar } from './components/Sidebar';
 import { PlayerBar } from './components/PlayerBar';
 import { Dock } from './components/Dock';
@@ -243,6 +244,7 @@ function PhoneApp() {
       <SongInfo />
       <EditFailures />
       <Toast />
+      <VoiceSheet />
       <TextPrompt />
     </div>
   );
@@ -389,6 +391,7 @@ export function App() {
       <SongInfo />
       <EditFailures />
       <Toast />
+      <VoiceSheet />
       <TextPrompt />
     </div>
   );

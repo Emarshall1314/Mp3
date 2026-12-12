@@ -53,6 +53,20 @@ import type {
   TrashItem,
   TrackRow,
   TrackTags,
+  AiEstimate,
+  AiFeature,
+  AiLogEntry,
+  AiOverview,
+  AiProvider,
+  AiSettings,
+  CapabilityReport,
+  ProviderSettings,
+  TimerStatus,
+  VoiceChoice,
+  VoiceField,
+  VoiceIntent,
+  VoiceResult,
+  VoiceSettings,
 } from './types';
 
 let opened: Promise<void> | null = null;
@@ -253,6 +267,41 @@ export const api = {
   clearUpcoming: () => invoke<null>('clear_upcoming'),
   setRepeat: (repeat: Repeat) => invoke<null>('set_repeat', { repeat }),
   setShuffle: (on: boolean) => invoke<null>('set_shuffle', { on }),
+  /// Understands what was said: the local grammar first, the AI layer if it's on.
+  voiceInterpret: (transcript: string) => invoke<VoiceResult>('voice_interpret', { transcript }),
+  /// Continues a command after the person picked from a list.
+  voicePick: (transcript: string, intent: VoiceIntent, field: VoiceField, choice: VoiceChoice) =>
+    invoke<VoiceResult>('voice_pick', { transcript, intent, field, choice }),
+  voiceSettings: () => invoke<VoiceSettings>('voice_settings'),
+  setVoiceSettings: (voice: VoiceSettings) => invoke<null>('set_voice_settings', { voice }),
+  /// Pauses after `minutes`; null cancels.
+  setSleepTimer: (minutes: number | null) => invoke<null>('set_sleep_timer', { minutes }),
+  /// Stops after this song, or this album; the song it stops after.
+  stopAfter: (album: boolean) => invoke<number | null>('stop_after', { album }),
+  cancelStopAfter: () => invoke<null>('cancel_stop_after'),
+  timers: () => invoke<TimerStatus>('timers'),
+  aiOverview: () => invoke<AiOverview>('ai_overview'),
+  setAiSettings: (settings: AiSettings) => invoke<AiOverview>('set_ai_settings', { settings }),
+  /// Stores a key in the system keychain (null removes it). Never kept in settings or logs.
+  setAiKey: (provider: AiProvider, key: string | null) =>
+    invoke<AiOverview>('set_ai_key', { provider, key }),
+  aiLog: () => invoke<AiLogEntry[]>('ai_log'),
+  clearAiLog: () => invoke<null>('clear_ai_log'),
+  clearAiCache: () => invoke<null>('clear_ai_cache'),
+  aiEstimate: (feature: AiFeature, requests: number) =>
+    invoke<AiEstimate>('ai_estimate', { feature, requests }),
+  aiCheck: (feature: AiFeature, provider: ProviderSettings) =>
+    invoke<CapabilityReport>('ai_check', { feature, provider }),
+  /// Android: listens once with the system's speech recogniser (on the device where it can).
+  /// Elsewhere it fails: the voice sheet offers typing instead.
+  listen: () =>
+    invoke<{
+      text: string | null;
+      alternatives?: string[];
+      error?: string | null;
+      onDevice?: boolean;
+    }>('voice_listen'),
+  stopListening: () => invoke<null>('voice_stop_listening'),
   /// Android: to the background (back from Home); nothing elsewhere.
   toBackground: () => invoke<null>('to_background'),
 };

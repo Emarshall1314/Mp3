@@ -21,7 +21,7 @@ mod android;
 mod paths;
 
 #[cfg(target_os = "android")]
-pub use android::Storage;
+pub use android::{Heard, Storage};
 pub use paths::local_path;
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {

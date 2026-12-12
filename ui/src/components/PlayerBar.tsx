@@ -1,3 +1,4 @@
+import { VoiceButton } from '../voice/VoiceSheet';
 import { useEffect, useRef, useState } from 'react';
 import {
   Heart,
@@ -153,6 +154,7 @@ export function PlayerBar() {
       </div>
 
       <div className="player-extras">
+        <VoiceButton />
         {layout.playerControls.map((c) => {
           switch (c) {
             case 'volume':

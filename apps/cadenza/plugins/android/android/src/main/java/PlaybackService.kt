@@ -51,6 +51,14 @@ class PlaybackService : Service() {
 
         @Volatile
         private var running = false
+
+        /**
+         * True while voice listens. The recogniser takes transient focus; the app lowers its own
+         * volume instead of pausing, and must not resume afterwards over a spoken "pause".
+         */
+        @Volatile
+        @JvmStatic
+        var listening = false
         private var watcher: Thread? = null
 
         /** Starts the service whenever playback starts. Called once the app's UI has loaded. */
@@ -257,8 +265,12 @@ class PlaybackService : Service() {
             }
             // A call or an alarm: pause, and resume when it ends if we were playing.
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                resumeOnGain = playing
-                MediaBridge.command(MediaBridge.PAUSE, 0)
+                if (listening) {
+                    resumeOnGain = false
+                } else {
+                    resumeOnGain = playing
+                    MediaBridge.command(MediaBridge.PAUSE, 0)
+                }
             }
             AudioManager.AUDIOFOCUS_GAIN -> {
                 if (resumeOnGain) MediaBridge.command(MediaBridge.PLAY, 0)

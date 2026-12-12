@@ -31,7 +31,8 @@ export type Route =
   | { name: 'playlist'; id: number };
 
 /// A page of Settings; none is the list of them.
-export type SettingsSection = 'appearance' | 'layout' | 'mixes' | 'shortcuts' | 'css' | 'about';
+export type SettingsSection =
+  'appearance' | 'layout' | 'mixes' | 'voice' | 'ai' | 'shortcuts' | 'css' | 'about';
 
 export type DockTab = 'queue' | 'lyrics' | 'info' | 'signal' | 'tags';
 

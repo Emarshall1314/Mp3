@@ -69,8 +69,26 @@ fn names_pickers_answers_and_timers() {
     assert_eq!(t.kind, Kind::Album);
     assert!(t.detail.unwrap().starts_with("Beta Collective"));
     assert_eq!(r.say, "Playing Greatest Hits by Beta Collective");
+    let res = app
+        .voice_interpret("play the album greatest hits by beta collective")
+        .unwrap();
+    let album: i64 = match &res.interpretation.outcome {
+        Outcome::Run(r) => r.target.as_ref().unwrap().id.parse().unwrap(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(
+        res.track_ids,
+        app.album(album)
+            .unwrap()
+            .tracks
+            .iter()
+            .map(|t| t.id)
+            .collect::<Vec<_>>()
+    );
     let r = run(&app, "play alpha band");
     assert_eq!(r.target.unwrap().kind, Kind::Artist);
+    let res = app.voice_interpret("play alpha band").unwrap();
+    assert!(!res.track_ids.is_empty(), "an artist plays their songs");
 
     // Night Drive is two albums (and two songs): a picker, then the pick runs.
     let res = app.voice_interpret("play night drive").unwrap();
@@ -159,12 +177,14 @@ fn loose_request_through_the_ai_layer() {
     assert!(app.import_history(&csv).unwrap().added >= 1);
 
     let replay = Replay::new();
-    replay.push(
-        200,
-        std::fs::read_to_string("../voice/tests/fixtures/synthetic-anthropic-history.json")
-            .unwrap()
-            .replace("\"colour\":\"blue\"", "\"colour\":null"),
-    );
+    replay.push(200, {
+        let text =
+            std::fs::read_to_string("../voice/tests/fixtures/synthetic-anthropic-history.json")
+                .unwrap();
+        let mut v: serde_json::Value = serde_json::from_str(&text).unwrap();
+        v["content"][0]["input"]["colour"] = serde_json::Value::Null;
+        v.to_string()
+    });
     let secrets = MemoryStore::default();
     secrets.set("anthropic", "k").unwrap();
     app.set_ai_settings(AiSettings {

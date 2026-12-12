@@ -12,6 +12,19 @@ struct Access {
     granted: bool,
 }
 
+/// What the speech recogniser heard.
+#[derive(Debug, Clone, Default, Deserialize, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Heard {
+    pub text: Option<String>,
+    #[serde(default)]
+    pub alternatives: Vec<String>,
+    #[serde(default)]
+    pub error: Option<String>,
+    #[serde(default)]
+    pub on_device: bool,
+}
+
 #[derive(Deserialize)]
 struct Folder {
     path: Option<String>,
@@ -38,6 +51,18 @@ impl<R: Runtime> Storage<R> {
     /// storage (a cloud provider's folder has no file path).
     pub fn pick_folder(&self) -> Result<Option<String>, PluginInvokeError> {
         Ok(self.0.run_mobile_plugin::<Folder>("pickFolder", ())?.path)
+    }
+
+    /// Listens once with the system speech recogniser (asks for the microphone first).
+    pub fn listen(&self) -> Result<Heard, PluginInvokeError> {
+        self.0.run_mobile_plugin::<Heard>("listen", ())
+    }
+
+    /// Ends listening early; the result still arrives on `listen`.
+    pub fn stop_listening(&self) -> Result<(), PluginInvokeError> {
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("stopListening", ())?;
+        Ok(())
     }
 
     /// Sends the app to the background (as the system's back does from an app's first screen)

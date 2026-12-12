@@ -608,25 +608,41 @@ source) and between two paired devices (the first-made edition kept, pins syncin
 Prompt: `docs/spec/voice-and-repair-prompt.pdf`. Build order: AI layer → voice basics → voice
 with AI → Repair without AI → Repair with AI.
 
-**Step 1, AI layer — in progress.**
+**Step 1, AI layer — done except key sync.**
 - [x] `core/ai`: per-feature modes (Off / Local only / Cloud allowed, falling back to local until
       a key exists), provider adapters for Anthropic, OpenAI, Gemini, OpenAI-compatible and Ollama
       with one strict tool per request, schema validation of answers, the request log
       (`ai-log.jsonl`), monthly budget cap and estimates from editable prices, cached answers,
       keys in the OS keychain or a private file (D65), the capability check runner. 12 tests.
 - [x] Command schema (`core/voice/src/schema.rs`), with the voice probes for the capability check.
-- [ ] Settings → AI page (modes, providers, models, keys, budget, prices, log), API and Tauri
-      commands, capability check button.
+- [x] Settings → AI page (modes, providers, models, keys in a password field, budget, every
+      number including prices, what leaves the device, request log with what was sent, saved
+      answers), API and Tauri commands, capability check button.
 - [ ] Key sync between devices (opt-in).
 
-**Step 2, voice basics — in progress.**
+**Step 2, voice basics — built; waiting on the owner's phone test.**
 - [x] `core/voice`: local grammar, library matching (accents, symbols, spoken numbers, Roman
       numerals, spelled-out letters, sound-alikes, aliases), resolution with pickers and
       confirmations, the AI request and answer reading. Phrase table: 82 synthesised transcripts
       including tricky names, all passing; AI path tested with answers in Anthropic, Gemini and
       OpenAI formats (synthetic until recorded).
-- [ ] Android speech to text (plugin), mic button, ducking, executor with Undo, sleep timer and
-      stop-after in the player.
+- [x] Android speech to text: `listen` / `stopListening` in the plugin with the system
+      recogniser (on-device recogniser on Android 12+ when available, otherwise offline preferred),
+      RECORD_AUDIO asked on first use, partial results shown while speaking; the playback service
+      doesn't pause for the recogniser's focus, and doesn't resume over a spoken "pause".
+- [x] Voice sheet: mic button in the player bar and Now Playing, `Ctrl+Shift+V` (also as a
+      system-wide shortcut), typing on every platform; music ducks to 25% while listening and
+      comes back before the command runs; pickers for ambiguous names; the result in the toast
+      with Undo; replies announced (aria-live) and optionally spoken.
+- [x] Executor (`ui/src/voice/execute.ts`): every action through the UI's own calls, each with
+      undo (queue, song and position restored after a play; inserted songs removed; favourites,
+      volume, shuffle, repeat, playlists, exclusions, timers put back). 10 tests. The core now
+      resolves every target to its songs (`trackIds`).
+- [x] Sleep timer and stop after this song / album in the core (`timers` event).
+- [x] Settings → Voice: speak replies, other names (aliases) for artists, albums, playlists, mixes.
+- [ ] Owner test on the phone: `docs/demos/VOICE.md`.
+- Not yet: controlling another device by voice (step 3), wake word (step 3), speech recognition
+  on the desktop (typing works there).
 
 ### Next
 1. **Owner tests**:

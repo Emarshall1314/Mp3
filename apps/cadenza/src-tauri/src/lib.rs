@@ -222,6 +222,108 @@ fn set_mix_settings(app: App<'_>, mixes: cadenza_api::MixSettings) -> Res<()> {
 }
 
 #[tauri::command(async)]
+fn voice_interpret(app: App<'_>, transcript: String) -> Res<cadenza_api::VoiceResult> {
+    app.voice_interpret(&transcript).map_err(e)
+}
+
+#[tauri::command(async)]
+fn voice_pick(
+    app: App<'_>,
+    transcript: String,
+    intent: cadenza_api::VoiceIntent,
+    field: cadenza_api::VoiceField,
+    choice: cadenza_api::VoiceChoice,
+) -> Res<cadenza_api::VoiceResult> {
+    app.voice_pick(&transcript, intent, field, choice)
+        .map_err(e)
+}
+
+#[tauri::command]
+fn voice_settings(app: App<'_>) -> cadenza_api::VoiceSettings {
+    app.voice_settings()
+}
+
+#[tauri::command(async)]
+fn set_voice_settings(app: App<'_>, voice: cadenza_api::VoiceSettings) -> Res<()> {
+    app.set_voice_settings(voice).map_err(e)
+}
+
+#[tauri::command]
+fn set_sleep_timer(app: App<'_>, minutes: Option<f64>) {
+    app.set_sleep_timer(minutes);
+}
+
+#[tauri::command(async)]
+fn stop_after(app: App<'_>, album: bool) -> Res<Option<i64>> {
+    app.stop_after(album).map_err(e)
+}
+
+#[tauri::command]
+fn cancel_stop_after(app: App<'_>) {
+    app.cancel_stop_after();
+}
+
+#[tauri::command]
+fn timers(app: App<'_>) -> cadenza_api::TimerStatus {
+    app.timers()
+}
+
+#[tauri::command]
+fn ai_overview(app: App<'_>) -> cadenza_api::AiOverview {
+    app.ai_overview()
+}
+
+#[tauri::command(async)]
+fn set_ai_settings(
+    app: App<'_>,
+    settings: cadenza_api::AiSettings,
+) -> Res<cadenza_api::AiOverview> {
+    app.set_ai_settings(settings).map_err(e)
+}
+
+#[tauri::command(async)]
+fn set_ai_key(
+    app: App<'_>,
+    provider: cadenza_api::ProviderKind,
+    key: Option<String>,
+) -> Res<cadenza_api::AiOverview> {
+    app.set_ai_key(provider, key.as_deref()).map_err(e)
+}
+
+#[tauri::command(async)]
+fn ai_log(app: App<'_>) -> Vec<cadenza_api::AiLogEntry> {
+    app.ai_log()
+}
+
+#[tauri::command(async)]
+fn clear_ai_log(app: App<'_>) {
+    app.clear_ai_log();
+}
+
+#[tauri::command(async)]
+fn clear_ai_cache(app: App<'_>) {
+    app.clear_ai_cache();
+}
+
+#[tauri::command]
+fn ai_estimate(
+    app: App<'_>,
+    feature: cadenza_api::AiFeature,
+    requests: u64,
+) -> cadenza_api::AiEstimate {
+    app.ai_estimate(feature, requests)
+}
+
+#[tauri::command(async)]
+fn ai_check(
+    app: App<'_>,
+    feature: cadenza_api::AiFeature,
+    provider: cadenza_api::ProviderSettings,
+) -> cadenza_api::CapabilityReport {
+    app.ai_check(feature, provider)
+}
+
+#[tauri::command(async)]
 fn play_edition(app: App<'_>, id: i64, start: usize, shuffle: bool) -> Res<()> {
     app.play_edition(id, start, shuffle).map_err(e)
 }
@@ -699,6 +801,36 @@ fn storage(handle: &AppHandle) -> State<'_, tauri_plugin_cadenza_android::Storag
     handle.state()
 }
 
+/// Android: listens once with the system speech recogniser. Elsewhere there is no on-device
+/// recogniser yet: the UI offers typing instead.
+#[tauri::command(async)]
+fn voice_listen(handle: AppHandle) -> Res<serde_json::Value> {
+    #[cfg(target_os = "android")]
+    {
+        let heard = storage(&handle).listen().map_err(e)?;
+        serde_json::to_value(heard).map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Err("no speech recogniser on this platform yet; type the command".into())
+    }
+}
+
+/// Android: ends listening early (push-to-talk released).
+#[tauri::command(async)]
+fn voice_stop_listening(handle: AppHandle) -> Res<()> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).stop_listening().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(())
+    }
+}
+
 /// Android: back from the first screen sends the app to the background (playback continues).
 /// Nothing elsewhere.
 #[tauri::command(async)]
@@ -910,6 +1042,24 @@ pub fn run() {
             mixes,
             mix_edition,
             make_mix,
+            voice_interpret,
+            voice_listen,
+            voice_stop_listening,
+            voice_pick,
+            voice_settings,
+            set_voice_settings,
+            set_sleep_timer,
+            stop_after,
+            cancel_stop_after,
+            timers,
+            ai_overview,
+            set_ai_settings,
+            set_ai_key,
+            ai_log,
+            clear_ai_log,
+            clear_ai_cache,
+            ai_estimate,
+            ai_check,
             pin_edition,
             save_edition_copy,
             remove_from_edition,

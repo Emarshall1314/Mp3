@@ -1,1 +1,36 @@
-{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"name":"music_command","args":{"action":"play","kind":"history","name":null,"artist":null,"candidate":null,"number":null,"minutes":null,"device":null,"playlist":null,"mix":null,"question":null,"since_days":14,"until_days":7,"colour":"blue","decade":null,"ask":null}}}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":790,"candidatesTokenCount":61}}
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "functionCall": {
+              "name": "music_command",
+              "args": {
+                "action": "play",
+                "kind": "history",
+                "name": null,
+                "artist": null,
+                "candidate": null,
+                "number": null,
+                "minutes": null,
+                "device": null,
+                "playlist": null,
+                "mix": null,
+                "question": null,
+                "since_days": 14,
+                "until_days": 7,
+                "colour": "blue",
+                "decade": null,
+                "ask": null
+              }
+            }
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ],
+  "usageMetadata": { "promptTokenCount": 790, "candidatesTokenCount": 61 }
+}

@@ -1,1 +1,25 @@
-{"id":"chatcmpl-synthetic","object":"chat.completion","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[{"id":"call_synthetic","type":"function","function":{"name":"music_command","arguments":"{\"action\":\"clarify\",\"kind\":null,\"name\":null,\"artist\":null,\"candidate\":null,\"number\":null,\"minutes\":null,\"device\":null,\"playlist\":null,\"mix\":null,\"question\":null,\"since_days\":null,\"until_days\":null,\"colour\":null,\"decade\":null,\"ask\":\"Do you want a playlist or a mix?\"}"}}]},"finish_reason":"tool_calls"}],"usage":{"prompt_tokens":650,"completion_tokens":70}}
+{
+  "id": "chatcmpl-synthetic",
+  "object": "chat.completion",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call_synthetic",
+            "type": "function",
+            "function": {
+              "name": "music_command",
+              "arguments": "{\"action\":\"clarify\",\"kind\":null,\"name\":null,\"artist\":null,\"candidate\":null,\"number\":null,\"minutes\":null,\"device\":null,\"playlist\":null,\"mix\":null,\"question\":null,\"since_days\":null,\"until_days\":null,\"colour\":null,\"decade\":null,\"ask\":\"Do you want a playlist or a mix?\"}"
+            }
+          }
+        ]
+      },
+      "finish_reason": "tool_calls"
+    }
+  ],
+  "usage": { "prompt_tokens": 650, "completion_tokens": 70 }
+}
