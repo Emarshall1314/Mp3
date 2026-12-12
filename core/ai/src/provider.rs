@@ -161,7 +161,10 @@ pub struct FeatureAi {
 pub enum Route {
     /// AI is off or nothing usable is set up; the non-AI paths still work.
     None { reason: String },
-    Provider { settings: ProviderSettings, local: bool },
+    Provider {
+        settings: ProviderSettings,
+        local: bool,
+    },
 }
 
 impl FeatureAi {
@@ -226,9 +229,21 @@ mod tests {
         assert_eq!(host_of("https://api.anthropic.com/v1"), "api.anthropic.com");
         assert_eq!(host_of("http://user@192.168.1.4:1234/v1"), "192.168.1.4");
         assert!(p(ProviderKind::Ollama, None).is_local());
-        assert!(p(ProviderKind::OpenAiCompatible, Some("http://10.0.0.2:8080/v1")).is_local());
+        assert!(
+            p(
+                ProviderKind::OpenAiCompatible,
+                Some("http://10.0.0.2:8080/v1")
+            )
+            .is_local()
+        );
         assert!(p(ProviderKind::OpenAiCompatible, Some("http://studio:1234")).is_local());
-        assert!(!p(ProviderKind::OpenAiCompatible, Some("https://openrouter.ai/api/v1")).is_local());
+        assert!(
+            !p(
+                ProviderKind::OpenAiCompatible,
+                Some("https://openrouter.ai/api/v1")
+            )
+            .is_local()
+        );
         assert!(!p(ProviderKind::Anthropic, None).is_local());
     }
 
@@ -257,7 +272,10 @@ mod tests {
         assert!(matches!(off.route(|_| true), Route::None { .. }));
         let local_only = FeatureAi {
             mode: Mode::Local,
-            local: Some(p(ProviderKind::OpenAiCompatible, Some("https://openrouter.ai/api/v1"))),
+            local: Some(p(
+                ProviderKind::OpenAiCompatible,
+                Some("https://openrouter.ai/api/v1"),
+            )),
             ..ai
         };
         assert!(matches!(local_only.route(|_| true), Route::None { .. }));

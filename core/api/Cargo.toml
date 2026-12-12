@@ -8,12 +8,14 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+cadenza-ai = { path = "../ai" }
 cadenza-decode = { path = "../decode" }
 cadenza-engine = { path = "../engine" }
 cadenza-library = { path = "../library" }
 cadenza-mixes = { path = "../mixes" }
 cadenza-sync = { path = "../sync" }
 cadenza-tags = { path = "../tags" }
+cadenza-voice = { path = "../voice" }
 ciborium = "0.2"
 ebur128 = "0.1"
 notify = "8.2"

@@ -5,6 +5,7 @@
 //! Types stay plain so the same API can later be exported through UniFFI if a native mobile UI
 //! is needed.
 
+mod ai;
 mod edit;
 mod features;
 mod loudness;
@@ -13,6 +14,8 @@ mod organise;
 mod settings;
 mod sync;
 mod themes;
+mod timers;
+mod voice;
 mod watch;
 
 use std::path::{Path, PathBuf};
@@ -22,6 +25,12 @@ use std::thread;
 
 use serde::Serialize;
 
+pub use ai::AiOverview;
+pub use cadenza_ai::capability::CapabilityReport;
+pub use cadenza_ai::{
+    AiSettings, Estimate as AiEstimate, Feature as AiFeature, LogEntry as AiLogEntry, ProviderKind,
+    ProviderSettings,
+};
 pub use cadenza_engine::dsp::{CrossfeedLevel, EqBand, FilterKind, ImportedEq};
 pub use cadenza_engine::{
     DeviceFormat, DspSettings, Event as PlayerEvent, OutputDevice, PlayerState, Repeat,
@@ -36,6 +45,7 @@ pub use cadenza_library::{
 };
 pub use cadenza_library::{EditionDetail, EditionSummary, EditionTrack, Exclusion};
 pub use cadenza_library::{Features, ImportReport};
+pub use cadenza_voice::{Choice as VoiceChoice, Field as VoiceField, Intent as VoiceIntent};
 pub use edit::{
     EditFailure, EditReport, EditStatus, LegacyFix, PictureEdit, PictureInfo, PictureRef,
     RenamePlan, TrackEdit, TrackTags,
@@ -48,6 +58,8 @@ pub use sync::{
     Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
 };
 pub use themes::SavedTheme;
+pub use timers::TimerStatus;
+pub use voice::{VoiceAlias, VoiceResult, VoiceSettings};
 
 use cadenza_engine::{Engine, OutputBackend, QueueItem, TrackGain};
 use cadenza_library::Library;
@@ -104,6 +116,10 @@ pub enum ApiEvent {
     LibraryChanged,
     /// Auto-mix editions were made, synced, pinned or removed.
     MixesChanged,
+    /// The sleep timer or stop-after changed (or fired).
+    Timers {
+        status: timers::TimerStatus,
+    },
     /// Loudness measurement progress.
     Loudness {
         status: LoudnessStatus,
@@ -217,6 +233,9 @@ pub struct Cadenza {
     editor: Arc<edit::Editor>,
     syncer: Arc<sync::Syncer>,
     mixer: Arc<mixes::Mixer>,
+    ai: std::sync::RwLock<Arc<cadenza_ai::Ai>>,
+    voice: voice::VoiceCache,
+    timers: Arc<timers::Timers>,
     /// What went wrong while starting (settings that couldn't be read), for the UI to say.
     startup_problems: Vec<String>,
     _watcher: Mutex<Option<watch::Watcher>>,
@@ -270,7 +289,17 @@ impl Cadenza {
         // Listens go through sync, which is made after the player.
         let counting: Arc<std::sync::OnceLock<Arc<sync::Syncer>>> = Arc::default();
         let count_into = Arc::clone(&counting);
+        let timers = Arc::new(timers::Timers::default());
+        let stop_after = Arc::clone(&timers);
+        let timer_emit = Arc::clone(&emit);
         let engine = Engine::new(output, move |event| {
+            if let PlayerEvent::TrackFinished { track_id, .. } = &event
+                && stop_after.track_finished(*track_id)
+            {
+                timer_emit(ApiEvent::Timers {
+                    status: stop_after.status(),
+                });
+            }
             if let PlayerEvent::TrackFinished {
                 track_id,
                 played_ms,
@@ -345,9 +374,20 @@ impl Cadenza {
         if let Ok(mut c) = scanner.features.config.lock() {
             *c = mixer.config();
         }
+        let fired = Arc::clone(&timers);
+        let fired_emit = Arc::clone(&scanner.emit);
+        timers.start(engine.remote(), move || {
+            fired_emit(ApiEvent::Timers {
+                status: fired.status(),
+            });
+        });
+        let ai = ai::open(data_dir, saved.ai.clone());
         let me = Self {
             library,
             mixer,
+            ai: std::sync::RwLock::new(ai),
+            voice: voice::VoiceCache::default(),
+            timers,
             engine,
             settings: store,
             themes: themes::Themes::new(data_dir),

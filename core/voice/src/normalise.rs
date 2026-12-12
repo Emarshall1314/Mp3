@@ -118,7 +118,11 @@ fn roman(w: &str) -> Option<u64> {
 fn small(words: &[&str]) -> Option<(u64, usize)> {
     let first = *words.first()?;
     if let Some(t) = tens(first) {
-        if let Some(u) = words.get(1).and_then(|w| unit(w)).filter(|u| (1..=9).contains(u)) {
+        if let Some(u) = words
+            .get(1)
+            .and_then(|w| unit(w))
+            .filter(|u| (1..=9).contains(u))
+        {
             return Some((t + u, 2));
         }
         return Some((t, 1));
@@ -171,7 +175,10 @@ fn numbers(words: &[&str]) -> Vec<String> {
         if n == used && (10..=99).contains(&first) && first >= 10 {
             let after = &rest[n..];
             if after.first() == Some(&"oh")
-                && let Some(u) = after.get(1).and_then(|w| unit(w)).filter(|u| (1..=9).contains(u))
+                && let Some(u) = after
+                    .get(1)
+                    .and_then(|w| unit(w))
+                    .filter(|u| (1..=9).contains(u))
             {
                 value = first * 100 + u;
                 n += 2;
@@ -259,7 +266,11 @@ fn phonetic_word(w: &str) -> String {
             'g' => {
                 if next == 'h' {
                     i += 1;
-                    if vowel(at(i + 1)) && i == 1 { Some("k") } else { None }
+                    if vowel(at(i + 1)) && i == 1 {
+                        Some("k")
+                    } else {
+                        None
+                    }
                 } else if matches!(next, 'e' | 'i' | 'y') {
                     Some("j")
                 } else {

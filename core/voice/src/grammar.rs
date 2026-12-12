@@ -63,45 +63,264 @@ fn one_of(t: &str, options: &[&str]) -> bool {
 }
 
 fn simple(t: &str) -> Option<Intent> {
-    let action = if one_of(t, &["pause", "pause it", "pause the music", "pause music", "pause playback", "stop", "stop the music", "stop playing", "stop music", "hold on", "be quiet", "silence"]) {
+    let action = if one_of(
+        t,
+        &[
+            "pause",
+            "pause it",
+            "pause the music",
+            "pause music",
+            "pause playback",
+            "stop",
+            "stop the music",
+            "stop playing",
+            "stop music",
+            "hold on",
+            "be quiet",
+            "silence",
+        ],
+    ) {
         Action::Pause
-    } else if one_of(t, &["play", "resume", "continue", "unpause", "keep playing", "carry on", "play music", "resume playback", "start playing"]) {
+    } else if one_of(
+        t,
+        &[
+            "play",
+            "resume",
+            "continue",
+            "unpause",
+            "keep playing",
+            "carry on",
+            "play music",
+            "resume playback",
+            "start playing",
+        ],
+    ) {
         Action::Resume
-    } else if one_of(t, &["next", "skip", "next track", "next song", "skip this", "skip this song", "skip track", "skip song", "skip it", "play the next song", "play next song", "next 1"]) {
+    } else if one_of(
+        t,
+        &[
+            "next",
+            "skip",
+            "next track",
+            "next song",
+            "skip this",
+            "skip this song",
+            "skip track",
+            "skip song",
+            "skip it",
+            "play the next song",
+            "play next song",
+            "next 1",
+        ],
+    ) {
         Action::Next
-    } else if one_of(t, &["back", "previous", "go back", "previous track", "previous song", "last song", "play the previous song", "play the last song", "back 1"]) {
+    } else if one_of(
+        t,
+        &[
+            "back",
+            "previous",
+            "go back",
+            "previous track",
+            "previous song",
+            "last song",
+            "play the previous song",
+            "play the last song",
+            "back 1",
+        ],
+    ) {
         Action::Previous
     } else if one_of(t, &["mute", "mute it", "mute the music"]) {
         Action::Mute
-    } else if one_of(t, &["shuffle on", "turn on shuffle", "turn shuffle on", "shuffle", "start shuffling", "enable shuffle"]) {
+    } else if one_of(
+        t,
+        &[
+            "shuffle on",
+            "turn on shuffle",
+            "turn shuffle on",
+            "shuffle",
+            "start shuffling",
+            "enable shuffle",
+        ],
+    ) {
         Action::ShuffleOn
-    } else if one_of(t, &["shuffle off", "turn off shuffle", "turn shuffle off", "stop shuffling", "disable shuffle", "no shuffle"]) {
+    } else if one_of(
+        t,
+        &[
+            "shuffle off",
+            "turn off shuffle",
+            "turn shuffle off",
+            "stop shuffling",
+            "disable shuffle",
+            "no shuffle",
+        ],
+    ) {
         Action::ShuffleOff
-    } else if one_of(t, &["repeat", "repeat on", "repeat all", "turn on repeat", "turn repeat on", "loop", "repeat the queue"]) {
+    } else if one_of(
+        t,
+        &[
+            "repeat",
+            "repeat on",
+            "repeat all",
+            "turn on repeat",
+            "turn repeat on",
+            "loop",
+            "repeat the queue",
+        ],
+    ) {
         Action::RepeatAll
-    } else if one_of(t, &["repeat 1", "repeat this", "repeat this song", "repeat this track", "repeat the song", "loop this song", "loop this", "repeat song", "repeat track"]) {
+    } else if one_of(
+        t,
+        &[
+            "repeat 1",
+            "repeat this",
+            "repeat this song",
+            "repeat this track",
+            "repeat the song",
+            "loop this song",
+            "loop this",
+            "repeat song",
+            "repeat track",
+        ],
+    ) {
         Action::RepeatOne
-    } else if one_of(t, &["repeat off", "turn off repeat", "turn repeat off", "stop repeating", "no repeat", "dont repeat"]) {
+    } else if one_of(
+        t,
+        &[
+            "repeat off",
+            "turn off repeat",
+            "turn repeat off",
+            "stop repeating",
+            "no repeat",
+            "dont repeat",
+        ],
+    ) {
         Action::RepeatOff
-    } else if one_of(t, &["favourite", "favorite", "favourite this", "favorite this", "like this", "love this", "i like this", "i love this", "like this song", "love this song", "favourite this song", "favorite this song", "add this to favourites", "add this to favorites", "add to favourites", "add to favorites", "heart this"]) {
+    } else if one_of(
+        t,
+        &[
+            "favourite",
+            "favorite",
+            "favourite this",
+            "favorite this",
+            "like this",
+            "love this",
+            "i like this",
+            "i love this",
+            "like this song",
+            "love this song",
+            "favourite this song",
+            "favorite this song",
+            "add this to favourites",
+            "add this to favorites",
+            "add to favourites",
+            "add to favorites",
+            "heart this",
+        ],
+    ) {
         Action::Favourite
-    } else if one_of(t, &["unfavourite", "unfavorite", "unfavourite this", "unfavorite this", "remove from favourites", "remove from favorites", "remove this from favourites", "remove this from favorites", "unlike this", "i dont like this"]) {
+    } else if one_of(
+        t,
+        &[
+            "unfavourite",
+            "unfavorite",
+            "unfavourite this",
+            "unfavorite this",
+            "remove from favourites",
+            "remove from favorites",
+            "remove this from favourites",
+            "remove this from favorites",
+            "unlike this",
+            "i dont like this",
+        ],
+    ) {
         Action::Unfavourite
-    } else if one_of(t, &["whats playing", "what is playing", "whats this", "what is this", "what song is this", "whats this song", "what is this song", "who is this", "who is playing", "whos this", "who sings this", "what am i listening to", "whats on"]) {
+    } else if one_of(
+        t,
+        &[
+            "whats playing",
+            "what is playing",
+            "whats this",
+            "what is this",
+            "what song is this",
+            "whats this song",
+            "what is this song",
+            "who is this",
+            "who is playing",
+            "whos this",
+            "who sings this",
+            "what am i listening to",
+            "whats on",
+        ],
+    ) {
         Action::WhatsPlaying
-    } else if one_of(t, &["stop after this song", "stop after this track", "stop after this 1", "stop after the current song", "stop after this"]) {
+    } else if one_of(
+        t,
+        &[
+            "stop after this song",
+            "stop after this track",
+            "stop after this 1",
+            "stop after the current song",
+            "stop after this",
+        ],
+    ) {
         Action::StopAfterTrack
-    } else if one_of(t, &["stop after this album", "stop after the album", "stop at the end of the album", "stop after the current album"]) {
+    } else if one_of(
+        t,
+        &[
+            "stop after this album",
+            "stop after the album",
+            "stop at the end of the album",
+            "stop after the current album",
+        ],
+    ) {
         Action::StopAfterAlbum
-    } else if one_of(t, &["cancel sleep", "cancel the sleep timer", "cancel sleep timer", "turn off the sleep timer", "turn off sleep timer", "no sleep timer", "stop the sleep timer"]) {
+    } else if one_of(
+        t,
+        &[
+            "cancel sleep",
+            "cancel the sleep timer",
+            "cancel sleep timer",
+            "turn off the sleep timer",
+            "turn off sleep timer",
+            "no sleep timer",
+            "stop the sleep timer",
+        ],
+    ) {
         Action::CancelSleep
-    } else if one_of(t, &["never play this in mixes", "never put this in mixes", "keep this out of mixes", "no more of this in mixes", "never in mixes", "dont play this in mixes", "never play this in a mix"]) {
+    } else if one_of(
+        t,
+        &[
+            "never play this in mixes",
+            "never put this in mixes",
+            "keep this out of mixes",
+            "no more of this in mixes",
+            "never in mixes",
+            "dont play this in mixes",
+            "never play this in a mix",
+        ],
+    ) {
         return Some(Intent::new(Action::NeverInMixes).with_kind(Kind::CurrentTrack, None));
-    } else if one_of(t, &["fix my tags", "repair my library", "fix my library", "open repair", "repair", "fix the tags", "repair tags", "fix tags"]) {
+    } else if one_of(
+        t,
+        &[
+            "fix my tags",
+            "repair my library",
+            "fix my library",
+            "open repair",
+            "repair",
+            "fix the tags",
+            "repair tags",
+            "fix tags",
+        ],
+    ) {
         Action::OpenRepair
     } else {
-        let rest = t.strip_prefix("add this album next").or_else(|| t.strip_prefix("play this album next"))?;
-        return rest.is_empty().then(|| Intent::new(Action::PlayNext).with_kind(Kind::CurrentAlbum, None));
+        let rest = t
+            .strip_prefix("add this album next")
+            .or_else(|| t.strip_prefix("play this album next"))?;
+        return rest
+            .is_empty()
+            .then(|| Intent::new(Action::PlayNext).with_kind(Kind::CurrentAlbum, None));
     };
     Some(Intent::new(action))
 }
@@ -111,16 +330,59 @@ fn number_in(t: &str) -> Option<f64> {
 }
 
 fn volume(t: &str) -> Option<Intent> {
-    if one_of(t, &["volume up", "louder", "turn it up", "turn up the volume", "turn the volume up", "increase volume", "increase the volume", "make it louder", "a bit louder", "up the volume", "turn up"]) {
+    if one_of(
+        t,
+        &[
+            "volume up",
+            "louder",
+            "turn it up",
+            "turn up the volume",
+            "turn the volume up",
+            "increase volume",
+            "increase the volume",
+            "make it louder",
+            "a bit louder",
+            "up the volume",
+            "turn up",
+        ],
+    ) {
         return Some(Intent::new(Action::VolumeUp));
     }
-    if one_of(t, &["volume down", "quieter", "softer", "turn it down", "turn down the volume", "turn the volume down", "decrease volume", "decrease the volume", "lower the volume", "make it quieter", "a bit quieter", "turn down"]) {
+    if one_of(
+        t,
+        &[
+            "volume down",
+            "quieter",
+            "softer",
+            "turn it down",
+            "turn down the volume",
+            "turn the volume down",
+            "decrease volume",
+            "decrease the volume",
+            "lower the volume",
+            "make it quieter",
+            "a bit quieter",
+            "turn down",
+        ],
+    ) {
         return Some(Intent::new(Action::VolumeDown));
     }
-    let rest = ["set the volume to ", "set volume to ", "set volume ", "volume to ", "volume ", "turn the volume to ", "turn volume to ", "turn it to "]
-        .iter()
-        .find_map(|p| t.strip_prefix(p))?;
-    let rest = rest.trim_end_matches(" percent").trim_end_matches(" %").trim();
+    let rest = [
+        "set the volume to ",
+        "set volume to ",
+        "set volume ",
+        "volume to ",
+        "volume ",
+        "turn the volume to ",
+        "turn volume to ",
+        "turn it to ",
+    ]
+    .iter()
+    .find_map(|p| t.strip_prefix(p))?;
+    let rest = rest
+        .trim_end_matches(" percent")
+        .trim_end_matches(" %")
+        .trim();
     let n: f64 = rest.parse().ok()?;
     let mut i = Intent::new(Action::SetVolume);
     i.number = Some(n.clamp(0.0, 100.0));
@@ -128,9 +390,16 @@ fn volume(t: &str) -> Option<Intent> {
 }
 
 fn rate(t: &str) -> Option<Intent> {
-    let rest = ["rate this ", "rate this song ", "rate it ", "give this ", "give it ", "rate "]
-        .iter()
-        .find_map(|p| t.strip_prefix(p))?;
+    let rest = [
+        "rate this ",
+        "rate this song ",
+        "rate it ",
+        "give this ",
+        "give it ",
+        "rate ",
+    ]
+    .iter()
+    .find_map(|p| t.strip_prefix(p))?;
     if !(rest.ends_with(" stars") || rest.ends_with(" star")) {
         return None;
     }
@@ -205,21 +474,96 @@ fn sleep(t: &str) -> Option<Intent> {
 }
 
 fn question(t: &str) -> Option<Intent> {
-    let q = if one_of(t, &["who produced this", "who produced this song", "who produced this album", "whos the producer", "who is the producer", "who was the producer"]) {
+    let q = if one_of(
+        t,
+        &[
+            "who produced this",
+            "who produced this song",
+            "who produced this album",
+            "whos the producer",
+            "who is the producer",
+            "who was the producer",
+        ],
+    ) {
         Question::Producer
-    } else if one_of(t, &["who wrote this", "who composed this", "whos the composer", "who is the composer", "who wrote this song"]) {
+    } else if one_of(
+        t,
+        &[
+            "who wrote this",
+            "who composed this",
+            "whos the composer",
+            "who is the composer",
+            "who wrote this song",
+        ],
+    ) {
         Question::Composer
-    } else if one_of(t, &["what year is this", "what year is this from", "when was this released", "when is this from", "what year was this released", "how old is this"]) {
+    } else if one_of(
+        t,
+        &[
+            "what year is this",
+            "what year is this from",
+            "when was this released",
+            "when is this from",
+            "what year was this released",
+            "how old is this",
+        ],
+    ) {
         Question::Year
-    } else if one_of(t, &["what format is this", "what quality is this", "what bit rate is this", "what bitrate is this", "is this lossless", "what sample rate is this", "what file is this", "what codec is this", "what resolution is this"]) {
+    } else if one_of(
+        t,
+        &[
+            "what format is this",
+            "what quality is this",
+            "what bit rate is this",
+            "what bitrate is this",
+            "is this lossless",
+            "what sample rate is this",
+            "what file is this",
+            "what codec is this",
+            "what resolution is this",
+        ],
+    ) {
         Question::Format
-    } else if one_of(t, &["what label is this", "what label is this on", "which label is this", "who released this"]) {
+    } else if one_of(
+        t,
+        &[
+            "what label is this",
+            "what label is this on",
+            "which label is this",
+            "who released this",
+        ],
+    ) {
         Question::Label
-    } else if one_of(t, &["what genre is this", "what kind of music is this", "what style is this"]) {
+    } else if one_of(
+        t,
+        &[
+            "what genre is this",
+            "what kind of music is this",
+            "what style is this",
+        ],
+    ) {
         Question::Genre
-    } else if one_of(t, &["what album is this", "what album is this from", "which album is this", "what album is this on"]) {
+    } else if one_of(
+        t,
+        &[
+            "what album is this",
+            "what album is this from",
+            "which album is this",
+            "what album is this on",
+        ],
+    ) {
         Question::Album
-    } else if one_of(t, &["who is the artist", "whos the artist", "what artist is this", "which artist is this", "what band is this", "who sings this song"]) {
+    } else if one_of(
+        t,
+        &[
+            "who is the artist",
+            "whos the artist",
+            "what artist is this",
+            "which artist is this",
+            "what band is this",
+            "who sings this song",
+        ],
+    ) {
         Question::Artist
     } else {
         return None;
@@ -231,10 +575,23 @@ fn question(t: &str) -> Option<Intent> {
 
 fn edits(t: &str) -> Option<Intent> {
     // "add this to Road Trip", "add this song to the playlist Road Trip".
-    let rest = ["add this song to ", "add this track to ", "add this to ", "put this in ", "put this on ", "save this to ", "add it to "]
-        .iter()
-        .find_map(|p| t.strip_prefix(p))?;
-    if rest.contains("queue") || rest == "favourites" || rest == "favorites" || rest == "my favourites" || rest == "my favorites" {
+    let rest = [
+        "add this song to ",
+        "add this track to ",
+        "add this to ",
+        "put this in ",
+        "put this on ",
+        "save this to ",
+        "add it to ",
+    ]
+    .iter()
+    .find_map(|p| t.strip_prefix(p))?;
+    if rest.contains("queue")
+        || rest == "favourites"
+        || rest == "favorites"
+        || rest == "my favourites"
+        || rest == "my favorites"
+    {
         return None;
     }
     let name = rest
@@ -256,7 +613,10 @@ fn edits(t: &str) -> Option<Intent> {
 fn devices(t: &str) -> Option<Intent> {
     let device_name = |s: &str| {
         let s = s.trim();
-        let s = s.strip_prefix("the ").or_else(|| s.strip_prefix("my ")).unwrap_or(s);
+        let s = s
+            .strip_prefix("the ")
+            .or_else(|| s.strip_prefix("my "))
+            .unwrap_or(s);
         s.strip_suffix(" device").unwrap_or(s).trim().to_owned()
     };
     for (prefix, action) in [
@@ -283,7 +643,11 @@ fn devices(t: &str) -> Option<Intent> {
     }
     // "pause the desktop" / "resume the phone": a device only if the rest names one, which
     // resolve checks; plain "pause" was handled above.
-    for (prefix, action) in [("pause the ", Action::PauseDevice), ("resume the ", Action::ResumeDevice), ("pause my ", Action::PauseDevice)] {
+    for (prefix, action) in [
+        ("pause the ", Action::PauseDevice),
+        ("resume the ", Action::ResumeDevice),
+        ("pause my ", Action::PauseDevice),
+    ] {
         if let Some(rest) = t.strip_prefix(prefix) {
             let mut i = Intent::new(action);
             i.device = Some(device_name(rest));
@@ -295,7 +659,11 @@ fn devices(t: &str) -> Option<Intent> {
 
 fn mixes(t: &str) -> Option<Intent> {
     // "steady tempo 170 for 30 minutes"
-    if let Some(rest) = t.strip_prefix("steady tempo ").or_else(|| t.strip_prefix("play a steady tempo of ")).or_else(|| t.strip_prefix("steady tempo at ")) {
+    if let Some(rest) = t
+        .strip_prefix("steady tempo ")
+        .or_else(|| t.strip_prefix("play a steady tempo of "))
+        .or_else(|| t.strip_prefix("steady tempo at "))
+    {
         let mut words = rest.split_whitespace();
         let bpm: f64 = words.next()?.parse().ok()?;
         let rest: Vec<&str> = words.collect();
@@ -310,12 +678,29 @@ fn mixes(t: &str) -> Option<Intent> {
         }
         return Some(i);
     }
-    if one_of(t, &["make a common thread mix from this song", "make a common thread mix from this", "common thread from this song", "common thread mix from this", "make a common thread mix", "common thread", "start a common thread mix from this song"]) {
+    if one_of(
+        t,
+        &[
+            "make a common thread mix from this song",
+            "make a common thread mix from this",
+            "common thread from this song",
+            "common thread mix from this",
+            "make a common thread mix",
+            "common thread",
+            "start a common thread mix from this song",
+        ],
+    ) {
         return Some(Intent::new(Action::CommonThread).with_kind(Kind::CurrentTrack, None));
     }
-    let rest = ["start the ", "start my ", "start ", "play the mix ", "play my mix "]
-        .iter()
-        .find_map(|p| t.strip_prefix(p))?;
+    let rest = [
+        "start the ",
+        "start my ",
+        "start ",
+        "play the mix ",
+        "play my mix ",
+    ]
+    .iter()
+    .find_map(|p| t.strip_prefix(p))?;
     let name = rest.strip_suffix(" mix").unwrap_or(rest).trim();
     if name.is_empty() || name == "playing" || name == "music" {
         return None;
@@ -327,10 +712,19 @@ fn mixes(t: &str) -> Option<Intent> {
 
 fn queue(t: &str) -> Option<Intent> {
     // "play X next", "add X next", "queue X", "add X to the queue", "play X after this".
-    let (body, action) = if let Some(b) = t.strip_suffix(" next").or_else(|| t.strip_suffix(" after this")) {
-        let b = b.strip_prefix("play ").or_else(|| b.strip_prefix("add ")).or_else(|| b.strip_prefix("queue "))?;
+    let (body, action) = if let Some(b) = t
+        .strip_suffix(" next")
+        .or_else(|| t.strip_suffix(" after this"))
+    {
+        let b = b
+            .strip_prefix("play ")
+            .or_else(|| b.strip_prefix("add "))
+            .or_else(|| b.strip_prefix("queue "))?;
         (b, Action::PlayNext)
-    } else if let Some(b) = t.strip_prefix("queue up ").or_else(|| t.strip_prefix("queue ")) {
+    } else if let Some(b) = t
+        .strip_prefix("queue up ")
+        .or_else(|| t.strip_prefix("queue "))
+    {
         (b, Action::PlayLater)
     } else if let Some(b) = t.strip_prefix("add ") {
         let b = b
@@ -340,7 +734,9 @@ fn queue(t: &str) -> Option<Intent> {
             .or_else(|| b.strip_suffix(" to my queue"))?;
         (b, Action::PlayLater)
     } else {
-        let b = t.strip_prefix("play ").and_then(|b| b.strip_suffix(" later"))?;
+        let b = t
+            .strip_prefix("play ")
+            .and_then(|b| b.strip_suffix(" later"))?;
         (b, Action::PlayLater)
     };
     let mut i = target(body)?;
@@ -352,8 +748,14 @@ fn play(t: &str) -> Option<Intent> {
     let (body, action) = if let Some(b) = t.strip_prefix("shuffle ") {
         (b, Action::Shuffle)
     } else {
-        let b = t.strip_prefix("play ").or_else(|| t.strip_prefix("put on ")).or_else(|| t.strip_prefix("listen to "))?;
-        if let Some(b) = b.strip_suffix(" on shuffle").or_else(|| b.strip_suffix(" shuffled")) {
+        let b = t
+            .strip_prefix("play ")
+            .or_else(|| t.strip_prefix("put on "))
+            .or_else(|| t.strip_prefix("listen to "))?;
+        if let Some(b) = b
+            .strip_suffix(" on shuffle")
+            .or_else(|| b.strip_suffix(" shuffled"))
+        {
             (b, Action::Shuffle)
         } else {
             (b, Action::Play)
@@ -367,16 +769,25 @@ fn play(t: &str) -> Option<Intent> {
 /// The thing in "play the album OK Computer by Radiohead".
 fn target(body: &str) -> Option<Intent> {
     let body = body.trim();
-    let body = body.strip_prefix("some ").or_else(|| body.strip_prefix("a bit of ")).unwrap_or(body);
+    let body = body
+        .strip_prefix("some ")
+        .or_else(|| body.strip_prefix("a bit of "))
+        .unwrap_or(body);
     if body.is_empty() {
         return None;
     }
     let current = match body {
         "this" | "this song" | "this track" | "it" => Some(Kind::CurrentTrack),
-        "this album" | "the album" | "the whole album" | "the rest of the album" | "the rest of this album" => Some(Kind::CurrentAlbum),
-        "this artist" | "more by this artist" | "more from this artist" | "more of this artist" | "more like this artist" => {
-            Some(Kind::CurrentArtist)
-        }
+        "this album"
+        | "the album"
+        | "the whole album"
+        | "the rest of the album"
+        | "the rest of this album" => Some(Kind::CurrentAlbum),
+        "this artist"
+        | "more by this artist"
+        | "more from this artist"
+        | "more of this artist"
+        | "more like this artist" => Some(Kind::CurrentArtist),
         _ => None,
     };
     if let Some(kind) = current {
@@ -418,7 +829,12 @@ fn target(body: &str) -> Option<Intent> {
         }
     }
     if kind.is_none() {
-        for (suffix, k) in [(" album", Kind::Album), (" playlist", Kind::Playlist), (" mix", Kind::Mix), (" music", Kind::Genre)] {
+        for (suffix, k) in [
+            (" album", Kind::Album),
+            (" playlist", Kind::Playlist),
+            (" mix", Kind::Mix),
+            (" music", Kind::Genre),
+        ] {
             if let Some(rest) = name.strip_suffix(suffix)
                 && !rest.is_empty()
             {
@@ -458,9 +874,18 @@ fn decade_genre(body: &str) -> Option<(i64, Option<String>)> {
     let before: Vec<&str> = words[..pos]
         .iter()
         .copied()
-        .filter(|w| !matches!(*w, "the" | "from" | "of" | "in"))
+        .filter(|w| {
+            !matches!(
+                *w,
+                "the" | "from" | "of" | "in" | "music" | "songs" | "stuff"
+            )
+        })
         .collect();
-    let after: Vec<&str> = words[pos + 1..].iter().copied().filter(|w| *w != "music").collect();
+    let after: Vec<&str> = words[pos + 1..]
+        .iter()
+        .copied()
+        .filter(|w| *w != "music")
+        .collect();
     let genre: Vec<&str> = before.into_iter().chain(after).collect();
     let genre = (!genre.is_empty()).then(|| genre.join(" "));
     Some((decade, genre))
@@ -473,12 +898,21 @@ mod tests {
     #[test]
     fn transport() {
         assert_eq!(parse("Pause").unwrap().action, Some(Action::Pause));
-        assert_eq!(parse("skip this song please").unwrap().action, Some(Action::Next));
-        assert_eq!(parse("Hey Cadenza, go back").unwrap().action, Some(Action::Previous));
+        assert_eq!(
+            parse("skip this song please").unwrap().action,
+            Some(Action::Next)
+        );
+        assert_eq!(
+            parse("Hey Cadenza, go back").unwrap().action,
+            Some(Action::Previous)
+        );
         let v = parse("set the volume to seventy percent").unwrap();
         assert_eq!((v.action, v.number), (Some(Action::SetVolume), Some(70.0)));
         assert_eq!(parse("turn it up").unwrap().action, Some(Action::VolumeUp));
-        assert_eq!(parse("repeat this song").unwrap().action, Some(Action::RepeatOne));
+        assert_eq!(
+            parse("repeat this song").unwrap().action,
+            Some(Action::RepeatOne)
+        );
     }
 
     #[test]
@@ -488,23 +922,38 @@ mod tests {
         assert_eq!(i.name.as_deref(), Some("ok computer"));
         assert_eq!(i.artist.as_deref(), Some("radiohead"));
         let i = parse("play some 90s jazz").unwrap();
-        assert_eq!((i.kind, i.decade, i.name.as_deref()), (Some(Kind::Decade), Some(1990), Some("jazz")));
+        assert_eq!(
+            (i.kind, i.decade, i.name.as_deref()),
+            (Some(Kind::Decade), Some(1990), Some("jazz"))
+        );
         let i = parse("add this album next").unwrap();
-        assert_eq!((i.action, i.kind), (Some(Action::PlayNext), Some(Kind::CurrentAlbum)));
+        assert_eq!(
+            (i.action, i.kind),
+            (Some(Action::PlayNext), Some(Kind::CurrentAlbum))
+        );
         let i = parse("sleep in 30 minutes").unwrap();
         assert_eq!((i.action, i.minutes), (Some(Action::Sleep), Some(30.0)));
         let i = parse("sleep in an hour and a half").unwrap();
         assert_eq!(i.minutes, Some(90.0));
         let i = parse("start Wind Down").unwrap();
-        assert_eq!((i.action, i.mix.as_deref()), (Some(Action::StartMix), Some("wind down")));
+        assert_eq!(
+            (i.action, i.mix.as_deref()),
+            (Some(Action::StartMix), Some("wind down"))
+        );
         let i = parse("steady tempo 170 for 30 minutes").unwrap();
         assert_eq!((i.number, i.minutes), (Some(170.0), Some(30.0)));
         let i = parse("add this to Road Trip").unwrap();
-        assert_eq!((i.action, i.playlist.as_deref()), (Some(Action::AddToPlaylist), Some("road trip")));
+        assert_eq!(
+            (i.action, i.playlist.as_deref()),
+            (Some(Action::AddToPlaylist), Some("road trip"))
+        );
         let i = parse("rate this five stars").unwrap();
         assert_eq!((i.action, i.number), (Some(Action::Rate), Some(5.0)));
         let i = parse("play this on the desktop").unwrap();
-        assert_eq!((i.action, i.device.as_deref()), (Some(Action::PlayOnDevice), Some("desktop")));
+        assert_eq!(
+            (i.action, i.device.as_deref()),
+            (Some(Action::PlayOnDevice), Some("desktop"))
+        );
         let i = parse("who produced this?").unwrap();
         assert_eq!(i.question, Some(Question::Producer));
     }

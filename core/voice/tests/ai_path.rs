@@ -4,7 +4,9 @@
 #![allow(clippy::unwrap_used)]
 
 use cadenza_ai::secrets::MemoryStore;
-use cadenza_ai::{Ai, AiSettings, Feature, FeatureAi, Mode, ProviderKind, ProviderSettings, Replay, SecretStore};
+use cadenza_ai::{
+    Ai, AiSettings, Feature, FeatureAi, Mode, ProviderKind, ProviderSettings, Replay, SecretStore,
+};
 use cadenza_voice::{Kind, Outcome, ai, from_ai, local, wants_ai};
 
 #[path = "phrases.rs"]
@@ -28,13 +30,19 @@ fn ai_with(kind: ProviderKind, replay: &Replay, name: &str) -> (Ai, std::path::P
         },
         ..AiSettings::default()
     };
-    (Ai::new(&dir, settings, Box::new(secrets), Box::new(replay.clone())), dir)
+    (
+        Ai::new(&dir, settings, Box::new(secrets), Box::new(replay.clone())),
+        dir,
+    )
 }
 
 fn run(kind: ProviderKind, fixture: &str, transcript: &str) -> (Outcome, String) {
     let ctx = phrases::library();
     let replay = Replay::new();
-    replay.push(200, std::fs::read_to_string(format!("tests/fixtures/{fixture}")).unwrap());
+    replay.push(
+        200,
+        std::fs::read_to_string(format!("tests/fixtures/{fixture}")).unwrap(),
+    );
     let (service, dir) = ai_with(kind, &replay, fixture);
     let first = local(transcript, &ctx);
     assert!(wants_ai(&first), "{transcript} should need the AI path");
@@ -44,7 +52,10 @@ fn run(kind: ProviderKind, fixture: &str, transcript: &str) -> (Outcome, String)
         .unwrap();
     let sent = replay.sent()[0].body.to_string();
     let _ = std::fs::remove_dir_all(dir);
-    (from_ai(transcript, &answer.value, &cands, &ctx).outcome, sent)
+    (
+        from_ai(transcript, &answer.value, &cands, &ctx).outcome,
+        sent,
+    )
 }
 
 #[test]
@@ -59,7 +70,10 @@ fn loose_history_request_from_two_providers() {
             Outcome::Run(r) => {
                 assert_eq!(r.intent.kind, Some(Kind::History));
                 assert_eq!(r.intent.colour.as_deref(), Some("blue"));
-                assert_eq!((r.intent.since_days, r.intent.until_days), (Some(14.0), Some(7.0)));
+                assert_eq!(
+                    (r.intent.since_days, r.intent.until_days),
+                    (Some(14.0), Some(7.0))
+                );
             }
             o => panic!("{kind:?}: {o:?}"),
         }
@@ -81,6 +95,10 @@ fn candidate_choice_and_clarifying_question() {
         o => panic!("{o:?}"),
     }
     assert!(sent.contains("OK Computer"), "candidates are sent: {sent}");
-    let (outcome, _) = run(ProviderKind::OpenAi, "synthetic-openai-clarify.json", "something mellow for a rainy afternoon");
+    let (outcome, _) = run(
+        ProviderKind::OpenAi,
+        "synthetic-openai-clarify.json",
+        "something mellow for a rainy afternoon",
+    );
     assert!(matches!(outcome, Outcome::Ask { question } if question.contains("playlist or a mix")));
 }

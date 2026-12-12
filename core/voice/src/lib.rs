@@ -52,7 +52,12 @@ pub fn wants_ai(i: &Interpretation) -> bool {
 }
 
 /// Reads an AI answer for `transcript`.
-pub fn from_ai(transcript: &str, value: &serde_json::Value, candidates: &[Entry], ctx: &Context) -> Interpretation {
+pub fn from_ai(
+    transcript: &str,
+    value: &serde_json::Value,
+    candidates: &[Entry],
+    ctx: &Context,
+) -> Interpretation {
     let outcome = match ai::intent_from(value, candidates) {
         Some(intent) => match resolve::resolve(&intent, ctx) {
             Outcome::NeedsAi => Outcome::Unsupported {

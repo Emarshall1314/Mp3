@@ -548,6 +548,7 @@ dependencies = [
 name = "cadenza-api"
 version = "0.1.0"
 dependencies = [
+ "cadenza-ai",
  "cadenza-decode",
  "cadenza-engine",
  "cadenza-library",
@@ -555,6 +556,7 @@ dependencies = [
  "cadenza-sync",
  "cadenza-tags",
  "cadenza-testkit",
+ "cadenza-voice",
  "ciborium",
  "ebur128",
  "notify",

@@ -60,7 +60,11 @@ impl std::fmt::Display for ParseError {
         match self {
             ParseError::Refused(why) => write!(f, "The model declined: {why}"),
             ParseError::NoStructuredAnswer(text) => {
-                write!(f, "The model didn't return a structured answer: {}", short(text))
+                write!(
+                    f,
+                    "The model didn't return a structured answer: {}",
+                    short(text)
+                )
             }
             ParseError::Truncated => write!(f, "The answer was cut off"),
             ParseError::Provider(msg) => write!(f, "{msg}"),
@@ -91,7 +95,12 @@ pub fn build(p: &ProviderSettings, key: Option<&str>, ask: &Ask) -> HttpRequest 
     }
 }
 
-pub fn parse(kind: ProviderKind, status: u16, body: &str, tool: &str) -> Result<(Value, Usage), ParseError> {
+pub fn parse(
+    kind: ProviderKind,
+    status: u16,
+    body: &str,
+    tool: &str,
+) -> Result<(Value, Usage), ParseError> {
     let v: Value = serde_json::from_str(body)
         .map_err(|_| ParseError::Provider(format!("HTTP {status}: {}", short(body))))?;
     if !(200..300).contains(&status) {
@@ -152,7 +161,10 @@ fn anthropic(p: &ProviderSettings, key: Option<&str>, ask: &Ask) -> HttpRequest 
         body["output_config"] = json!({"effort": effort});
     }
     if ask.refusal_fallback {
-        headers.push(("anthropic-beta".to_owned(), ANTHROPIC_FALLBACK_BETA.to_owned()));
+        headers.push((
+            "anthropic-beta".to_owned(),
+            ANTHROPIC_FALLBACK_BETA.to_owned(),
+        ));
         body["fallbacks"] = json!("default");
     }
     HttpRequest {
@@ -164,10 +176,20 @@ fn anthropic(p: &ProviderSettings, key: Option<&str>, ask: &Ask) -> HttpRequest 
 
 fn parse_anthropic(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
     let usage = Usage {
-        input: v.pointer("/usage/input_tokens").and_then(Value::as_u64).unwrap_or(0)
-            + v.pointer("/usage/cache_read_input_tokens").and_then(Value::as_u64).unwrap_or(0)
-            + v.pointer("/usage/cache_creation_input_tokens").and_then(Value::as_u64).unwrap_or(0),
-        output: v.pointer("/usage/output_tokens").and_then(Value::as_u64).unwrap_or(0),
+        input: v
+            .pointer("/usage/input_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+            + v.pointer("/usage/cache_read_input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+            + v.pointer("/usage/cache_creation_input_tokens")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
+        output: v
+            .pointer("/usage/output_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
     };
     let stop = v.get("stop_reason").and_then(Value::as_str).unwrap_or("");
     if stop == "refusal" {
@@ -177,7 +199,11 @@ fn parse_anthropic(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> 
             .unwrap_or("no reason given");
         return Err(ParseError::Refused(why.to_owned()));
     }
-    let blocks = v.get("content").and_then(Value::as_array).cloned().unwrap_or_default();
+    let blocks = v
+        .get("content")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if let Some(input) = blocks.iter().find_map(|b| {
         (b.get("type").and_then(Value::as_str) == Some("tool_use")
             && b.get("name").and_then(Value::as_str) == Some(tool))
@@ -235,14 +261,27 @@ fn openai(p: &ProviderSettings, key: Option<&str>, ask: &Ask) -> HttpRequest {
 
 fn parse_openai(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
     let usage = Usage {
-        input: v.pointer("/usage/prompt_tokens").and_then(Value::as_u64).unwrap_or(0),
-        output: v.pointer("/usage/completion_tokens").and_then(Value::as_u64).unwrap_or(0),
+        input: v
+            .pointer("/usage/prompt_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        output: v
+            .pointer("/usage/completion_tokens")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
     };
-    let message = v.pointer("/choices/0/message").cloned().unwrap_or(Value::Null);
+    let message = v
+        .pointer("/choices/0/message")
+        .cloned()
+        .unwrap_or(Value::Null);
     if let Some(refusal) = message.get("refusal").and_then(Value::as_str) {
         return Err(ParseError::Refused(refusal.to_owned()));
     }
-    let calls = message.get("tool_calls").and_then(Value::as_array).cloned().unwrap_or_default();
+    let calls = message
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     if let Some(args) = calls.iter().find_map(|c| {
         (c.pointer("/function/name").and_then(Value::as_str) == Some(tool))
             .then(|| c.pointer("/function/arguments").cloned())
@@ -251,7 +290,10 @@ fn parse_openai(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
         // Arguments arrive as a JSON string; some servers send an object.
         let parsed = match args {
             Value::String(s) => serde_json::from_str(&s).map_err(|_| {
-                if v.pointer("/choices/0/finish_reason").and_then(Value::as_str) == Some("length") {
+                if v.pointer("/choices/0/finish_reason")
+                    .and_then(Value::as_str)
+                    == Some("length")
+                {
                     ParseError::Truncated
                 } else {
                     ParseError::NoStructuredAnswer(s.clone())
@@ -261,7 +303,10 @@ fn parse_openai(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
         };
         return Ok((parsed, usage));
     }
-    if v.pointer("/choices/0/finish_reason").and_then(Value::as_str) == Some("length") {
+    if v.pointer("/choices/0/finish_reason")
+        .and_then(Value::as_str)
+        == Some("length")
+    {
         return Err(ParseError::Truncated);
     }
     let text = message.get("content").and_then(Value::as_str).unwrap_or("");
@@ -305,8 +350,10 @@ pub fn to_openapi(schema: &Value) -> Value {
                     "additionalProperties" => {}
                     "type" => match v {
                         Value::Array(types) => {
-                            let non_null: Vec<&Value> =
-                                types.iter().filter(|t| t.as_str() != Some("null")).collect();
+                            let non_null: Vec<&Value> = types
+                                .iter()
+                                .filter(|t| t.as_str() != Some("null"))
+                                .collect();
                             if non_null.len() < types.len() {
                                 out.insert("nullable".to_owned(), json!(true));
                             }
@@ -319,8 +366,13 @@ pub fn to_openapi(schema: &Value) -> Value {
                         }
                     },
                     "enum" => {
-                        let vals: Vec<Value> =
-                            v.as_array().into_iter().flatten().filter(|x| !x.is_null()).cloned().collect();
+                        let vals: Vec<Value> = v
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter(|x| !x.is_null())
+                            .cloned()
+                            .collect();
                         out.insert("enum".to_owned(), Value::Array(vals));
                     }
                     _ => {
@@ -337,15 +389,29 @@ pub fn to_openapi(schema: &Value) -> Value {
 
 fn parse_gemini(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
     let usage = Usage {
-        input: v.pointer("/usageMetadata/promptTokenCount").and_then(Value::as_u64).unwrap_or(0),
-        output: v.pointer("/usageMetadata/candidatesTokenCount").and_then(Value::as_u64).unwrap_or(0)
-            + v.pointer("/usageMetadata/thoughtsTokenCount").and_then(Value::as_u64).unwrap_or(0),
+        input: v
+            .pointer("/usageMetadata/promptTokenCount")
+            .and_then(Value::as_u64)
+            .unwrap_or(0),
+        output: v
+            .pointer("/usageMetadata/candidatesTokenCount")
+            .and_then(Value::as_u64)
+            .unwrap_or(0)
+            + v.pointer("/usageMetadata/thoughtsTokenCount")
+                .and_then(Value::as_u64)
+                .unwrap_or(0),
     };
-    if let Some(reason) = v.pointer("/promptFeedback/blockReason").and_then(Value::as_str) {
+    if let Some(reason) = v
+        .pointer("/promptFeedback/blockReason")
+        .and_then(Value::as_str)
+    {
         return Err(ParseError::Refused(reason.to_owned()));
     }
     let candidate = v.pointer("/candidates/0").cloned().unwrap_or(Value::Null);
-    let finish = candidate.get("finishReason").and_then(Value::as_str).unwrap_or("");
+    let finish = candidate
+        .get("finishReason")
+        .and_then(Value::as_str)
+        .unwrap_or("");
     let parts = candidate
         .pointer("/content/parts")
         .and_then(Value::as_array)
@@ -409,7 +475,10 @@ mod tests {
     fn anthropic_request_shape() {
         let r = build(&settings(ProviderKind::Anthropic), Some("k"), &ask());
         assert_eq!(r.url, "https://api.anthropic.com/v1/messages");
-        assert!(r.headers.contains(&("x-api-key".to_owned(), "k".to_owned())));
+        assert!(
+            r.headers
+                .contains(&("x-api-key".to_owned(), "k".to_owned()))
+        );
         assert_eq!(r.body["tools"][0]["strict"], json!(true));
         assert_eq!(r.body["output_config"]["effort"], json!("low"));
         assert_eq!(r.body["fallbacks"], json!("default"));
@@ -428,7 +497,10 @@ mod tests {
         let g = build(&settings(ProviderKind::Gemini), Some("k"), &ask());
         assert!(g.url.ends_with("/v1beta/models/m1:generateContent"));
         let params = &g.body["tools"][0]["functionDeclarations"][0]["parameters"];
-        assert_eq!(params["properties"]["query"], json!({"type": "string", "nullable": true}));
+        assert_eq!(
+            params["properties"]["query"],
+            json!({"type": "string", "nullable": true})
+        );
         assert!(params.get("additionalProperties").is_none());
     }
 
@@ -437,7 +509,13 @@ mod tests {
         let a = r#"{"content":[{"type":"text","text":"ok"},{"type":"tool_use","name":"command","input":{"query":"x"}}],"stop_reason":"tool_use","usage":{"input_tokens":10,"output_tokens":5}}"#;
         assert_eq!(
             parse(ProviderKind::Anthropic, 200, a, "command").unwrap(),
-            (json!({"query": "x"}), Usage { input: 10, output: 5 })
+            (
+                json!({"query": "x"}),
+                Usage {
+                    input: 10,
+                    output: 5
+                }
+            )
         );
         let refused = r#"{"content":[],"stop_reason":"refusal","stop_details":{"explanation":"no"},"usage":{}}"#;
         assert!(matches!(
@@ -445,10 +523,21 @@ mod tests {
             Err(ParseError::Refused(_))
         ));
         let o = r#"{"choices":[{"message":{"tool_calls":[{"function":{"name":"command","arguments":"{\"query\":\"y\"}"}}]},"finish_reason":"stop"}],"usage":{"prompt_tokens":3,"completion_tokens":2}}"#;
-        assert_eq!(parse(ProviderKind::OpenAi, 200, o, "command").unwrap().0, json!({"query": "y"}));
+        assert_eq!(
+            parse(ProviderKind::OpenAi, 200, o, "command").unwrap().0,
+            json!({"query": "y"})
+        );
         let g = r#"{"candidates":[{"content":{"parts":[{"functionCall":{"name":"command","args":{"query":"z"}}}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":4,"candidatesTokenCount":1}}"#;
-        assert_eq!(parse(ProviderKind::Gemini, 200, g, "command").unwrap().0, json!({"query": "z"}));
-        let err = parse(ProviderKind::OpenAi, 401, r#"{"error":{"message":"bad key"}}"#, "command");
+        assert_eq!(
+            parse(ProviderKind::Gemini, 200, g, "command").unwrap().0,
+            json!({"query": "z"})
+        );
+        let err = parse(
+            ProviderKind::OpenAi,
+            401,
+            r#"{"error":{"message":"bad key"}}"#,
+            "command",
+        );
         assert!(matches!(err, Err(ParseError::Provider(m)) if m.contains("refused")));
     }
 }

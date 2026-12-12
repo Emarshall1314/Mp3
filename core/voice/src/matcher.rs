@@ -81,14 +81,21 @@ fn similarity(q: &Form, c: &Form) -> f64 {
     };
     let found = qw
         .iter()
-        .filter(|w| cw.iter().any(|c| c == *w || (w.len() > 3 && strsim::jaro_winkler(w, c) > 0.92)))
+        .filter(|w| {
+            cw.iter()
+                .any(|c| c == *w || (w.len() > 3 && strsim::jaro_winkler(w, c) > 0.92))
+        })
         .count();
     let words = if qw.is_empty() {
         0.0
     } else {
         let coverage = found as f64 / qw.len() as f64;
         let extra = cw.len().saturating_sub(found) as f64 / cw.len().max(1) as f64;
-        if coverage >= 1.0 { 0.95 - 0.15 * extra } else { coverage * 0.8 - 0.1 * extra }
+        if coverage >= 1.0 {
+            0.95 - 0.15 * extra
+        } else {
+            coverage * 0.8 - 0.1 * extra
+        }
     };
     jw.max(jc).max(ph).max(words).clamp(0.0, 1.0)
 }
@@ -141,7 +148,13 @@ impl Index {
 
     /// The best matches for `name` among `kinds` (all kinds when empty), best first.
     /// `artist` narrows albums and tracks.
-    pub fn find(&self, name: &str, artist: Option<&str>, kinds: &[Kind], limit: usize) -> Vec<Match> {
+    pub fn find(
+        &self,
+        name: &str,
+        artist: Option<&str>,
+        kinds: &[Kind],
+        limit: usize,
+    ) -> Vec<Match> {
         let q = Form::new(name);
         let qa = artist.map(Form::new);
         let mut out: Vec<Match> = Vec::new();
@@ -149,16 +162,26 @@ impl Index {
             if !kinds.is_empty() && !kinds.contains(&e.kind) {
                 continue;
             }
-            let mut score = p.forms.iter().map(|f| similarity(&q, f)).fold(0.0, f64::max);
+            let mut score = p
+                .forms
+                .iter()
+                .map(|f| similarity(&q, f))
+                .fold(0.0, f64::max);
             // "Play Radiohead OK Computer": the spoken name may hold the artist too.
             if let Some(a) = &p.artist {
                 if let Some(qa) = &qa {
                     let sa = similarity(qa, a);
-                    score = if sa < FLOOR { score * 0.85 } else { score * 0.7 + sa.powi(4) * 0.3 };
+                    score = if sa < FLOOR {
+                        score * 0.85
+                    } else {
+                        score * 0.7 + sa.powi(4) * 0.3
+                    };
                 } else if score < SURE && similarity(&q, a) < SURE && !p.forms[0].bare.is_empty() {
                     let joined = Form::new(&format!("{} {}", a.folded, p.forms[0].folded));
                     let joined_rev = Form::new(&format!("{} {}", p.forms[0].folded, a.folded));
-                    score = score.max(similarity(&q, &joined) * 0.98).max(similarity(&q, &joined_rev) * 0.98);
+                    score = score
+                        .max(similarity(&q, &joined) * 0.98)
+                        .max(similarity(&q, &joined_rev) * 0.98);
                 }
             }
             if score >= FLOOR {
@@ -187,8 +210,13 @@ pub fn decisive(matches: &[Match]) -> bool {
         [first, second, ..] => {
             first.score >= SURE
                 && first.score - second.score >= MARGIN
-                && (fold(&first.entry.name), first.entry.artist.as_deref().map(fold))
-                    != (fold(&second.entry.name), second.entry.artist.as_deref().map(fold))
+                && (
+                    fold(&first.entry.name),
+                    first.entry.artist.as_deref().map(fold),
+                ) != (
+                    fold(&second.entry.name),
+                    second.entry.artist.as_deref().map(fold),
+                )
         }
     }
 }
@@ -214,7 +242,12 @@ mod tests {
         beatles.aliases.push("Beatles, The".to_owned());
         Index::new(vec![
             e(Kind::Album, "1", "OK Computer", Some("Radiohead")),
-            e(Kind::Album, "2", "OK Computer OKNOTOK 1997 2017", Some("Radiohead")),
+            e(
+                Kind::Album,
+                "2",
+                "OK Computer OKNOTOK 1997 2017",
+                Some("Radiohead"),
+            ),
             e(Kind::Artist, "sigur", "Sigur Rós", None),
             e(Kind::Artist, "acdc", "AC/DC", None),
             e(Kind::Album, "3", "1984", Some("Van Halen")),

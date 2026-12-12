@@ -92,7 +92,10 @@ pub enum AiError {
     /// No AI for this feature right now; the reason is for the user.
     Unavailable(String),
     /// The month's budget is spent.
-    Budget { spent: f64, cap: f64 },
+    Budget {
+        spent: f64,
+        cap: f64,
+    },
     Network(String),
     Answer(ParseError),
     /// The answer didn't fit the schema.
@@ -139,7 +142,9 @@ pub struct Ai {
 
 impl std::fmt::Debug for Ai {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Ai").field("dir", &self.dir).finish_non_exhaustive()
+        f.debug_struct("Ai")
+            .field("dir", &self.dir)
+            .finish_non_exhaustive()
     }
 }
 
@@ -161,11 +166,17 @@ impl Ai {
     }
 
     pub fn settings(&self) -> AiSettings {
-        self.settings.read().unwrap_or_else(PoisonError::into_inner).clone()
+        self.settings
+            .read()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
     }
 
     pub fn set_settings(&self, s: AiSettings) {
-        *self.settings.write().unwrap_or_else(PoisonError::into_inner) = s;
+        *self
+            .settings
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = s;
     }
 
     pub fn config(&self) -> AiConfig {
@@ -200,12 +211,24 @@ impl Ai {
     }
 
     /// The cost of `requests` requests of the given size on the feature's current provider.
-    pub fn estimate(&self, feature: Feature, requests: u64, tokens_in: u64, tokens_out: u64) -> Estimate {
+    pub fn estimate(
+        &self,
+        feature: Feature,
+        requests: u64,
+        tokens_in: u64,
+        tokens_out: u64,
+    ) -> Estimate {
         let cfg = self.config();
         let spent = self.spent_this_month();
         let (cost, known, local) = match self.route(feature) {
             Route::Provider { settings, local } => (
-                cfg.cost(settings.kind, local, &settings.model, tokens_in * requests, tokens_out * requests),
+                cfg.cost(
+                    settings.kind,
+                    local,
+                    &settings.model,
+                    tokens_in * requests,
+                    tokens_out * requests,
+                ),
                 local || cfg.price(settings.kind, &settings.model).is_some(),
                 local,
             ),
@@ -223,7 +246,13 @@ impl Ai {
 
     /// Sends one request on the feature's provider and returns its structured answer.
     /// With `cache`, an identical earlier request is answered from disk without sending.
-    pub fn ask(&self, feature: Feature, ask: &Ask, summary: &str, cache: bool) -> Result<Answer, AiError> {
+    pub fn ask(
+        &self,
+        feature: Feature,
+        ask: &Ask,
+        summary: &str,
+        cache: bool,
+    ) -> Result<Answer, AiError> {
         let (settings, local) = match self.route(feature) {
             Route::Provider { settings, local } => (settings, local),
             Route::None { reason } => return Err(AiError::Unavailable(reason)),
@@ -244,7 +273,10 @@ impl Ai {
         let cfg = self.config();
         let key_hash = cache_key(feature, settings, ask);
         if cache && let Some(hit) = self.cached(&key_hash) {
-            return Ok(Answer { cached: true, ..hit });
+            return Ok(Answer {
+                cached: true,
+                ..hit
+            });
         }
         if !local {
             let spent = self.spent_this_month();
@@ -263,7 +295,10 @@ impl Ai {
             None
         };
         if settings.needs_key() && key.is_none() {
-            return Err(AiError::Unavailable(format!("No API key for {}", settings.kind.name())));
+            return Err(AiError::Unavailable(format!(
+                "No API key for {}",
+                settings.kind.name()
+            )));
         }
         let req = adapters::build(settings, key.as_deref(), ask);
         let mut entry = LogEntry {
@@ -287,7 +322,8 @@ impl Ai {
             .post(&req, Duration::from_secs(cfg.timeout_secs))
             .map_err(AiError::Network)
             .and_then(|(status, body)| {
-                adapters::parse(settings.kind, status, &body, &ask.tool.name).map_err(AiError::Answer)
+                adapters::parse(settings.kind, status, &body, &ask.tool.name)
+                    .map_err(AiError::Answer)
             })
             .and_then(|(value, usage)| {
                 capability::validate(&ask.tool.schema, &value)
@@ -296,7 +332,13 @@ impl Ai {
             });
         match result {
             Ok((value, usage)) => {
-                let cost = cfg.cost(settings.kind, local, &settings.model, usage.input, usage.output);
+                let cost = cfg.cost(
+                    settings.kind,
+                    local,
+                    &settings.model,
+                    usage.input,
+                    usage.output,
+                );
                 entry.input_tokens = usage.input;
                 entry.output_tokens = usage.output;
                 entry.cost_usd = cost;
@@ -346,7 +388,10 @@ impl Ai {
         let _g = self.log_lock.lock().unwrap_or_else(PoisonError::into_inner);
         let path = self.log_path();
         let _ = std::fs::create_dir_all(&self.dir);
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path)
+        if let Ok(mut f) = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)
             && let Ok(line) = serde_json::to_string(entry)
         {
             let _ = writeln!(f, "{line}");
@@ -432,7 +477,9 @@ fn read_log(path: &Path) -> Vec<LogEntry> {
 }
 
 pub fn now() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
 }
 
 /// (year, month) in UTC for unix seconds.

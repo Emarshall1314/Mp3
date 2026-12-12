@@ -40,7 +40,10 @@ fn check(schema: &Value, v: &Value, at: &str) -> Result<(), String> {
     if let Some(options) = schema.get("enum").and_then(Value::as_array)
         && !options.contains(v)
     {
-        return Err(format!("{at}: {v} isn't one of {}", Value::Array(options.clone())));
+        return Err(format!(
+            "{at}: {v} isn't one of {}",
+            Value::Array(options.clone())
+        ));
     }
     if let Some(n) = v.as_f64() {
         if let Some(min) = schema.get("minimum").and_then(Value::as_f64)
@@ -132,13 +135,25 @@ pub struct CapabilityReport {
 }
 
 /// Runs each probe on `settings` (bypassing the cache, logged like any request).
-pub fn check_model(ai: &Ai, feature: Feature, settings: &ProviderSettings, probes: &[Probe]) -> CapabilityReport {
+pub fn check_model(
+    ai: &Ai,
+    feature: Feature,
+    settings: &ProviderSettings,
+    probes: &[Probe],
+) -> CapabilityReport {
     let local = settings.is_local();
     let mut results = Vec::new();
     for p in probes {
         let started = std::time::Instant::now();
         let outcome = ai
-            .ask_with(feature, settings, local, &p.ask, &format!("Capability check: {}", p.name), false)
+            .ask_with(
+                feature,
+                settings,
+                local,
+                &p.ask,
+                &format!("Capability check: {}", p.name),
+                false,
+            )
             .and_then(|a| (p.expect)(&a.value).map_err(AiError::Invalid));
         results.push(ProbeResult {
             name: p.name.clone(),
@@ -152,11 +167,23 @@ pub fn check_model(ai: &Ai, feature: Feature, settings: &ProviderSettings, probe
         });
     }
     let ok = results.iter().all(|r| r.ok);
-    let failed: Vec<&str> = results.iter().filter(|r| !r.ok).map(|r| r.needed_for.as_str()).collect();
+    let failed: Vec<&str> = results
+        .iter()
+        .filter(|r| !r.ok)
+        .map(|r| r.needed_for.as_str())
+        .collect();
     let summary = if ok {
-        format!("{} handles everything {} needs.", settings.model, feature.name())
+        format!(
+            "{} handles everything {} needs.",
+            settings.model,
+            feature.name()
+        )
     } else {
-        format!("{} can't reliably do: {}.", settings.model, failed.join("; "))
+        format!(
+            "{} can't reliably do: {}.",
+            settings.model,
+            failed.join("; ")
+        )
     };
     CapabilityReport {
         provider: settings.kind.name().to_owned(),
@@ -184,11 +211,41 @@ mod tests {
             "required": ["action", "volume", "names"],
             "additionalProperties": false,
         });
-        assert!(validate(&schema, &json!({"action": "play", "volume": null, "names": []})).is_ok());
-        assert!(validate(&schema, &json!({"action": "jump", "volume": null, "names": []})).is_err());
-        assert!(validate(&schema, &json!({"action": "play", "volume": 101, "names": []})).is_err());
+        assert!(
+            validate(
+                &schema,
+                &json!({"action": "play", "volume": null, "names": []})
+            )
+            .is_ok()
+        );
+        assert!(
+            validate(
+                &schema,
+                &json!({"action": "jump", "volume": null, "names": []})
+            )
+            .is_err()
+        );
+        assert!(
+            validate(
+                &schema,
+                &json!({"action": "play", "volume": 101, "names": []})
+            )
+            .is_err()
+        );
         assert!(validate(&schema, &json!({"action": "play", "names": []})).is_err());
-        assert!(validate(&schema, &json!({"action": "play", "volume": 1, "names": [], "x": 1})).is_err());
-        assert!(validate(&schema, &json!({"action": "play", "volume": 1, "names": ["a", "b", "c"]})).is_err());
+        assert!(
+            validate(
+                &schema,
+                &json!({"action": "play", "volume": 1, "names": [], "x": 1})
+            )
+            .is_err()
+        );
+        assert!(
+            validate(
+                &schema,
+                &json!({"action": "play", "volume": 1, "names": ["a", "b", "c"]})
+            )
+            .is_err()
+        );
     }
 }

@@ -98,7 +98,14 @@ impl AiConfig {
     }
 
     /// The cost of a request in dollars. Local providers cost nothing.
-    pub fn cost(&self, provider: ProviderKind, local: bool, model: &str, input: u64, output: u64) -> f64 {
+    pub fn cost(
+        &self,
+        provider: ProviderKind,
+        local: bool,
+        model: &str,
+        input: u64,
+        output: u64,
+    ) -> f64 {
         if local {
             return 0.0;
         }
@@ -131,9 +138,18 @@ mod tests {
     #[test]
     fn cost_uses_prices_and_local_is_free() {
         let c = AiConfig::default();
-        let opus = c.cost(ProviderKind::Anthropic, false, "claude-opus-5-5", 1_000_000, 100_000);
+        let opus = c.cost(
+            ProviderKind::Anthropic,
+            false,
+            "claude-opus-5-5",
+            1_000_000,
+            100_000,
+        );
         assert!((opus - 6.0).abs() < 1e-9);
-        assert_eq!(c.cost(ProviderKind::Ollama, true, "llama", 10_000, 10_000), 0.0);
+        assert_eq!(
+            c.cost(ProviderKind::Ollama, true, "llama", 10_000, 10_000),
+            0.0
+        );
         let unknown = c.cost(ProviderKind::OpenAi, false, "some-model", 1_000_000, 0);
         assert!((unknown - 10.0).abs() < 1e-9);
     }

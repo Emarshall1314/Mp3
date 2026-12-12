@@ -23,7 +23,12 @@ pub fn library() -> Context {
     let entries = vec![
         entry(Artist, "radiohead", "Radiohead", None),
         entry(Album, "1", "OK Computer", Some("Radiohead")),
-        entry(Album, "2", "OK Computer OKNOTOK 1997 2017", Some("Radiohead")),
+        entry(
+            Album,
+            "2",
+            "OK Computer OKNOTOK 1997 2017",
+            Some("Radiohead"),
+        ),
         entry(Track, "t1", "Paranoid Android", Some("Radiohead")),
         entry(Artist, "sigur", "Sigur Rós", None),
         entry(Album, "8", "( )", Some("Sigur Rós")),
@@ -89,7 +94,11 @@ fn every_phrase_does_what_the_table_says() {
     let table = include_str!("phrases.txt");
     let mut failures = Vec::new();
     let mut count = 0;
-    for line in table.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+    for line in table
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
         let (phrase, want) = line.split_once(" | ").expect("phrase | expected");
         count += 1;
         let got = describe(phrase, &ctx);
@@ -98,5 +107,10 @@ fn every_phrase_does_what_the_table_says() {
         }
     }
     assert!(count >= 80, "only {count} phrases");
-    assert!(failures.is_empty(), "{} of {count} wrong:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} of {count} wrong:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }

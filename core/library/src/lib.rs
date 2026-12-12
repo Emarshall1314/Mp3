@@ -18,6 +18,7 @@ mod scan;
 mod search;
 mod shared;
 mod text;
+mod voice;
 
 use std::path::{Path, PathBuf};
 
@@ -35,6 +36,7 @@ pub use playlists::{Playlist, PlaylistDetail, PlaylistItem};
 pub use rediscover::Rediscover;
 pub use scan::{ScanPhase, ScanProgress, ScanReport};
 pub use shared::{Listen, PlayDetail, TRASH_DAYS, TrackFile, TrashItem, UnsyncedPlay};
+pub use voice::{PlayedAlbum, SongFacts, VoiceAlbum, VoiceNames};
 
 use art::ArtCache;
 use db::{Db, now};

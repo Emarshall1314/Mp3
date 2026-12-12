@@ -102,7 +102,11 @@ pub struct MemoryStore(Mutex<BTreeMap<String, String>>);
 
 impl SecretStore for MemoryStore {
     fn get(&self, name: &str) -> Option<String> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned()
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(name)
+            .cloned()
     }
     fn set(&self, name: &str, value: &str) -> Result<(), String> {
         self.0
@@ -112,7 +116,10 @@ impl SecretStore for MemoryStore {
         Ok(())
     }
     fn delete(&self, name: &str) -> Result<(), String> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(name);
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(name);
         Ok(())
     }
     fn describe(&self) -> &'static str {
@@ -184,7 +191,10 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mode = std::fs::metadata(dir.join("k.json")).unwrap().permissions().mode();
+            let mode = std::fs::metadata(dir.join("k.json"))
+                .unwrap()
+                .permissions()
+                .mode();
             assert_eq!(mode & 0o777, 0o600);
         }
         store.delete("anthropic").unwrap();

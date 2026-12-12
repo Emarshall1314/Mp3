@@ -28,6 +28,10 @@ pub struct Settings {
     pub tag_backups: bool,
     /// Auto mixes: which are on, tuned numbers, each mix's parameters.
     pub mixes: MixSettings,
+    /// The AI layer: modes, providers and models per feature, budget and prices. Never keys.
+    pub ai: cadenza_ai::AiSettings,
+    /// Voice control: spoken aliases, hands-free replies, wake word.
+    pub voice: crate::voice::VoiceSettings,
 }
 
 /// Auto-mix settings on this device (docs/AUTO_MIXES.md §5).
@@ -91,6 +95,8 @@ impl Default for Settings {
             appearance: Appearance::default(),
             tag_backups: false,
             mixes: MixSettings::default(),
+            ai: cadenza_ai::AiSettings::default(),
+            voice: crate::voice::VoiceSettings::default(),
         }
     }
 }

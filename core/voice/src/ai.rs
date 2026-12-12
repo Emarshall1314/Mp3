@@ -23,7 +23,8 @@ name that isn't in the request or the candidates.\n\
 current_album or current_artist.\n\
 - Requests about what was played before (\"the album I had on last week\") use kind history \
 with since_days and until_days (days ago; last week is since_days 14, until_days 7) and, if a \
-cover colour is mentioned, colour. The app searches its own history; don't guess the album.\n\
+cover colour is mentioned, colour (brown or beige is earth; black, white or grey is \
+monochrome). The app searches its own history; don't guess the album.\n\
 - \"90s jazz\" is kind decade with decade 1990 and name \"jazz\".\n\
 - Ratings are 1-5 in number. Volume is 0-100 in number. Tempo is BPM in number. Durations go \
 in minutes.\n\
@@ -44,10 +45,16 @@ pub struct Candidate {
 
 /// The few library names most like parts of the transcript.
 pub fn candidates(transcript: &str, ctx: &Context, limit: usize) -> Vec<Entry> {
-    let words: Vec<String> = fold(transcript).split_whitespace().map(str::to_owned).collect();
+    let words: Vec<String> = fold(transcript)
+        .split_whitespace()
+        .map(str::to_owned)
+        .collect();
     let mut scored: Vec<(f64, Entry)> = Vec::new();
     let mut push = |m: crate::matcher::Match| {
-        if let Some(existing) = scored.iter_mut().find(|(_, e)| e.kind == m.entry.kind && e.id == m.entry.id) {
+        if let Some(existing) = scored
+            .iter_mut()
+            .find(|(_, e)| e.kind == m.entry.kind && e.id == m.entry.id)
+        {
             existing.0 = existing.0.max(m.score);
         } else {
             scored.push((m.score, m.entry));

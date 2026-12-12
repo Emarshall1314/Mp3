@@ -213,6 +213,21 @@ pub struct Engine {
     tap: Arc<tap::Tap>,
 }
 
+/// Pause and seek from another thread (timers), without owning the engine.
+#[derive(Debug, Clone)]
+pub struct Remote {
+    tx: Sender<Cmd>,
+}
+
+impl Remote {
+    pub fn pause(&self) {
+        let _ = self.tx.send(Cmd::Pause);
+    }
+    pub fn seek(&self, position_ms: u64) {
+        let _ = self.tx.send(Cmd::Seek(position_ms));
+    }
+}
+
 impl std::fmt::Debug for Engine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Engine").finish_non_exhaustive()
@@ -239,6 +254,12 @@ impl Observer {
 }
 
 impl Engine {
+    pub fn remote(&self) -> Remote {
+        Remote {
+            tx: self.tx.clone(),
+        }
+    }
+
     pub fn observer(&self) -> Observer {
         Observer {
             state: Arc::clone(&self.state),

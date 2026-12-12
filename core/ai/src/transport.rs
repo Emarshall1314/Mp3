@@ -44,7 +44,12 @@ impl Transport for Https {
 /// A GET for JSON, used by Repair's lookups. Sends a descriptive user agent.
 pub fn get(url: &str, user_agent: &str, timeout: Duration) -> Result<(u16, String), String> {
     let agent = agent(timeout);
-    match agent.get(url).header("user-agent", user_agent).header("accept", "application/json").call() {
+    match agent
+        .get(url)
+        .header("user-agent", user_agent)
+        .header("accept", "application/json")
+        .call()
+    {
         Ok(mut resp) => {
             let status = resp.status().as_u16();
             let text = resp
@@ -60,7 +65,12 @@ pub fn get(url: &str, user_agent: &str, timeout: Duration) -> Result<(u16, Strin
 }
 
 /// GET for bytes (artwork).
-pub fn get_bytes(url: &str, user_agent: &str, timeout: Duration, limit: u64) -> Result<(u16, Vec<u8>), String> {
+pub fn get_bytes(
+    url: &str,
+    user_agent: &str,
+    timeout: Duration,
+    limit: u64,
+) -> Result<(u16, Vec<u8>), String> {
     let agent = agent(timeout);
     match agent.get(url).header("user-agent", user_agent).call() {
         Ok(mut resp) => {

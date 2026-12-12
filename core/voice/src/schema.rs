@@ -127,10 +127,19 @@ pub struct Intent {
     pub ask: Option<String>,
 }
 
-/// Colour families the artwork analysis knows.
+/// Colour families the artwork analysis knows (brown and beige are earth; black, white and
+/// grey are monochrome).
 pub const COLOURS: &[&str] = &[
-    "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "black", "white", "grey",
-    "brown",
+    "red",
+    "orange",
+    "yellow",
+    "green",
+    "teal",
+    "blue",
+    "purple",
+    "pink",
+    "earth",
+    "monochrome",
 ];
 
 fn nullable(t: &str) -> Value {

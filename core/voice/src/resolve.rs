@@ -89,11 +89,17 @@ pub enum Outcome {
         prompt: String,
     },
     /// The model wasn't sure and asks this.
-    Ask { question: String },
-    NotFound { message: String },
+    Ask {
+        question: String,
+    },
+    NotFound {
+        message: String,
+    },
     /// The grammar didn't understand; the AI path may.
     NeedsAi,
-    Unsupported { message: String },
+    Unsupported {
+        message: String,
+    },
 }
 
 /// Kinds a bare "play X" may mean, in the order ties are broken.
@@ -121,7 +127,11 @@ fn find(index: &Index, name: &str, artist: Option<&str>, kinds: &[Kind]) -> Vec<
         for x in &mut m {
             x.score += kind_bias(x.entry.kind);
         }
-        m.sort_by(|a, b| b.score.total_cmp(&a.score).then(b.entry.weight.total_cmp(&a.entry.weight)));
+        m.sort_by(|a, b| {
+            b.score
+                .total_cmp(&a.score)
+                .then(b.entry.weight.total_cmp(&a.entry.weight))
+        });
     }
     m
 }
@@ -172,7 +182,12 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
     let Some(action) = intent.action else {
         return Outcome::NeedsAi;
     };
-    let picked_for = |f: Field| picked.as_ref().filter(|(pf, _)| *pf == f).map(|(_, c)| c.clone());
+    let picked_for = |f: Field| {
+        picked
+            .as_ref()
+            .filter(|(pf, _)| *pf == f)
+            .map(|(_, c)| c.clone())
+    };
     let mut r = Resolved {
         intent: intent.clone(),
         target: None,
@@ -205,7 +220,10 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
     match action {
         Action::Clarify => {
             return Outcome::Ask {
-                question: intent.ask.clone().unwrap_or_else(|| "Could you say that another way?".to_owned()),
+                question: intent
+                    .ask
+                    .clone()
+                    .unwrap_or_else(|| "Could you say that another way?".to_owned()),
             };
         }
         Action::Unsupported => {
@@ -261,7 +279,8 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
                         });
                     }
                     kind => {
-                        let Some(name) = intent.name.as_deref().filter(|n| !n.trim().is_empty()) else {
+                        let Some(name) = intent.name.as_deref().filter(|n| !n.trim().is_empty())
+                        else {
                             return Outcome::NeedsAi;
                         };
                         let kinds: Vec<Kind> = match kind {
@@ -293,7 +312,10 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
                 return Outcome::NeedsAi;
             };
             r.target = Some(current_track());
-            match picked_for(Field::Playlist).map(Found::One).unwrap_or_else(|| lookup(&ctx.library, name, None, &[Kind::Playlist])) {
+            match picked_for(Field::Playlist)
+                .map(Found::One)
+                .unwrap_or_else(|| lookup(&ctx.library, name, None, &[Kind::Playlist]))
+            {
                 Found::One(c) => r.playlist = Some(c),
                 Found::Many(options) => {
                     return Outcome::Choose {
@@ -314,7 +336,10 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
             let Some(name) = intent.mix.as_deref().or(intent.name.as_deref()) else {
                 return Outcome::NeedsAi;
             };
-            match picked_for(Field::Mix).map(Found::One).unwrap_or_else(|| lookup(&ctx.library, name, None, &[Kind::Mix])) {
+            match picked_for(Field::Mix)
+                .map(Found::One)
+                .unwrap_or_else(|| lookup(&ctx.library, name, None, &[Kind::Mix]))
+            {
                 Found::One(c) => r.mix = Some(c),
                 Found::Many(options) => {
                     return Outcome::Choose {
@@ -328,11 +353,17 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
                 Found::None => return Outcome::NeedsAi,
             }
         }
-        Action::PlayOnDevice | Action::PauseDevice | Action::ResumeDevice | Action::ContinueHere => {
+        Action::PlayOnDevice
+        | Action::PauseDevice
+        | Action::ResumeDevice
+        | Action::ContinueHere => {
             let Some(name) = intent.device.as_deref() else {
                 return Outcome::NeedsAi;
             };
-            match picked_for(Field::Device).map(Found::One).unwrap_or_else(|| lookup(&ctx.devices, name, None, &[Kind::Device])) {
+            match picked_for(Field::Device)
+                .map(Found::One)
+                .unwrap_or_else(|| lookup(&ctx.devices, name, None, &[Kind::Device]))
+            {
                 Found::One(c) => r.device = Some(c),
                 Found::Many(options) => {
                     return Outcome::Choose {
@@ -369,11 +400,17 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
             let stars = intent.number.unwrap_or(5.0);
             if (2.5..3.5).contains(&stars) {
                 return Outcome::Unsupported {
-                    message: "Cadenza uses favourites instead of star ratings; say \"favourite this\"".to_owned(),
+                    message:
+                        "Cadenza uses favourites instead of star ratings; say \"favourite this\""
+                            .to_owned(),
                 };
             }
             r.target = Some(current_track());
-            r.intent.action = Some(if stars >= 3.5 { Action::Favourite } else { Action::Unfavourite });
+            r.intent.action = Some(if stars >= 3.5 {
+                Action::Favourite
+            } else {
+                Action::Unfavourite
+            });
         }
         _ => {}
     }
@@ -431,17 +468,25 @@ pub fn confirmation(r: &Resolved) -> String {
         Action::WhatsPlaying | Action::Question => String::new(),
         Action::AddToPlaylist => format!(
             "Added to {}",
-            r.playlist.as_ref().map_or("the playlist", |p| p.label.as_str())
+            r.playlist
+                .as_ref()
+                .map_or("the playlist", |p| p.label.as_str())
         ),
         Action::NeverInMixes => "This song won't be in mixes".to_owned(),
-        Action::StartMix => format!("Starting {}", r.mix.as_ref().map_or("the mix", |m| m.label.as_str())),
+        Action::StartMix => format!(
+            "Starting {}",
+            r.mix.as_ref().map_or("the mix", |m| m.label.as_str())
+        ),
         Action::SteadyTempo => match i.minutes {
             Some(_) => format!(
                 "Steady tempo around {} BPM for {}",
                 i.number.unwrap_or(0.0).round(),
                 mins(i.minutes)
             ),
-            None => format!("Steady tempo around {} BPM", i.number.unwrap_or(0.0).round()),
+            None => format!(
+                "Steady tempo around {} BPM",
+                i.number.unwrap_or(0.0).round()
+            ),
         },
         Action::CommonThread => "Making a Common Thread mix from this song".to_owned(),
         Action::PlayOnDevice => format!("Playing on {}", device(r)),
@@ -454,7 +499,9 @@ pub fn confirmation(r: &Resolved) -> String {
 }
 
 fn device(r: &Resolved) -> &str {
-    r.device.as_ref().map_or("the other device", |d| d.label.as_str())
+    r.device
+        .as_ref()
+        .map_or("the other device", |d| d.label.as_str())
 }
 
 /// The spoken answer to a question, from what's known about the current track.
@@ -479,15 +526,17 @@ pub fn answer(q: Option<Question>, action: Action, f: &TrackFacts) -> String {
         return format!("{} by {}, from {}", f.title, f.artist, f.album);
     }
     match q.unwrap_or(Question::Other) {
-        Question::Producer => f
-            .producer
-            .as_ref()
-            .map_or_else(|| unknown("who produced it"), |p| format!("Produced by {p}")),
+        Question::Producer => f.producer.as_ref().map_or_else(
+            || unknown("who produced it"),
+            |p| format!("Produced by {p}"),
+        ),
         Question::Composer => f
             .composer
             .as_ref()
             .map_or_else(|| unknown("who wrote it"), |c| format!("Written by {c}")),
-        Question::Year => f.year.map_or_else(|| unknown("the year"), |y| format!("It's from {y}")),
+        Question::Year => f
+            .year
+            .map_or_else(|| unknown("the year"), |y| format!("It's from {y}")),
         Question::Format => f.format.clone().unwrap_or_else(|| unknown("the format")),
         Question::Label => f
             .label
