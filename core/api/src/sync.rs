@@ -1380,7 +1380,17 @@ impl Syncer {
             return Err(Error::Other("That's this device".into()));
         }
         let name = self.inner().settings.device_name.clone();
-        let at_ms = wall_ms();
+        // Strictly increasing, so two commands in the same millisecond ("pause", then "resume")
+        // get different files and keep their order.
+        static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let now = wall_ms();
+        let at_ms = LAST
+            .fetch_update(
+                std::sync::atomic::Ordering::SeqCst,
+                std::sync::atomic::Ordering::SeqCst,
+                |last| Some(now.max(last + 1)),
+            )
+            .map_or(now, |last| now.max(last + 1));
         let file = RemoteFile {
             from: me.device.clone(),
             from_name: name,
