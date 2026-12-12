@@ -245,6 +245,7 @@ export type ApiEvent =
   | { kind: 'scanFinished'; report: ScanReport }
   | { kind: 'libraryChanged' }
   | { kind: 'loudness'; status: LoudnessStatus }
+  | { kind: 'features'; status: FeatureStatus }
   | { kind: 'editProgress'; status: EditStatus }
   | { kind: 'editFinished'; report: EditReport }
   | { kind: 'sync'; status: SyncStatus };
@@ -542,4 +543,48 @@ export interface Lyrics {
   synced: boolean;
   lines: LyricLine[];
   source: 'file' | 'embedded';
+}
+
+/** Where a queue came from, for the listens auto mixes learn from. */
+export interface PlaySource {
+  kind: 'album' | 'playlist' | 'mix' | 'shuffle' | 'queue';
+  id: string | null;
+}
+
+export interface FeatureStatus {
+  running: boolean;
+  done: number;
+  total: number;
+}
+
+/** A track's audio features (docs/AUTO_MIXES.md). */
+export interface Features {
+  audioHash: string;
+  bpm: number | null;
+  bpmConf: number | null;
+  bpmSource: 'tag' | 'analysis' | null;
+  tempoSteady: boolean | null;
+  key: string | null;
+  keyConf: number | null;
+  keySource: 'tag' | 'analysis' | null;
+  loudnessLufs: number | null;
+  lra: number | null;
+  onsetRate: number | null;
+  brightness: number | null;
+  energy: number | null;
+  colourFamily: string | null;
+  colourShare: number | null;
+  colourL: number | null;
+  colourC: number | null;
+  colourH: number | null;
+  originalYear: number | null;
+  originalDate: string | null;
+  broken: boolean;
+}
+
+export interface ImportReport {
+  read: number;
+  matched: number;
+  added: number;
+  unmatched: string[];
 }

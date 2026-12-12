@@ -50,6 +50,33 @@ pub struct UnsyncedPlay {
     pub at: i64,
     pub played_ms: i64,
     pub completed: bool,
+    pub detail: PlayDetail,
+}
+
+/// One listen of a song.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Listen {
+    pub at: i64,
+    pub played_ms: i64,
+    pub completed: bool,
+    pub detail: PlayDetail,
+}
+
+/// What a listen records beyond when and how long (docs/AUTO_MIXES.md §2). All optional: older
+/// listens, and ones from older devices, have none of it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayDetail {
+    /// Minutes east of UTC on the device when the listen started.
+    pub utc_offset_min: Option<i32>,
+    /// The sync device id of the device it was on.
+    pub device: Option<String>,
+    /// Where it was played from: `album`, `playlist`, `mix`, `shuffle`, `queue` or `import`.
+    pub source: Option<String>,
+    /// The album, playlist or mix it was played from.
+    pub source_id: Option<String>,
+    pub skipped: Option<bool>,
 }
 
 /// Moves a file, copying across file systems when a rename can't.
@@ -169,6 +196,33 @@ impl Library {
         })
     }
 
+    /// A song's listens, oldest first.
+    pub fn listens(&self, track_id: i64) -> Result<Vec<Listen>> {
+        self.db.read(move |c| {
+            let mut s = c.prepare(
+                "SELECT p.at, p.played_ms, p.completed, p.utc_offset_min, p.device, p.source,
+                    p.source_id, p.skipped
+                 FROM play_events p JOIN tracks t ON t.uid = p.track_uid
+                 WHERE t.id = ? ORDER BY p.at, p.id",
+            )?;
+            let rows = s.query_map([track_id], |r| {
+                Ok(Listen {
+                    at: r.get(0)?,
+                    played_ms: r.get(1)?,
+                    completed: r.get(2)?,
+                    detail: PlayDetail {
+                        utc_offset_min: r.get(3)?,
+                        device: r.get(4)?,
+                        source: r.get(5)?,
+                        source_id: r.get(6)?,
+                        skipped: r.get(7)?,
+                    },
+                })
+            })?;
+            Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+        })
+    }
+
     /// Whether any song, present or not (trashed songs are hidden as missing), has this audio.
     pub fn knows_hash(&self, hash: &str) -> Result<bool> {
         let hash = hash.to_owned();
@@ -218,16 +272,50 @@ impl Library {
         completed: bool,
         sync_id: &str,
     ) -> Result<bool> {
+        self.import_play_with(
+            track_id,
+            at,
+            played_ms,
+            completed,
+            sync_id,
+            &PlayDetail::default(),
+        )
+    }
+
+    /// A listen from another device (or another player's history), with its detail. Counted
+    /// once per sync id.
+    pub fn import_play_with(
+        &self,
+        track_id: i64,
+        at: i64,
+        played_ms: i64,
+        completed: bool,
+        sync_id: &str,
+        detail: &PlayDetail,
+    ) -> Result<bool> {
         let sync_id = sync_id.to_owned();
+        let d = detail.clone();
         self.db.write(move |tx| {
             let uid: String =
                 tx.query_row("SELECT uid FROM tracks WHERE id = ?", [track_id], |r| {
                     r.get(0)
                 })?;
             let added = tx.execute(
-                "INSERT OR IGNORE INTO play_events (track_uid, at, played_ms, completed, sync_id)
-                 VALUES (?, ?, ?, ?, ?)",
-                params![uid, at, played_ms, completed, sync_id],
+                "INSERT OR IGNORE INTO play_events (track_uid, at, played_ms, completed, sync_id,
+                    utc_offset_min, device, source, source_id, skipped)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                params![
+                    uid,
+                    at,
+                    played_ms,
+                    completed,
+                    sync_id,
+                    d.utc_offset_min,
+                    d.device,
+                    d.source,
+                    d.source_id,
+                    d.skipped
+                ],
             )? > 0;
             if added && completed {
                 tx.execute(
@@ -245,7 +333,8 @@ impl Library {
     pub fn unsynced_plays(&self) -> Result<Vec<UnsyncedPlay>> {
         self.db.read(|c| {
             let mut s = c.prepare(
-                "SELECT p.id, t.audio_hash, p.at, p.played_ms, p.completed FROM play_events p
+                "SELECT p.id, t.audio_hash, p.at, p.played_ms, p.completed, p.utc_offset_min,
+                    p.device, p.source, p.source_id, p.skipped FROM play_events p
                  JOIN tracks t ON t.uid = p.track_uid WHERE p.sync_id IS NULL ORDER BY p.id",
             )?;
             let rows = s.query_map([], |r| {
@@ -255,6 +344,13 @@ impl Library {
                     at: r.get(2)?,
                     played_ms: r.get(3)?,
                     completed: r.get(4)?,
+                    detail: PlayDetail {
+                        utc_offset_min: r.get(5)?,
+                        device: r.get(6)?,
+                        source: r.get(7)?,
+                        source_id: r.get(8)?,
+                        skipped: r.get(9)?,
+                    },
                 })
             })?;
             Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)

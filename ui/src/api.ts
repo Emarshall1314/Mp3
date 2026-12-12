@@ -39,6 +39,10 @@ import type {
   StoredArt,
   SyncConflict,
   NearbyDevice,
+  PlaySource,
+  Features,
+  FeatureStatus,
+  ImportReport,
   SyncSettings,
   SyncStatus,
   TrackEdit,
@@ -127,8 +131,13 @@ export const api = {
   savedSearches: () => invoke<SavedSearch[]>('saved_searches'),
   saveSearch: (name: string, query: string) => invoke<SavedSearch>('save_search', { name, query }),
   deleteSavedSearch: (id: number) => invoke<null>('delete_saved_search', { id }),
-  playTracks: (ids: number[], start: number, shuffle = false) =>
-    played(invoke<null>('play_tracks', { ids, start, shuffle })),
+  playTracks: (ids: number[], start: number, shuffle = false, source: PlaySource | null = null) =>
+    played(invoke<null>('play_tracks', { ids, start, shuffle, source })),
+  /// Minutes east of UTC here now: listens record it, so time of day survives travel.
+  setUtcOffset: () => invoke<null>('set_utc_offset', { minutes: -new Date().getTimezoneOffset() }),
+  importHistory: (text: string) => invoke<ImportReport>('import_history', { text }),
+  trackFeatures: (trackId: number) => invoke<Features | null>('track_features', { trackId }),
+  featuresStatus: () => invoke<FeatureStatus>('features_status'),
   playAlbum: (albumId: number, start: number, shuffle = false) =>
     played(invoke<null>('play_album', { albumId, start, shuffle }), albumId),
   playSongs: (sort: SongSort, desc: boolean, index: number, shuffle = false) =>

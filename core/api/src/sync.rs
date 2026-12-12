@@ -19,20 +19,20 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::SocketAddr;
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use cadenza_library::Library;
+use cadenza_library::{Library, PlayDetail};
 use cadenza_sync::crypt::{normalize_code, pairing_code};
 use cadenza_sync::discovery::Discovery;
 use cadenza_sync::hlc::wall_ms;
 use cadenza_sync::peer::{self, Hello, Host, Me, Peer, Server};
 use cadenza_sync::replica::DeviceInfo;
 use cadenza_sync::{
-    Change, DeviceId, Effect, Encryption, FolderStore, Hlc, Key, Replica, Store, TrackKey,
+    Change, DeviceId, Effect, Encryption, FolderStore, Hlc, Key, PlayInfo, Replica, Store, TrackKey,
 };
 use serde::{Deserialize, Serialize};
 
@@ -254,6 +254,12 @@ pub(crate) struct Syncer {
     discovery: Option<Discovery>,
     /// Paired devices that contacted this one, and where from.
     seen: Mutex<HashMap<String, (SocketAddr, Instant)>>,
+    /// Minutes east of UTC on this device now (the UI says), for listens.
+    utc_offset: AtomicI32,
+    /// Where the queue playing now came from.
+    source: Mutex<PlaySource>,
+    /// This device's id for listens.
+    local_device: String,
 }
 
 fn platform() -> String {
@@ -303,6 +309,52 @@ fn safe_relative(rel: &str) -> Option<PathBuf> {
     let p = Path::new(rel);
     (!rel.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_))))
         .then(|| p.to_owned())
+}
+
+fn info_of(d: &PlayDetail) -> PlayInfo {
+    PlayInfo {
+        utc_offset_min: d.utc_offset_min,
+        device: d.device.clone(),
+        source: d.source.clone(),
+        source_id: d.source_id.clone(),
+        skipped: d.skipped,
+    }
+}
+
+fn detail_of(i: &PlayInfo) -> PlayDetail {
+    PlayDetail {
+        utc_offset_min: i.utc_offset_min,
+        device: i.device.clone(),
+        source: i.source.clone(),
+        source_id: i.source_id.clone(),
+        skipped: i.skipped,
+    }
+}
+
+/// Where the queue playing now came from, for listens.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaySource {
+    /// `album`, `playlist`, `mix`, `shuffle` or `queue`.
+    pub kind: String,
+    pub id: Option<String>,
+}
+
+/// This device's id for listens, kept in `<data>/device-id` (it stays the same whether or not
+/// the device syncs).
+fn local_device(data_dir: &Path) -> String {
+    let path = data_dir.join("device-id");
+    if let Some(id) = std::fs::read_to_string(&path)
+        .ok()
+        .map(|s| s.trim().to_owned())
+        .filter(|s| !s.is_empty())
+    {
+        return id;
+    }
+    let id = DeviceId::new().to_string();
+    let _ = std::fs::create_dir_all(data_dir);
+    let _ = std::fs::write(&path, &id);
+    id
 }
 
 fn ms_to_s(ms: u64) -> i64 {
@@ -419,6 +471,9 @@ impl Syncer {
             server: Mutex::new(None),
             discovery,
             seen: Mutex::new(HashMap::new()),
+            utc_offset: AtomicI32::new(0),
+            source: Mutex::new(PlaySource::default()),
+            local_device: local_device(data_dir),
         });
         let server = Server::start(Arc::new(Serving(Arc::downgrade(&me))));
         if let Ok(mut slot) = me.server.lock() {
@@ -872,7 +927,20 @@ impl Syncer {
         );
     }
 
-    /// A listen: recorded in the library, and as an op when sync is on.
+    /// The UTC offset on this device now, in minutes east.
+    pub(crate) fn set_utc_offset(&self, minutes: i32) {
+        self.utc_offset
+            .store(minutes.clamp(-14 * 60, 14 * 60), Ordering::Release);
+    }
+
+    /// Where the queue being played came from.
+    pub(crate) fn set_source(&self, source: PlaySource) {
+        if let Ok(mut s) = self.source.lock() {
+            *s = source;
+        }
+    }
+
+    /// A listen: recorded in the library with its detail, and as an op when sync is on.
     pub(crate) fn play(&self, track_id: i64, played_ms: i64, completed: bool) {
         let hash = self
             .library
@@ -880,6 +948,22 @@ impl Syncer {
             .ok()
             .and_then(|h| h.into_iter().next())
             .map(|(_, h)| h);
+        let duration = self
+            .library
+            .tracks(&[track_id])
+            .ok()
+            .and_then(|t| t.into_iter().next())
+            .map_or(0, |t| t.duration_ms);
+        let source = self.source.lock().map(|s| s.clone()).unwrap_or_default();
+        // A skip: given up on early (under 30 s, or before half way).
+        let skipped = !completed && (played_ms < 30_000 || played_ms * 2 < duration);
+        let detail = PlayDetail {
+            utc_offset_min: Some(self.utc_offset.load(Ordering::Acquire)),
+            device: Some(self.local_device.clone()),
+            source: (!source.kind.is_empty()).then(|| source.kind.clone()),
+            source_id: source.id,
+            skipped: Some(skipped),
+        };
         let at = ms_to_s(wall_ms());
         let id = hash.and_then(|h| {
             self.record(vec![Change::Play {
@@ -887,11 +971,14 @@ impl Syncer {
                 at,
                 played_ms,
                 completed,
+                info: info_of(&detail),
             }])
             .first()
             .map(cadenza_sync::state::play_id)
         });
-        let _ = self.library.record_play(track_id, played_ms, completed, id);
+        let _ = self
+            .library
+            .record_play_with(track_id, played_ms, completed, id, &detail);
     }
 
     // ---- conflicts ----------------------------------------------------------------------
@@ -1059,12 +1146,18 @@ impl Syncer {
                 played_ms,
                 completed,
                 id,
+                info,
             } = effect
                 && let Some(&track_id) = self.library.tracks_with_hash(&track.audio_hash)?.first()
             {
-                changed |= self
-                    .library
-                    .import_play(track_id, at, played_ms, completed, &id)?;
+                changed |= self.library.import_play_with(
+                    track_id,
+                    at,
+                    played_ms,
+                    completed,
+                    &id,
+                    &detail_of(&info),
+                )?;
             }
         }
         changed |= self.catch_up_scanned()?;
@@ -1323,6 +1416,7 @@ impl Syncer {
                         at: p.at,
                         played_ms: p.played_ms,
                         completed: p.completed,
+                        info: info_of(&p.detail),
                     },
                     wall,
                 );
@@ -1442,9 +1536,14 @@ impl Syncer {
         let mut changed = false;
         for (track_id, list) in plays {
             for (sync_id, p) in list {
-                changed |=
-                    self.library
-                        .import_play(track_id, p.at, p.played_ms, p.completed, &sync_id)?;
+                changed |= self.library.import_play_with(
+                    track_id,
+                    p.at,
+                    p.played_ms,
+                    p.completed,
+                    &sync_id,
+                    &detail_of(&p.info),
+                )?;
             }
         }
         let mut inner = self.inner();

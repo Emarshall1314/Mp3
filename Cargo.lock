@@ -389,6 +389,7 @@ dependencies = [
  "cadenza-decode",
  "cadenza-engine",
  "cadenza-library",
+ "cadenza-mixes",
  "cadenza-sync",
  "cadenza-tags",
  "cadenza-testkit",
@@ -456,6 +457,7 @@ name = "cadenza-library"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "cadenza-mixes",
  "cadenza-tags",
  "cadenza-testkit",
  "chardetng",
@@ -471,6 +473,15 @@ dependencies = [
  "thiserror 2.0.21",
  "unicode-normalization",
  "uuid",
+]
+
+[[package]]
+name = "cadenza-mixes"
+version = "0.1.0"
+dependencies = [
+ "realfft",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

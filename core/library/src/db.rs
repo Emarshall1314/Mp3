@@ -227,6 +227,61 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX playlist_items_order ON playlist_items(playlist_id, pos);
     "#,
+    // 7: what auto mixes need (docs/AUTO_MIXES.md): richer listens (the UTC offset when it
+    // started, so local time of day survives travel; the device; where it was played from;
+    // skips), one feature table per audio that generators read instead of files, artwork colours,
+    // and what's kept out of mixes and shuffle.
+    r#"
+    ALTER TABLE play_events ADD COLUMN utc_offset_min INTEGER;
+    ALTER TABLE play_events ADD COLUMN device TEXT;
+    ALTER TABLE play_events ADD COLUMN source TEXT;
+    ALTER TABLE play_events ADD COLUMN source_id TEXT;
+    ALTER TABLE play_events ADD COLUMN skipped INTEGER;
+    CREATE INDEX play_events_at ON play_events(at);
+    CREATE TABLE track_features (
+        audio_hash TEXT PRIMARY KEY,
+        bpm REAL,
+        bpm_conf REAL,
+        bpm_source TEXT,
+        tempo_steady INTEGER,
+        key TEXT,
+        key_conf REAL,
+        key_source TEXT,
+        loudness_lufs REAL,
+        lra REAL,
+        onset_rate REAL,
+        brightness REAL,
+        energy REAL,
+        colour_family TEXT,
+        colour_share REAL,
+        colour_l REAL,
+        colour_c REAL,
+        colour_h REAL,
+        original_year INTEGER,
+        original_date TEXT,
+        broken INTEGER NOT NULL DEFAULT 0,
+        analysed_at INTEGER,
+        version INTEGER NOT NULL DEFAULT 0
+    ) WITHOUT ROWID;
+    CREATE INDEX features_bpm ON track_features(bpm);
+    CREATE INDEX features_energy ON track_features(energy);
+    CREATE INDEX features_colour ON track_features(colour_family, colour_share);
+    CREATE INDEX features_year ON track_features(original_year);
+    CREATE INDEX features_key ON track_features(key);
+    CREATE TABLE art_colours (
+        art_hash TEXT PRIMARY KEY,
+        colours TEXT NOT NULL,
+        family TEXT,
+        family_share REAL
+    ) WITHOUT ROWID;
+    -- kind: track (uid), artist, album (album id), genre; scope: 'mixes', 'shuffle' or a mix id.
+    CREATE TABLE exclusions (
+        kind TEXT NOT NULL,
+        value TEXT NOT NULL,
+        scope TEXT NOT NULL,
+        PRIMARY KEY (kind, value, scope)
+    ) WITHOUT ROWID;
+    "#,
 ];
 
 pub(crate) struct Db {

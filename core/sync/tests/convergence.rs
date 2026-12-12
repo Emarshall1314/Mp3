@@ -146,6 +146,7 @@ proptest! {
                     at: wall / 1000,
                     played_ms: 1000,
                     completed: true,
+                    info: Default::default(),
                 }),
                 Action::Share { track, path } => Some(Change::Shared {
                     track: key(track),
@@ -249,6 +250,7 @@ fn a_gap_in_a_log_waits_for_the_missing_segment() {
                 at: i,
                 played_ms: 1,
                 completed: true,
+                info: Default::default(),
             },
             i as u64,
         );

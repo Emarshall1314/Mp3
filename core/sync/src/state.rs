@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::hlc::Hlc;
-use crate::op::{Change, Op, TrackKey};
+use crate::op::{Change, Op, PlayInfo, TrackKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Version<T> {
@@ -80,6 +80,7 @@ pub enum Effect {
         completed: bool,
         /// The op's timestamp as text: the same on every device, so a listen is counted once.
         id: String,
+        info: PlayInfo,
     },
     /// A song's audio became available in the store.
     Shared {
@@ -103,6 +104,8 @@ pub struct PlayRecord {
     pub at: i64,
     pub played_ms: i64,
     pub completed: bool,
+    #[serde(default)]
+    pub info: PlayInfo,
 }
 
 /// An edit that lost to a concurrent edit on another device.
@@ -180,6 +183,7 @@ impl State {
                 at,
                 played_ms,
                 completed,
+                info,
             } => {
                 if self.plays.contains_key(&op.hlc) {
                     return None;
@@ -189,6 +193,7 @@ impl State {
                     at: *at,
                     played_ms: *played_ms,
                     completed: *completed,
+                    info: info.clone(),
                 };
                 self.plays.insert(op.hlc, record);
                 Some(Effect::Play {
@@ -197,6 +202,7 @@ impl State {
                     played_ms: *played_ms,
                     completed: *completed,
                     id: play_id(&op.hlc),
+                    info: info.clone(),
                 })
             }
             Change::Shared {
@@ -427,6 +433,7 @@ mod tests {
                 at: 1,
                 played_ms: 1000,
                 completed: true,
+                info: PlayInfo::default(),
             },
         };
         let mut s = State::new();

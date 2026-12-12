@@ -68,6 +68,7 @@ async function playPlaylist(id: number, shuffle = false, from = 0) {
       d.items.map((i) => i.track.id),
       from,
       shuffle,
+      { kind: 'playlist', id: String(id) },
     );
 }
 
@@ -155,6 +156,7 @@ export function PlaylistView({ id }: { id: number }) {
     );
   const { playlist: p, items } = detail;
   const ids = items.map((i) => i.track.id);
+  const source = { kind: 'playlist' as const, id: String(p.id) };
   const target = drag
     ? Math.max(0, Math.min(items.length - 1, drag.from + Math.round(drag.dy / drag.row)))
     : null;
@@ -186,14 +188,14 @@ export function PlaylistView({ id }: { id: number }) {
             <button
               className="pill primary"
               disabled={!items.length}
-              onClick={() => void attempt(api.playTracks(ids, 0))}
+              onClick={() => void attempt(api.playTracks(ids, 0, false, source))}
             >
               <Play size={14} fill="currentColor" aria-hidden /> Play
             </button>
             <button
               className="pill"
               disabled={!items.length}
-              onClick={() => void attempt(api.playTracks(ids, 0, true))}
+              onClick={() => void attempt(api.playTracks(ids, 0, true, source))}
             >
               <Shuffle size={14} aria-hidden /> Shuffle
             </button>
@@ -240,7 +242,7 @@ export function PlaylistView({ id }: { id: number }) {
               >
                 <button
                   className="playlist-play"
-                  onClick={() => void attempt(api.playTracks(ids, i))}
+                  onClick={() => void attempt(api.playTracks(ids, i, false, source))}
                   aria-label={`Play ${it.track.title}`}
                 >
                   <Artwork hash={it.track.artHash} size={44} alt="" />

@@ -10,9 +10,9 @@ use std::sync::Arc;
 use cadenza_api::{
     AlbumDetail, AlbumRow, AlbumSort, ApiEvent, Appearance, ArtistPage, ArtistRow, Browse,
     BuildInfo, Cadenza, DspSettings, EditBatch, EditChange, EditStatus, EqBand, Home, ImportedEq,
-    LetterStart, LibraryStats, LoudnessStatus, Lyrics, NearbyDevice, Outputs, PlayerState,
-    Playlist, PlaylistDetail, Rediscover, RenamePlan, Repeat, ReplayGainSettings, Root,
-    SavedSearch, SavedTheme, ScanStatus, SearchResults, Settings, SongSort, StoredArt,
+    LetterStart, LibraryStats, LoudnessStatus, Lyrics, NearbyDevice, Outputs, PlaySource,
+    PlayerState, Playlist, PlaylistDetail, Rediscover, RenamePlan, Repeat, ReplayGainSettings,
+    Root, SavedSearch, SavedTheme, ScanStatus, SearchResults, Settings, SongSort, StoredArt,
     SyncConflict, SyncSettings, SyncStatus, TrackEdit, TrackRow, TrackTags, TrashItem,
 };
 use tauri::http::{Response, StatusCode, header};
@@ -150,8 +150,35 @@ fn delete_saved_search(app: App<'_>, id: i64) -> Res<()> {
 }
 
 #[tauri::command(async)]
-fn play_tracks(app: App<'_>, ids: Vec<i64>, start: usize, shuffle: bool) -> Res<()> {
-    app.play_tracks(&ids, start, shuffle).map_err(e)
+fn play_tracks(
+    app: App<'_>,
+    ids: Vec<i64>,
+    start: usize,
+    shuffle: bool,
+    source: Option<PlaySource>,
+) -> Res<()> {
+    app.play_tracks_from(&ids, start, shuffle, source.unwrap_or_default())
+        .map_err(e)
+}
+
+#[tauri::command]
+fn set_utc_offset(app: App<'_>, minutes: i32) {
+    app.set_utc_offset(minutes);
+}
+
+#[tauri::command(async)]
+fn import_history(app: App<'_>, text: String) -> Res<cadenza_api::ImportReport> {
+    app.import_history(&text).map_err(e)
+}
+
+#[tauri::command(async)]
+fn track_features(app: App<'_>, track_id: i64) -> Res<Option<cadenza_api::Features>> {
+    app.track_features(track_id).map_err(e)
+}
+
+#[tauri::command]
+fn features_status(app: App<'_>) -> cadenza_api::FeatureStatus {
+    app.features_status()
 }
 
 #[tauri::command(async)]
@@ -814,6 +841,14 @@ pub fn run() {
             save_search,
             delete_saved_search,
             play_tracks,
+            set_utc_offset,
+            import_history,
+            track_features,
+            features_status,
+            set_utc_offset,
+            import_history,
+            track_features,
+            features_status,
             play_album,
             play_songs,
             play_next,

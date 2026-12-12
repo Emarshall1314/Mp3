@@ -20,6 +20,19 @@ impl TrackKey {
     }
 }
 
+/// What a listen records beyond when and how long (docs/AUTO_MIXES.md §2).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct PlayInfo {
+    /// Minutes east of UTC on the device when the listen started.
+    pub utc_offset_min: Option<i32>,
+    pub device: Option<String>,
+    /// `album`, `playlist`, `mix`, `shuffle`, `queue` or `import`.
+    pub source: Option<String>,
+    pub source_id: Option<String>,
+    pub skipped: Option<bool>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Change {
     /// A tag field's values (empty: removed). Last writer wins per field.
@@ -52,6 +65,9 @@ pub enum Change {
         at: i64,
         played_ms: i64,
         completed: bool,
+        /// What auto mixes learn from; absent in listens from older devices.
+        #[serde(default)]
+        info: PlayInfo,
     },
 }
 

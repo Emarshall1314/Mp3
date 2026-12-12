@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, PanelRight, X } from 'lucide-react';
 import { api } from '../api';
 import { attempt, useStore } from '../store';
-import type { Fields, PictureEdit, TrackRow, TrackTags } from '../types';
+import type { Features, Fields, PictureEdit, TrackRow, TrackTags } from '../types';
 import { useModal } from '../hooks/useModal';
 import { updateLayout, useLook } from '../hooks/useAppearance';
 import { Artwork } from './Artwork';
@@ -321,6 +321,7 @@ function SongInfoDialog({
                 ? 'Fields showing “Mixed” differ between the songs; leave them to keep each as it is.'
                 : [first?.artist, first?.album].filter(Boolean).join(' — ')}
             </p>
+            {!many && ids[0] !== undefined && <FeatureLine trackId={ids[0]} />}
           </div>
           <button
             className="icon-button"
@@ -483,6 +484,36 @@ interface FieldProps {
   shown: (field: string) => Shown;
   draft: Record<string, string>;
   set: (field: string, text: string) => void;
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+/// What auto mixes know about a song: tempo, key, energy, loudness range, cover colour, original
+/// year. Estimates from analysis say so, with how sure they are.
+function FeatureLine({ trackId }: { trackId: number }) {
+  const [f, setF] = useState<Features | null>(null);
+  useEffect(() => {
+    let live = true;
+    void api.trackFeatures(trackId).then((x) => live && setF(x));
+    return () => {
+      live = false;
+    };
+  }, [trackId]);
+  if (!f) return null;
+  if (f.broken) return <p className="muted small">Couldn’t be decoded: left out of mixes.</p>;
+  const estimate = (source: string | null, conf: number | null) =>
+    source === 'analysis' && conf !== null ? ` (estimated, ${pct(conf)} sure)` : '';
+  const parts = [
+    f.bpm !== null &&
+      `${Math.round(f.bpm)} BPM${estimate(f.bpmSource, f.bpmConf)}${f.tempoSteady === false ? ', tempo drifts' : ''}`,
+    f.key && `${f.key.replace(/m$/, ' minor')}${estimate(f.keySource, f.keyConf)}`,
+    f.energy !== null && `energy ${pct(f.energy)}`,
+    f.lra !== null && `loudness range ${f.lra.toFixed(1)} LU`,
+    f.colourFamily && `cover mostly ${f.colourFamily}`,
+    f.originalYear !== null && `first released ${f.originalYear}`,
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  return <p className="muted small feature-line">{parts.join(' · ')}</p>;
 }
 
 function FieldGrid({ defs, shown, draft, set }: FieldProps & { defs: FieldDef[] }) {

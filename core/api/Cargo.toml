@@ -11,6 +11,7 @@ publish.workspace = true
 cadenza-decode = { path = "../decode" }
 cadenza-engine = { path = "../engine" }
 cadenza-library = { path = "../library" }
+cadenza-mixes = { path = "../mixes" }
 cadenza-sync = { path = "../sync" }
 cadenza-tags = { path = "../tags" }
 ciborium = "0.2"

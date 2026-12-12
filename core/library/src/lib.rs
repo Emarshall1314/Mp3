@@ -5,8 +5,10 @@ mod albums;
 mod art;
 mod cue;
 mod db;
+mod features;
 mod hash;
 mod history;
+mod import;
 mod lyrics;
 mod pages;
 mod playlists;
@@ -22,13 +24,15 @@ use rusqlite::{Connection, OptionalExtension, Row, params, params_from_iter};
 use serde::Serialize;
 
 pub use art::{StoredArt, THUMB_SIZES};
+pub use features::{ANALYSIS_VERSION, Features, Measured};
 pub use history::{EditBatch, EditChange};
+pub use import::ImportReport;
 pub use lyrics::{LyricLine, Lyrics};
 pub use pages::{ArtistPage, Browse, BrowseItem, Home, ReleaseSection};
 pub use playlists::{Playlist, PlaylistDetail, PlaylistItem};
 pub use rediscover::{Mix, Rediscover};
 pub use scan::{ScanPhase, ScanProgress, ScanReport};
-pub use shared::{TRASH_DAYS, TrackFile, TrashItem, UnsyncedPlay};
+pub use shared::{Listen, PlayDetail, TRASH_DAYS, TrackFile, TrashItem, UnsyncedPlay};
 
 use art::ArtCache;
 use db::{Db, now};
@@ -759,11 +763,44 @@ impl Library {
         completed: bool,
         sync_id: Option<String>,
     ) -> Result<()> {
+        self.record_play_with(
+            track_id,
+            played_ms,
+            completed,
+            sync_id,
+            &PlayDetail::default(),
+        )
+    }
+
+    /// A listen with what auto mixes learn from: the UTC offset when it started, the device,
+    /// where it was played from, and whether it was skipped.
+    pub fn record_play_with(
+        &self,
+        track_id: i64,
+        played_ms: i64,
+        completed: bool,
+        sync_id: Option<String>,
+        detail: &PlayDetail,
+    ) -> Result<()> {
+        let d = detail.clone();
         self.db.write(move |tx| {
             let uid: String = tx.query_row("SELECT uid FROM tracks WHERE id = ?", [track_id], |r| r.get(0))?;
             tx.execute(
-                "INSERT INTO play_events (track_uid, at, played_ms, completed, sync_id) VALUES (?, ?, ?, ?, ?)",
-                params![uid, now(), played_ms, completed, sync_id],
+                "INSERT INTO play_events (track_uid, at, played_ms, completed, sync_id,
+                    utc_offset_min, device, source, source_id, skipped)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                params![
+                    uid,
+                    now(),
+                    played_ms,
+                    completed,
+                    sync_id,
+                    d.utc_offset_min,
+                    d.device,
+                    d.source,
+                    d.source_id,
+                    d.skipped
+                ],
             )?;
             if completed {
                 tx.execute(

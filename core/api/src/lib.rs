@@ -6,6 +6,7 @@
 //! is needed.
 
 mod edit;
+mod features;
 mod loudness;
 mod organise;
 mod settings;
@@ -32,14 +33,16 @@ pub use cadenza_library::{
     PlaylistItem, Rediscover, ReleaseSection, Root, SavedSearch, ScanPhase, ScanProgress,
     ScanReport, SearchResults, SongSort, StoredArt, TrackRow,
 };
+pub use cadenza_library::{Features, ImportReport};
 pub use edit::{
     EditFailure, EditReport, EditStatus, LegacyFix, PictureEdit, PictureInfo, PictureRef,
     RenamePlan, TrackEdit, TrackTags,
 };
+pub use features::FeatureStatus;
 pub use loudness::LoudnessStatus;
 pub use settings::{Appearance, Settings, Theme};
 pub use sync::{
-    Handoff, NearbyDevice, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
+    Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
 };
 pub use themes::SavedTheme;
 
@@ -100,6 +103,10 @@ pub enum ApiEvent {
     Loudness {
         status: LoudnessStatus,
     },
+    /// Audio feature analysis progress (tempo, key, energy), for auto mixes.
+    Features {
+        status: FeatureStatus,
+    },
     /// Tag writing progress.
     EditProgress {
         status: EditStatus,
@@ -127,6 +134,9 @@ type Emit = Arc<dyn Fn(ApiEvent) + Send + Sync>;
 struct Scanner {
     library: Arc<Library>,
     analyzer: Arc<loudness::Analyzer>,
+    features: Arc<features::FeatureAnalyzer>,
+    /// Features are brought up to date after the first scan of a session even if nothing changed.
+    features_started: AtomicBool,
     status: Mutex<ScanStatus>,
     running: AtomicBool,
     again: AtomicBool,
@@ -170,6 +180,9 @@ impl Scanner {
                         s.last_report = Some(report.clone());
                     }
                     (me.emit)(ApiEvent::ScanFinished { report });
+                    if changed || !me.features_started.swap(true, Ordering::AcqRel) {
+                        me.features.start();
+                    }
                     if changed {
                         (me.emit)(ApiEvent::LibraryChanged);
                         if me.analyzer.auto.load(Ordering::Acquire) {
@@ -278,9 +291,15 @@ impl Cadenza {
             saved.replay_gain.mode != ReplayGainMode::Off,
             Ordering::Release,
         );
+        let features = Arc::new(features::FeatureAnalyzer::new(
+            Arc::clone(&library),
+            Arc::clone(&emit),
+        ));
         let scanner = Arc::new(Scanner {
             library: Arc::clone(&library),
             analyzer: Arc::clone(&analyzer),
+            features,
+            features_started: AtomicBool::new(false),
             status: Mutex::new(ScanStatus::default()),
             running: AtomicBool::new(false),
             again: AtomicBool::new(false),
@@ -466,6 +485,31 @@ impl Cadenza {
 
     /// Replaces the queue with `ids` and plays from `start`.
     pub fn play_tracks(&self, ids: &[i64], start: usize, shuffle: bool) -> Result<()> {
+        self.play_tracks_from(ids, start, shuffle, PlaySource::default())
+    }
+
+    /// Plays `ids`, remembering where they came from (an album, playlist or mix) for the listens
+    /// auto mixes learn from.
+    pub fn play_tracks_from(
+        &self,
+        ids: &[i64],
+        start: usize,
+        shuffle: bool,
+        source: PlaySource,
+    ) -> Result<()> {
+        self.syncer.set_source(if shuffle {
+            PlaySource {
+                kind: "shuffle".into(),
+                id: source.id,
+            }
+        } else if source.kind.is_empty() {
+            PlaySource {
+                kind: "queue".into(),
+                id: None,
+            }
+        } else {
+            source
+        });
         let items = self.items(ids)?;
         if items.is_empty() {
             return Err(Error::Other("nothing playable".into()));
@@ -488,7 +532,53 @@ impl Cadenza {
             .iter()
             .map(|t| t.id)
             .collect();
-        self.play_tracks(&ids, start, shuffle)
+        self.play_tracks_from(
+            &ids,
+            start,
+            shuffle,
+            PlaySource {
+                kind: "album".into(),
+                id: Some(album_id.to_string()),
+            },
+        )
+    }
+
+    /// Imports listening history from another player (Spotify's extended streaming history JSON,
+    /// or a CSV of artist, title, album and time), so history mixes have something to go on.
+    pub fn import_history(&self, text: &str) -> Result<cadenza_library::ImportReport> {
+        let report = self.library.import_history(text)?;
+        if report.added > 0 {
+            self.syncer.sync_now();
+            (self.scanner.emit)(ApiEvent::LibraryChanged);
+        }
+        Ok(report)
+    }
+
+    /// A track's audio features (tempo, key, energy, colour, original year), when known.
+    pub fn track_features(&self, track_id: i64) -> Result<Option<cadenza_library::Features>> {
+        Ok(self.library.features(track_id)?)
+    }
+
+    /// A song's listens, oldest first.
+    pub fn listens(&self, track_id: i64) -> Result<Vec<cadenza_library::Listen>> {
+        Ok(self.library.listens(track_id)?)
+    }
+
+    /// Where feature analysis has got to.
+    pub fn features_status(&self) -> FeatureStatus {
+        self.scanner.features.status()
+    }
+
+    /// Brings features up to date on this thread (tests and tools; the app does it in the
+    /// background after scans).
+    pub fn analyse_features_blocking(&self) {
+        self.scanner.features.pass();
+    }
+
+    /// The UTC offset on this device now (minutes east), which listens record so their local
+    /// time of day stays right after travelling. The UI says at start and when it changes.
+    pub fn set_utc_offset(&self, minutes: i32) {
+        self.syncer.set_utc_offset(minutes);
     }
 
     /// Plays the whole Songs list in its current order, starting at `index`.

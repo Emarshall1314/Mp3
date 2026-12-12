@@ -536,6 +536,36 @@ glass.
   check (no inode on Windows; size and time decide).
 - Untested on a real Windows machine: nothing here runs Windows. Try `docs/demos/Windows.md`.
 
+### Auto Mixes (started 2026-12-12; design in `docs/AUTO_MIXES.md`)
+Build order: data → engine → existing playlists onto the engine → the twelve mixes.
+
+**Step 1, data — done:**
+- **Listens** record the UTC offset when they start (the UI reports it at start and every 15
+  minutes), the device (a stable id in `<data>/device-id`), where they were played from (album,
+  playlist, mix, shuffle, queue) and whether they were skipped (stopped under 30 s or before half
+  way). They sync with those fields; older listens and older devices still count.
+- **History import**: Spotify's extended streaming history (JSON) or a CSV of artist, title, album
+  and time (Last.fm exports), matched by artist and title ignoring case, accents and punctuation.
+  Importing twice adds nothing. (The button comes with the Mixes settings in step 2.)
+- **Feature table** (`track_features`, one row per audio, indexed): BPM and key from tags (which
+  win) or from analysis with a confidence; whether the tempo is steady; R128 loudness and loudness
+  range; onset rate; brightness; the energy score; the cover's dominant colour family and share;
+  the original release year and date kept apart from the release's own.
+- **Analysis** runs in the background after scans, in-house Rust on `realfft` and `ebur128`: tempo
+  by onset autocorrelation, key by chroma against Krumhansl–Kessler profiles, onsets, spectral
+  centroid. **Licences:** Essentia (AGPL-3.0), aubio, libKeyFinder (GPL-3.0) and the Queen Mary
+  Vamp plugins (GPL-2.0) were considered and rejected for their licences; nothing GPL or AGPL is
+  used. A file that can't be decoded is flagged and left out of mixes.
+- **Artwork colours**: dominant colours in OKLCH with shares, borders and small text ignored, and
+  ten colour families as OKLCH ranges.
+- **Energy** formula in one place (`core/mixes/src/energy.rs`); every number in
+  `core/mixes/src/config.rs`.
+- Song Info shows what's known: tempo, key, energy, loudness range, cover colour, first release.
+- Tests: analysis on synthetic click tracks and chords (fast tempos may read at half time; the
+  Steady Tempo half/double-time option covers that), colour extraction on generated covers, and
+  end to end on the fixtures (features filled, tags winning, listens' detail, history import).
+- Wherever the prompt says "rated", favourites stand in: ratings were removed (D50).
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

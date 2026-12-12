@@ -46,6 +46,9 @@ function useCoreEvents() {
     void api.scanStatus().then((scan) => s.setScan(scan));
     void api.loudnessStatus().then(s.setLoudness);
     void api.syncStatus().then(s.setSync);
+    // Listens record the UTC offset; it changes with daylight saving and travel.
+    void api.setUtcOffset();
+    const offsetTimer = setInterval(() => void api.setUtcOffset(), 15 * 60_000);
     // Settings that couldn't be read are said, not silently replaced.
     void api.startupProblems().then((problems) => {
       if (problems.length) s.showToast(`Cadenza started with defaults: ${problems.join('; ')}`);
@@ -97,6 +100,7 @@ function useCoreEvents() {
       }
     });
     return () => {
+      clearInterval(offsetTimer);
       void unlisten.then((f) => f());
     };
   }, []);
