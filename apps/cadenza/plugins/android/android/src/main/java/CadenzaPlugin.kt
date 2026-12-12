@@ -269,8 +269,14 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
                 go()
             }
         }
-        // Never leave the conversation hanging on a silent engine.
-        main.postDelayed({ settle(id) }, 12000)
+        // Never leave the conversation hanging on a silent engine, but don't call a long list
+        // finished while it's still being read (the app stops it when an answer comes).
+        lateinit var fallback: Runnable
+        fallback = Runnable {
+            if (engine.isSpeaking && nowSaying?.first == id) main.postDelayed(fallback, 2000)
+            else settle(id)
+        }
+        main.postDelayed(fallback, 12000)
     }
 
     /** The optional wake word (off until the owner turns it on); see [WakeWord]. */

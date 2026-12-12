@@ -226,9 +226,9 @@ export async function listen() {
   let speaking = false;
   let prompt = '';
   let question = '';
-  const hush = () => {
-    if (speaking) void api.stopSpeaking().catch(() => undefined);
-  };
+  // Always sent once an answer is in, not only while we think the question is being read: the
+  // phone's "done speaking" can come early, and a stop with nothing to stop costs nothing.
+  const hush = () => void api.stopSpeaking().catch(() => undefined);
   try {
     for (;;) {
       const early = tapped as VoiceChoice | null;
@@ -248,13 +248,14 @@ export async function listen() {
       const tap = tapped as VoiceChoice | null;
       tapped = null;
       let text = tap ? tap.label : heard.text?.trim();
+      if (tap) hush();
       if (!tap && overSpeech) {
         // Heard while the question was still being read: its own words don't count.
         if (!text || isEcho(text, prompt)) {
           if (speaking || !text) continue;
           text = undefined;
         } else hush();
-      }
+      } else if (text && choosing) hush();
       if (!text) {
         close();
         await restore();

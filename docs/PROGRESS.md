@@ -821,6 +821,16 @@ with AI → Repair without AI → Repair with AI.
       per album, three per artist, no skits, no artist twice running), instead of queueing all
       1,290 songs from the 2000s. Tests: `about_an_hour_from_many_albums_and_artists`,
       `skits_are_left_out_and_small_pools_still_fill`.
+- [x] Rarely a list. Matching now settles almost everything itself: a clear leader plays; among
+      near-ties the artist wins over the album over a song (so "Back in Black" plays the album,
+      not its title song), then the one played far more. It asks only when the tied things are
+      the same kind and nothing separates them (two albums called "Live" by different bands,
+      played about as much), and then lists just those. A best match too weak to trust is "not
+      found" (and goes to the AI path when set up) instead of a list of near-misses.
+- [x] Answering over the spoken choices stops the voice at once. Stopping depended on knowing
+      it was still talking, and the phone reported a long list finished after 8 seconds while
+      still reading it; now any answer or tap stops speech, and a reply isn't counted finished
+      while the phone is still speaking it.
 
 ### Next
 1. **Owner tests**:

@@ -27,8 +27,10 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
 3. Names that are hard to say: try an artist with accents, symbols or digits (Björk, Sigur Rós,
    AC/DC, Ke$ha, P!nk, 2Pac), "play led zeppelin four", "play the album nineteen eighty four". They should
    find the right thing.
-4. A name that is two things, e.g. **"play Back in Black"**: it asks aloud "Which one: the album,
-   or the song?" and listens. Say **"the album"** ("the second one", "the Amy Winehouse one" and
+4. Most names play straight away: **"play Back in Black"** plays the album (say "the song
+   Back in Black" for the song). It only asks when it truly can't tell, e.g. two albums or songs
+   with the same name by different artists that you play about as much: it asks aloud "Which
+   one…?" and listens. Say **"the album"** ("the second one", "the Amy Winehouse one" and
    "the 1980 one" work too): "Got it", and it plays. The choices fill the screen, large and numbered ("number two" works too); tap one if you prefer.
    If the answer could still be either, it asks "Sorry, which one?" once. Answer before it
    finishes reading the choices: it stops and plays your pick.

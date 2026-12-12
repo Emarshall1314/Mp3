@@ -139,16 +139,6 @@ fn find(index: &Index, name: &str, artist: Option<&str>, kinds: &[Kind]) -> Vec<
     m
 }
 
-/// The close contenders worth showing in a picker.
-fn contenders(m: &[Match]) -> Vec<Choice> {
-    let best = m.first().map_or(0.0, |b| b.score);
-    m.iter()
-        .filter(|x| x.score >= best - 0.08)
-        .take(6)
-        .map(|x| Choice::of(&x.entry))
-        .collect()
-}
-
 enum Found {
     One(Choice),
     Many(Vec<Choice>),
@@ -157,13 +147,76 @@ enum Found {
 
 fn lookup(index: &Index, name: &str, artist: Option<&str>, kinds: &[Kind]) -> Found {
     let m = find(index, name, artist, kinds);
-    if decisive(&m) {
-        Found::One(Choice::of(&m[0].entry))
-    } else if m.is_empty() {
-        Found::None
-    } else {
-        Found::Many(contenders(&m))
+    if m.is_empty() {
+        return Found::None;
     }
+    if decisive(&m) {
+        return Found::One(Choice::of(&m[0].entry));
+    }
+    // Nothing close enough to play: better "couldn't find" (and the AI path, when it's set up)
+    // than a list of near-misses.
+    if m[0].score < CONFIDENT {
+        return Found::None;
+    }
+    match settle(&m) {
+        Ok(best) => Found::One(Choice::of(&best.entry)),
+        Err(tied) => Found::Many(tied.iter().map(|x| Choice::of(&x.entry)).collect()),
+    }
+}
+
+/// Below this the best match is a guess, not a match.
+const CONFIDENT: f64 = 0.84;
+
+/// Scores this close are a tie: the matcher can't tell them apart.
+const TIE: f64 = 0.03;
+
+/// Which kind wins a tie between different things of the same name: the artist, then the
+/// album (so "Back in Black" plays the album, not its title song), then the rest.
+fn kind_rank(k: Kind) -> u8 {
+    match k {
+        Kind::Artist => 0,
+        Kind::Album => 1,
+        Kind::Playlist => 2,
+        Kind::Mix => 3,
+        Kind::Genre => 4,
+        Kind::Track => 5,
+        _ => 6,
+    }
+}
+
+/// Picks one without asking whenever there's a sensible way to: a clear leader; else, among
+/// the tied, the most important kind; else the one played far more. Asks (returning the tied
+/// few) only when they're the same kind of thing and nothing separates them, like two albums
+/// called "Live" by different bands that are played about as much.
+fn settle(m: &[Match]) -> Result<&Match, Vec<&Match>> {
+    let first = &m[0];
+    let tied: Vec<&Match> = m
+        .iter()
+        .take_while(|x| first.score - x.score < TIE)
+        .take(6)
+        .collect();
+    if tied.len() == 1 {
+        return Ok(first);
+    }
+    let top = tied
+        .iter()
+        .map(|x| kind_rank(x.entry.kind))
+        .min()
+        .unwrap_or(6);
+    let tied: Vec<&Match> = tied
+        .into_iter()
+        .filter(|x| kind_rank(x.entry.kind) == top)
+        .collect();
+    if tied.len() == 1 {
+        return Ok(tied[0]);
+    }
+    let mut by_plays = tied.clone();
+    by_plays.sort_by(|a, b| b.entry.weight.total_cmp(&a.entry.weight));
+    let (most, next) = (by_plays[0].entry.weight, by_plays[1].entry.weight);
+    if most >= 3.0 && most >= 2.0 * next {
+        return Ok(by_plays[0]);
+    }
+    Err(tied)
 }
 
 pub fn resolve(intent: &Intent, ctx: &Context) -> Outcome {

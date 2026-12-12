@@ -115,3 +115,11 @@ play me some music from the 2000s | run play decade:2000|
 # Titles that start with a mood word stay titles.
 play happy | ai
 play born to run | ai
+# Rarely a list: the album over its title song, the song played far more over its namesake.
+play back in black | run play album:11
+play back in black by ac dc | run play album:11
+play the song back in black | run play track:t5
+play the song rock n roll | run play track:t3
+# Only a real tie asks: two songs of the same name, neither played more.
+play the song feedback | choose target
+play feedback by janet jackson | run play track:t7

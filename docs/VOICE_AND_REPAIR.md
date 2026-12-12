@@ -155,6 +155,12 @@ unused:
 | `mood` | "some chill music", "music to study to": chill, upbeat, energetic, sad, focus, sleep, party or workout, with `name` the genre if said ("chill jazz") |
 | `ask` | the clarifying question, or the reason for unsupported |
 
+Matching settles almost everything without asking (`settle` in `core/voice/src/resolve.rs`):
+a clear leader plays; among near-ties (within 0.03) the artist beats the album beats the song,
+then the one played at least twice as often (and three or more times); only a tie between
+things of the same kind that nothing separates asks, listing just the tied. A best match
+under 0.84 is not found rather than offered.
+
 Loose requests (a decade, a genre, a mood) play about an hour, not every matching song
 (`core/voice/src/station.rs`): at most two songs per album and three per artist while there's
 variety, no skits under a minute, never the same artist twice running, different each time.

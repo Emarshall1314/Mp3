@@ -56,7 +56,15 @@ pub fn library() -> Context {
         entry(Genre, "Jazz", "Jazz", None),
         entry(Genre, "Rock", "Rock", None),
         entry(Track, "t2", "So What", Some("Miles Davis")),
-        entry(Track, "t3", "Rock n Roll", Some("Pusha T")),
+        {
+            let mut t = entry(Track, "t3", "Rock n Roll", Some("Pusha T"));
+            t.weight = 12.0;
+            t
+        },
+        entry(Track, "t4", "Rock N Roll", Some("Mos Def")),
+        entry(Track, "t5", "Back in Black", Some("AC/DC")),
+        entry(Track, "t6", "Feedback", Some("Kanye West")),
+        entry(Track, "t7", "Feedback", Some("Janet Jackson")),
         entry(Genre, "Hip Hop", "Hip Hop", None),
     ];
     Context {
