@@ -15,6 +15,10 @@ import android.provider.Settings
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.os.Handler
+import android.os.Looper
 import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.appcompat.app.AppCompatActivity
@@ -42,6 +46,8 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
 
     override fun load(webView: WebView) {
         super.load(webView)
+        // Ready before the first reply, so "Got it" isn't late.
+        ensureTts()
         // The playback notification needs this from Android 13; without it playback still
         // continues, only the notification is hidden.
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -99,6 +105,55 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     fun permissionResult(invoke: Invoke) = resolveAccess(invoke)
 
     private var recognizer: SpeechRecognizer? = null
+    private val main = Handler(Looper.getMainLooper())
+
+    /** The system's text-to-speech, for the assistant's short spoken replies. */
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
+    private val ttsWaiting = HashMap<String, Invoke>()
+
+    private fun ensureTts() {
+        if (tts != null) return
+        tts = TextToSpeech(activity.applicationContext) { status ->
+            ttsReady = status == TextToSpeech.SUCCESS
+        }.apply {
+            setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(id: String?) {}
+                override fun onDone(id: String?) = settle(id)
+                @Deprecated("Deprecated in Java")
+                override fun onError(id: String?) = settle(id)
+                override fun onStop(id: String?, interrupted: Boolean) = settle(id)
+            })
+        }
+    }
+
+    private fun settle(id: String?) {
+        val waiting = synchronized(ttsWaiting) { ttsWaiting.remove(id ?: return) }
+        waiting?.resolve()
+    }
+
+    @InvokeArg
+    class SpeakArgs {
+        var text: String = ""
+    }
+
+    /**
+     * Says a short reply ("Got it", "Which one?") and resolves when it has been said, so the
+     * assistant can listen for the answer straight after. Resolves at once if speech isn't
+     * available.
+     */
+    @Command
+    fun speak(invoke: Invoke) {
+        val text = invoke.parseArgs(SpeakArgs::class.java).text
+        ensureTts()
+        val engine = tts
+        if (text.isBlank() || engine == null || !ttsReady) return invoke.resolve()
+        val id = "say-${System.nanoTime()}"
+        synchronized(ttsWaiting) { ttsWaiting[id] = invoke }
+        if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) settle(id)
+        // Never leave the conversation hanging on a silent engine.
+        main.postDelayed({ settle(id) }, 8000)
+    }
 
     /** The optional wake word (off until the owner turns it on); see [WakeWord]. */
     private val wake: WakeWord by lazy {
@@ -190,6 +245,9 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         invoke.resolve()
     }
 
+    /** Set per listen: ends it with what was heard so far. */
+    private var finishEarly: (SpeechRecognizer, String) -> Unit = { _, _ -> }
+
     private fun startListening(invoke: Invoke) {
         // The wake word's spotter gives up the microphone until the command is done.
         wake.pause()
@@ -211,9 +269,20 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         }
         recognizer = r
         var done = false
+        var lastPartial: String? = null
+        var lastLevelAt = 0L
+        // Ends as soon as the words stop changing, rather than waiting for the recogniser's own
+        // silence timeout (seconds on many phones, then a late beep).
+        val settleOnPartial = Runnable {
+            val text = lastPartial
+            if (!done && !text.isNullOrBlank()) {
+                finishEarly(r, text)
+            }
+        }
         fun finish(result: JSObject) {
             if (done) return
             done = true
+            main.removeCallbacks(settleOnPartial)
             PlaybackService.listening = false
             wake.resume()
             invoke.resolve(result.put("onDevice", onDevice))
@@ -223,13 +292,31 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {}
             override fun onBeginningOfSpeech() {}
-            override fun onRmsChanged(rmsdB: Float) {}
+            override fun onRmsChanged(rmsdB: Float) {
+                // About 20 a second is plenty for the waves.
+                val now = System.currentTimeMillis()
+                if (now - lastLevelAt < 50) return
+                lastLevelAt = now
+                val level = ((rmsdB + 2f) / 12f).coerceIn(0f, 1f)
+                trigger("voiceLevel", JSObject().put("level", level.toDouble()))
+            }
             override fun onBufferReceived(buffer: ByteArray?) {}
-            override fun onEndOfSpeech() {}
+            override fun onEndOfSpeech() {
+                // The final result usually follows quickly; if not, what was heard so far will do.
+                main.removeCallbacks(settleOnPartial)
+                main.postDelayed(settleOnPartial, 350)
+            }
             override fun onPartialResults(partial: Bundle?) {
                 val text = partial?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
-                if (!text.isNullOrBlank()) trigger("voicePartial", JSObject().put("text", text))
+                if (!text.isNullOrBlank()) {
+                    trigger("voicePartial", JSObject().put("text", text))
+                    if (text != lastPartial) {
+                        lastPartial = text
+                        main.removeCallbacks(settleOnPartial)
+                        main.postDelayed(settleOnPartial, 900)
+                    }
+                }
             }
             override fun onEvent(eventType: Int, params: Bundle?) {}
             override fun onResults(results: Bundle?) {
@@ -258,6 +345,16 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, activity.packageName)
+            // Honoured by some recognisers; the partial-results timer above covers the rest.
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 700L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 500L)
+        }
+        finishEarly = { rec, text ->
+            if (rec === r) {
+                val alternatives = app.tauri.plugin.JSArray()
+                alternatives.put(text)
+                finish(JSObject().put("text", text).put("alternatives", alternatives))
+            }
         }
         PlaybackService.listening = true
         r.startListening(intent)

@@ -100,6 +100,10 @@ All numbers are in `core/ai/src/config.rs` (`AiConfig`), overridable from settin
 ## Voice
 
 ### Listening
+- **On phones it's a conversation, not a sheet**: waves and live words while listening; a brief
+  spoken reply when done, nothing left on screen; "which one?" asked aloud and answered by voice
+  (kind words, positions, artist names, years; `matchChoice`), with tappable chips as a fallback.
+  Spoken requests always get a spoken answer; the Speak Replies setting covers typed ones.
 - Push-to-talk: mic button in the player bar and Now Playing, and on phones a large round one
   always in the dock beside the player, above Search (`PhoneVoiceButton`); on desktop a global shortcut (hold
   to talk or tap to toggle).

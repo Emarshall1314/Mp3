@@ -97,7 +97,9 @@ export function VoiceSettings() {
             checked={s.speakReplies}
             onChange={(e) => save({ ...s, speakReplies: e.target.checked })}
           />
-          <span>Speak replies</span>
+          <span>
+            Speak replies to typed commands too (spoken requests always get a spoken answer)
+          </span>
         </label>
         {isAndroid && (
           <>

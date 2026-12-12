@@ -9,13 +9,15 @@ import { api, isAndroid } from '../api';
 import { useLens } from '../hooks/useGlass';
 import { useStore } from '../store';
 import type { VoiceChoice, VoiceResult } from '../types';
+import { askWhich, matchChoice, reply } from './choose';
 import { execute } from './execute';
+import { Assistant } from './Assistant';
 import { initWake, WakePill } from './wake';
 
 /** Music plays at this share of its volume while listening. */
 const DUCK = 0.25;
 
-type Phase = 'idle' | 'listening' | 'thinking' | 'choose' | 'message';
+type Phase = 'idle' | 'listening' | 'thinking' | 'speaking' | 'choose' | 'message';
 
 interface VoiceState {
   open: boolean;
@@ -48,9 +50,29 @@ export function setSpeakReplies(on: boolean) {
 }
 
 function speak(text: string) {
-  if (!speakReplies || !text || typeof speechSynthesis === 'undefined') return;
-  speechSynthesis.cancel();
-  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+  if (!speakReplies || !text) return;
+  void say(text);
+}
+
+/** How loud the microphone is now (0–1), for the waves; read every frame, not a React state. */
+export const micLevel = { current: 0 };
+
+/** Says a reply aloud and resolves once it has been said (Android's own speech there). */
+export async function say(text: string): Promise<void> {
+  if (!text) return;
+  if (isAndroid) {
+    await api.speak(text).catch(() => undefined);
+    return;
+  }
+  if (typeof speechSynthesis === 'undefined') return;
+  await new Promise<void>((done) => {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.onend = () => done();
+    u.onerror = () => done();
+    speechSynthesis.speak(u);
+    setTimeout(done, 8000);
+  });
 }
 
 /** Lowers the music while listening; returns the call that puts it back. */
@@ -132,35 +154,157 @@ async function pick(choice: VoiceChoice) {
   }
 }
 
-/** Android: listens once, then understands what was heard. */
-export async function listen() {
-  useVoice.setState({ open: true, phase: 'listening', heard: '', message: '', result: null });
-  let partials: { unregister: () => Promise<void> } | null;
+/** Hears one utterance with the system recogniser; partial words and levels stream in. */
+async function hearOnce(): Promise<{ text: string | null; error?: string | null }> {
+  useVoice.setState({ phase: 'listening', heard: '' });
+  micLevel.current = 0;
+  const subs: { unregister: () => Promise<void> }[] = [];
   try {
-    partials = await addPluginListener<{ text: string }>('cadenza-android', 'voicePartial', (p) =>
-      useVoice.setState({ heard: p.text }),
+    subs.push(
+      await addPluginListener<{ text: string }>('cadenza-android', 'voicePartial', (p) =>
+        useVoice.setState({ heard: p.text }),
+      ),
+    );
+    subs.push(
+      await addPluginListener<{ level: number }>('cadenza-android', 'voiceLevel', (p) => {
+        micLevel.current = p.level;
+      }),
     );
   } catch {
-    partials = null;
+    // Older shells: no partial words or levels, listening still works.
   }
-  const unduck = await duck().catch(() => async () => undefined);
-  let heard: Awaited<ReturnType<typeof api.listen>>;
   try {
-    heard = await api.listen();
+    return await api.listen();
   } catch (e) {
-    heard = { text: null, error: String(e) };
+    return { text: null, error: String(e) };
   } finally {
-    // The music comes back up before the command runs, so "louder" starts from the real volume.
-    await unduck().catch(() => undefined);
-    void partials?.unregister().catch(() => undefined);
+    micLevel.current = 0;
+    for (const s of subs) void s.unregister().catch(() => undefined);
   }
-  if (!useVoice.getState().open) return;
-  if (heard.text) await understand(heard.text);
-  else
-    useVoice.setState({
-      phase: 'message',
-      message: heard.error ?? 'Didn’t hear anything',
-    });
+}
+
+let conversing = false;
+/** A choice tapped on screen while the assistant listened for a spoken one. */
+let tapped: VoiceChoice | null = null;
+
+export function tapChoice(c: VoiceChoice) {
+  tapped = c;
+  void api.stopListening().catch(() => undefined);
+}
+
+/**
+ * Android: a short spoken conversation. Listens; runs what was asked and answers in a word
+ * ("Got it"); when it could mean more than one thing, asks which aloud and listens for the
+ * answer ("the album", "the second one"). Nothing stays on screen once it's done.
+ */
+export async function listen() {
+  if (conversing) {
+    // The button again while listening: stop and use what was heard.
+    void api.stopListening().catch(() => undefined);
+    return;
+  }
+  conversing = true;
+  useVoice.setState({ open: true, phase: 'listening', heard: '', message: '', result: null });
+  const unduck = await duck().catch(() => async () => undefined);
+  let restored = false;
+  const restore = async () => {
+    if (restored) return;
+    restored = true;
+    await unduck().catch(() => undefined);
+  };
+  const close = () => useVoice.setState({ open: false, phase: 'idle', result: null });
+  const cancelled = () => !useVoice.getState().open;
+  let choosing: VoiceResult | null = null;
+  let asked = '';
+  let retries = 0;
+  try {
+    for (;;) {
+      tapped = null;
+      const heard = await hearOnce();
+      if (cancelled()) return;
+      const tap = tapped as VoiceChoice | null;
+      const text = tap ? tap.label : heard.text?.trim();
+      if (!text) {
+        close();
+        await restore();
+        await say(heard.error ?? 'Sorry, I didn’t catch that');
+        return;
+      }
+      useVoice.setState({ phase: 'thinking', heard: text });
+      let result: VoiceResult;
+      try {
+        if (choosing?.outcome.kind === 'choose') {
+          const o = choosing.outcome;
+          const choice = tap ?? matchChoice(text, o.options, choosing.transcript);
+          if (!choice) {
+            if (retries++ < 1) {
+              useVoice.setState({ phase: 'speaking' });
+              await say('Sorry, which one?');
+              if (cancelled()) return;
+              continue;
+            }
+            close();
+            await restore();
+            await say('Sorry, I couldn’t tell which');
+            return;
+          }
+          result = await api.voicePick(choosing.transcript, o.intent, o.field, choice);
+        } else {
+          result = await api.voiceInterpret(asked ? `${asked} ${text}` : text);
+          asked = '';
+        }
+      } catch (e) {
+        close();
+        await restore();
+        await say(`Sorry, ${String(e)}`);
+        return;
+      }
+      if (cancelled()) return;
+      const o = result.outcome;
+      if (o.kind === 'choose') {
+        choosing = result;
+        retries = 0;
+        useVoice.setState({ phase: 'speaking', result });
+        await say(askWhich(o.options));
+        if (cancelled()) return;
+        continue;
+      }
+      if (o.kind === 'ask') {
+        asked = result.transcript;
+        useVoice.setState({ phase: 'speaking', result: null });
+        await say(o.question);
+        if (cancelled()) return;
+        continue;
+      }
+      close();
+      // The music comes back up before the command runs, so "louder" starts from the real volume.
+      await restore();
+      if (o.kind === 'run') {
+        try {
+          const done = await execute(result);
+          if (done.open) useStore.getState().navigate({ name: done.open });
+          await say(reply(done));
+        } catch (e) {
+          await say(`Sorry, ${String(e)}`);
+        }
+      } else if (o.kind === 'needsAi') {
+        await say(result.answer ?? 'Sorry, I don’t understand');
+      } else {
+        await say(o.message);
+      }
+      return;
+    }
+  } finally {
+    conversing = false;
+    if (!cancelled() && useVoice.getState().phase !== 'idle') close();
+    await restore();
+  }
+}
+
+/** Ends the conversation (the overlay's close, or Back). */
+export function stopVoice() {
+  useVoice.setState({ open: false, phase: 'idle', result: null });
+  if (conversing) void api.stopListening().catch(() => undefined);
 }
 
 /** Opens voice: listening straight away on Android, a text field elsewhere. */
@@ -224,6 +368,7 @@ export function VoiceSheet() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, phase, hide]);
 
+  if (isAndroid) return <Assistant />;
   if (!open) return null;
 
   const submit = (e: FormEvent) => {

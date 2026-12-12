@@ -327,6 +327,8 @@ export const api = {
       onDevice?: boolean;
     }>('voice_listen'),
   stopListening: () => invoke<null>('voice_stop_listening'),
+  /// Android: says a reply aloud; resolves once it has been said.
+  speak: (text: string) => invoke<null>('voice_speak', { text }),
   /// Android: the on-device wake word on or off (asks for the microphone first).
   voiceWake: (on: boolean) => invoke<null>('voice_wake', { on }),
   voiceWakeResume: () => invoke<null>('voice_wake_resume'),

@@ -768,6 +768,15 @@ with AI → Repair without AI → Repair with AI.
       `openai_compatible_service_without_forced_tool_choice`.
 - [x] A large voice button always in the phone dock, on the player's row (above Search in the
       liquid layout; beside the player in the plain one), so voice is one tap from every page.
+- [x] Voice on phones as a spoken conversation (`ui/src/voice/Assistant.tsx`, `choose.ts`): glowing
+      waves that follow the microphone level and the words as they're heard, no card. Done
+      requests close at once with a brief spoken reply ("Got it", "Volume 40%", "Sorry, I didn't
+      catch that") through Android's own text-to-speech. When a name could mean several things it
+      asks "Which one: the album, or the song?" aloud and listens for the answer ("the album",
+      "the second one", "the Amy Winehouse one"); the choices also show as chips to tap.
+      Listening ends 0.35 s after the recogniser hears the end of speech, or 0.9 s after the words
+      stop changing, rather than at the recogniser's own (seconds-long) silence timeout. Tests:
+      `ui/src/voice/choose.test.ts`.
 
 ### Next
 1. **Owner tests**:

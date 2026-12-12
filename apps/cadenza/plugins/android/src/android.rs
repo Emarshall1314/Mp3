@@ -77,6 +77,17 @@ impl<R: Runtime> Storage<R> {
         Ok(())
     }
 
+    /// Says a short reply with the system's text-to-speech; returns once it has been said.
+    pub fn speak(&self, text: &str) -> Result<(), PluginInvokeError> {
+        #[derive(serde::Serialize)]
+        struct Args<'a> {
+            text: &'a str,
+        }
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("speak", Args { text })?;
+        Ok(())
+    }
+
     /// Ends listening early; the result still arrives on `listen`.
     pub fn stop_listening(&self) -> Result<(), PluginInvokeError> {
         self.0

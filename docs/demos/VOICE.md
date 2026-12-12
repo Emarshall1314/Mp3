@@ -6,28 +6,33 @@ Design: `docs/VOICE_AND_REPAIR.md`. Built step by step; each step adds its part 
 
 On the **phone** (speech recognition is Android-only for now; the desktop takes typed commands).
 
-1. Play something. Tap the **microphone** in the player bar (or in Now Playing). The first time,
-   allow the microphone. While it listens the music drops to a quarter of its volume and the
-   words appear as you speak.
+1. Play something. Tap the large **microphone** in the dock (beside the player, above Search).
+   The first time, allow the microphone. Coloured waves rise along the bottom and follow your
+   voice, the words appear as you speak, and the music drops to a quarter of its volume.
+   Listening ends within about a second of you stopping: no late beep.
    - For fully offline recognition the phone needs its offline language pack (Settings → System →
      Languages → On-device speech, or Google app → Settings → Voice → Offline speech recognition).
      Without one, Android may send the audio to Google; the error says so if it can't.
-2. Say **"play Kind of Blue"** (any album you have). It plays; the toast says "Playing Kind of
-   Blue by Miles Davis" with **Undo**. Tap Undo: the old queue, song and position come back.
+2. Say **"play Kind of Blue"** (any album you have). The waves vanish, it plays, and a voice says
+   "Got it". Nothing is left on screen. (On the desktop, typed commands still show a toast with
+   **Undo**.) Mumble or stay quiet: "Sorry, I didn't catch that".
 3. Names that are hard to say: try an artist with accents or symbols (Björk, Sigur Rós, AC/DC,
    Ke$ha, P!nk), "play led zeppelin four", "play the album nineteen eighty four". They should
    find the right thing.
-4. A name that is two things (an album and a song, or two albums): a picker appears; tap one.
+4. A name that is two things, e.g. **"play Back in Black"**: it asks aloud "Which one: the album,
+   or the song?" and listens. Say **"the album"** ("the second one", "the Amy Winehouse one" and
+   "the 1980 one" work too): "Got it", and it plays. The choices also show as chips you can tap.
+   If the answer could still be either, it asks "Sorry, which one?" once.
 5. Transport: "pause", "resume", "next", "previous", "louder", "quieter", "volume 30",
-   "mute", "shuffle on", "repeat this song", "repeat off". Each has Undo.
+   "mute", "shuffle on", "repeat this song", "repeat off". Volume changes say the new level.
 6. "Add this to favourites", "rate this five stars" (favourites it; there are no star ratings),
    "play this album next", "add Kid A to the queue", "add this to <a playlist>" (Undo removes
    just what was added), "never play this in mixes".
 7. "Sleep in 20 minutes" then "cancel the sleep timer"; "stop after this song", "stop after this
    album": playback stops at the right point.
 8. Questions: "what's playing?", "what year is this?", "who produced this?", "what format is
-   this?" (e.g. "FLAC, 24-bit / 96 kHz"). Turn on **Settings → Voice → Speak replies** to hear
-   them.
+   this?" (e.g. "FLAC, 24-bit / 96 kHz"): the answer is spoken. (**Settings → Voice → Speak
+   replies** makes typed commands answer aloud too.)
 9. Mixes: "start Wind Down", "steady tempo at 170 for 30 minutes", "make a common thread mix from
    this song".
 10. **Settings → Voice → Other Names**: add "the gym one" for a playlist; "play the gym one".
