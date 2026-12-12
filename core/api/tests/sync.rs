@@ -463,3 +463,65 @@ fn another_device_carries_on_where_this_one_stopped() {
     // Still at that song or past it (or finished the queue), never before it.
     assert!(b.app.player().index.is_none_or(|i| i >= at));
 }
+
+#[test]
+fn one_device_controls_another() {
+    let tmp = tempfile::tempdir().unwrap();
+    let a = Device::open(tmp.path(), "laptop", true);
+    let b = Device::open(tmp.path(), "desktop", true);
+    b.join(&a);
+    a.sync();
+    b.sync();
+    let desktop = b.app.sync_status().device_id.clone().unwrap();
+    let titles = a.songs();
+    let ids: Vec<i64> = titles.iter().map(|t| a.song(t)).collect();
+    a.app.play_tracks(&ids, 1, false).unwrap();
+    a.app.pause();
+    wait("a queue", || {
+        let s = a.app.player();
+        s.queue_length == ids.len() && s.track_id.is_some()
+    });
+    let playing = a.app.player().track_id.unwrap();
+    let title = a.app.tracks(&[playing]).unwrap()[0].title.clone();
+
+    let remote = |d: &Device| {
+        d.events
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|e| match e {
+                ApiEvent::Remote { from, action } => Some((from.clone(), action.clone())),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    a.app.remote_play_on(&desktop).unwrap();
+    assert_ne!(a.app.player().status, cadenza_api::Status::Playing);
+    // The poke makes the desktop sync on its own; no sync call here.
+    wait("the desktop to hear", || !remote(&b).is_empty());
+    let got = remote(&b);
+    assert_eq!(got[0].0, "laptop");
+    match &got[0].1 {
+        cadenza_api::RemoteAction::Play {
+            track_ids, index, ..
+        } => {
+            assert_eq!(track_ids.len(), ids.len());
+            let here = b.app.tracks(&[track_ids[*index]]).unwrap()[0].title.clone();
+            assert_eq!(here, title, "the same song, found on the desktop");
+        }
+        other => panic!("{other:?}"),
+    }
+
+    a.app.remote_pause(&desktop).unwrap();
+    a.app.remote_resume(&desktop).unwrap();
+    wait("pause and resume", || remote(&b).len() >= 3);
+    let kinds: Vec<_> = remote(&b).into_iter().map(|(_, a)| a).collect();
+    assert_eq!(kinds[1], cadenza_api::RemoteAction::Pause);
+    assert_eq!(kinds[2], cadenza_api::RemoteAction::Resume);
+    // Carried out once: syncing again doesn't repeat them.
+    b.sync();
+    assert_eq!(remote(&b).len(), 3);
+    // A device can't be sent to itself, nor to one that isn't there.
+    assert!(b.app.remote_pause(&desktop).is_err());
+    assert!(a.app.remote_pause("no-such-device").is_err());
+}

@@ -10,6 +10,7 @@
 //!   a device joining can check the pairing code). Plain JSON, the only thing sent unencrypted.
 //! - `GET /tree`: every file in the store but songs, with sizes.
 //! - `GET /file?path=…`: one of them.
+//!   (`remote/<device>/…` holds commands one device leaves for another: play, pause, resume.)
 //! - `GET /blob?path=blobs/…`: a song, streamed.
 //! - `POST /poke`: the sender has news; sync soon.
 //!
@@ -533,7 +534,9 @@ pub fn pull(peer: &Peer, store: &FolderStore, me: &str, peer_id: &str) -> Result
         let wanted = path.starts_with("log/")
             || path.starts_with("devices/")
             || path.starts_with("handoff/")
-            || path.starts_with("art/");
+            || path.starts_with("art/")
+            // Commands left for this device (remote control); not other devices' commands.
+            || path.starts_with(&format!("remote/{me}/"));
         if !wanted || mine(&path) {
             continue;
         }

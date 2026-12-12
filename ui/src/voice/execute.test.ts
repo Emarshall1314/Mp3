@@ -82,6 +82,9 @@ function fake() {
     },
     timers: () => ok({ sleepAtMs: null, stopAfterTrack: null }),
     setSleepTimer: (m: number | null) => (log.push(`sleep ${m}`), ok(null)),
+    remotePlayOn: (id: string) => (log.push(`remotePlayOn ${id}`), ok(null)),
+    remotePause: (id: string) => (log.push(`remotePause ${id}`), ok(null)),
+    remoteResume: (id: string) => (log.push(`remoteResume ${id}`), ok(null)),
   } as unknown as Api;
   return { a, state, log, queue: () => queue, favourites, playlist };
 }
@@ -250,5 +253,38 @@ describe('voice commands', () => {
     const done = await execute(r, f.a);
     expect(done).toEqual({ say: 'It’s from 2010' });
     expect(f.log).toEqual([]);
+  });
+
+  it('sends play, pause and resume to another device, each with an undo', async () => {
+    const f = fake();
+    const desk = { kind: 'device', id: 'dev-1', label: 'Desktop' } as VoiceResolved['device'];
+    const played = await execute(
+      run({ intent: intent({ action: 'play_on_device' }), device: desk }),
+      f.a,
+    );
+    expect(f.log).toEqual(['remotePlayOn dev-1']);
+    f.state.status = 'paused';
+    await undo(played);
+    expect(f.log).toEqual(['remotePlayOn dev-1', 'remotePause dev-1', 'toggle playing']);
+
+    f.log.length = 0;
+    const paused = await execute(
+      run({ intent: intent({ action: 'pause_device' }), device: desk }),
+      f.a,
+    );
+    await undo(paused);
+    const resumed = await execute(
+      run({ intent: intent({ action: 'resume_device' }), device: desk }),
+      f.a,
+    );
+    await undo(resumed);
+    expect(f.log).toEqual([
+      'remotePause dev-1',
+      'remoteResume dev-1',
+      'remoteResume dev-1',
+      'remotePause dev-1',
+    ]);
+    const none = await execute(run({ intent: intent({ action: 'pause_device' }) }), f.a);
+    expect(none.say).toBe('Pause which device?');
   });
 });

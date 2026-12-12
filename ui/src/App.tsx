@@ -88,6 +88,25 @@ function useCoreEvents() {
               .catch(() => undefined);
           }
           break;
+        case 'remote': {
+          // Another device asked: run it through the same calls the UI makes.
+          const act = e.action;
+          const from = e.from || 'Another device';
+          const run = async () => {
+            if (act.kind === 'play') {
+              await api.playTracks(act.trackIds, act.index, false);
+              if (act.positionMs > 0) await api.seek(act.positionMs);
+              st.showToast(`Playing from ${from}`);
+            } else {
+              const now = await api.player();
+              const playing = now.status === 'playing';
+              if ((act.kind === 'pause') === playing) await api.toggle();
+              st.showToast(act.kind === 'pause' ? `Paused by ${from}` : `Resumed by ${from}`);
+            }
+          };
+          void run().catch(() => undefined);
+          break;
+        }
         case 'libraryChanged':
           st.libraryChanged();
           break;

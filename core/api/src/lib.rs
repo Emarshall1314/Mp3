@@ -62,7 +62,8 @@ pub use mixes::MixInfo;
 pub use repair::{IdentifyStatus, InboxAlbum, RepairInbox, RepairReport, RepairSettings};
 pub use settings::{Appearance, MixSettings, Settings, Theme};
 pub use sync::{
-    Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
+    Handoff, NearbyDevice, PlaySource, RemoteAction, SyncConflict, SyncDevice, SyncSettings,
+    SyncStatus, Transfer,
 };
 pub use themes::SavedTheme;
 pub use timers::TimerStatus;
@@ -126,6 +127,11 @@ pub enum ApiEvent {
     /// Library Repair's online lookup moved on.
     RepairProgress {
         status: repair::IdentifyStatus,
+    },
+    /// Another device asked this one to play, pause or carry on (voice or the remote).
+    Remote {
+        from: String,
+        action: sync::RemoteAction,
     },
     /// The sleep timer or stop-after changed (or fired).
     Timers {
@@ -1280,6 +1286,52 @@ impl Cadenza {
     pub fn sync_blocking(&self) -> SyncStatus {
         self.syncer.round();
         self.syncer.status()
+    }
+
+    /// Moves what's playing here to another paired device: it plays this queue from this song
+    /// and position, and this device pauses. It takes effect when that device's sync picks it
+    /// up (it's poked, so normally within seconds).
+    pub fn remote_play_on(&self, device_id: &str) -> Result<()> {
+        let state = self.engine.state();
+        let index = state
+            .index
+            .ok_or_else(|| Error::Other("Nothing is playing".into()))?;
+        let queue = self.engine.queue_ids(0, usize::MAX);
+        let hashes: std::collections::HashMap<i64, String> =
+            self.library.audio_hashes(&queue)?.into_iter().collect();
+        let mut list = Vec::new();
+        let mut at = 0;
+        for (i, id) in queue.iter().enumerate() {
+            if let Some(h) = hashes.get(id) {
+                if i == index {
+                    at = list.len();
+                }
+                list.push(h.clone());
+            }
+        }
+        if list.is_empty() {
+            return Err(Error::Other("Nothing to send".into()));
+        }
+        self.syncer.send_remote(
+            device_id,
+            sync::RemoteWire::Play {
+                queue: list,
+                index: at,
+                position_ms: state.position_ms,
+            },
+        )?;
+        self.engine.pause();
+        Ok(())
+    }
+
+    /// Pauses another paired device.
+    pub fn remote_pause(&self, device_id: &str) -> Result<()> {
+        self.syncer.send_remote(device_id, sync::RemoteWire::Pause)
+    }
+
+    /// Resumes another paired device.
+    pub fn remote_resume(&self, device_id: &str) -> Result<()> {
+        self.syncer.send_remote(device_id, sync::RemoteWire::Resume)
     }
 
     /// Plays what another device was playing, from where it got to.

@@ -232,6 +232,7 @@ export type ApiEvent =
   | { kind: 'player'; event: PlayerEvent }
   | { kind: 'scanProgress'; progress: ScanProgress }
   | { kind: 'scanFinished'; report: ScanReport }
+  | { kind: 'remote'; from: string; action: RemoteAction }
   | { kind: 'libraryChanged' }
   | { kind: 'loudness'; status: LoudnessStatus }
   | { kind: 'features'; status: FeatureStatus }
@@ -997,3 +998,9 @@ export interface RepairInbox {
   since: number;
   albums: InboxAlbum[];
 }
+
+/** What another device asked this one to do. */
+export type RemoteAction =
+  | { kind: 'play'; trackIds: number[]; index: number; positionMs: number }
+  | { kind: 'pause' }
+  | { kind: 'resume' };

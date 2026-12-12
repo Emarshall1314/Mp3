@@ -12,7 +12,7 @@ WebDAV/S3 servers at the owner's request). Devices on the same network find each
 
 Not done yet:
 - Downloading only some albums, with a storage cap (the phone needs this most; M7).
-- Remote control of one device from another.
+- Remote control from the app's screens (voice can already play, pause and resume another device).
 - Syncing while the app is closed: devices sync while Cadenza is open on both.
 
 Two kinds of test so far:
@@ -641,8 +641,16 @@ with AI → Repair without AI → Repair with AI.
 - [x] Sleep timer and stop after this song / album in the core (`timers` event).
 - [x] Settings → Voice: speak replies, other names (aliases) for artists, albums, playlists, mixes.
 - [ ] Owner test on the phone: `docs/demos/VOICE.md`.
-- Not yet: controlling another device by voice (step 3), wake word (step 3), speech recognition
-  on the desktop (typing works there).
+
+**Step 3, devices — remote commands built; wake word not yet.**
+- [x] Remote commands over sync: `remote/<target>/<time>-<sender>.json` in the sender's store, then
+      a poke so the target runs a sync round at once. The target pulls its own `remote/` folder
+      from peers and acts on commands under two minutes old, once each (`ApiEvent::Remote`).
+      Commands older than a day are deleted.
+- [x] "Play this on the desktop" sends the queue (as content hashes), song and position, then
+      pauses here; Undo pauses it there and resumes here. "Pause / resume the desktop", each with
+      Undo. Test: `one_device_controls_another` (two devices over loopback).
+- Not yet: wake word, speech recognition on the desktop (typing works there).
 
 **Step 4, Repair without AI — in progress.**
 - [x] `core/repair`: the deterministic checks (broken characters, track numbers in titles, missing

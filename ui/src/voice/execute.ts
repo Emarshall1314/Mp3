@@ -275,10 +275,39 @@ export async function execute(result: VoiceResult, a: Api = api): Promise<Done> 
     case 'whats_playing':
     case 'question':
       return { say: say || 'Nothing is playing' };
-    case 'play_on_device':
-    case 'pause_device':
-    case 'resume_device':
-      return { say: 'Controlling another device by voice isn’t built yet' };
+    case 'play_on_device': {
+      if (!r.device) return { say: 'Play on which device?' };
+      const id = r.device.id;
+      const name = r.device.label;
+      await a.remotePlayOn(id);
+      return {
+        say: say || `Playing on ${name}`,
+        // Undo: stop it there and carry on here.
+        undo: async () => {
+          await a.remotePause(id);
+          const now = await a.player();
+          if (now.status !== 'playing') await a.toggle();
+        },
+      };
+    }
+    case 'pause_device': {
+      if (!r.device) return { say: 'Pause which device?' };
+      const id = r.device.id;
+      await a.remotePause(id);
+      return {
+        say: say || `Paused ${r.device.label}`,
+        undo: () => a.remoteResume(id).then(() => {}),
+      };
+    }
+    case 'resume_device': {
+      if (!r.device) return { say: 'Resume which device?' };
+      const id = r.device.id;
+      await a.remoteResume(id);
+      return {
+        say: say || `Resumed ${r.device.label}`,
+        undo: () => a.remotePause(id).then(() => {}),
+      };
+    }
     case 'open_repair':
       return { say: say || 'Opening Library Repair', open: 'repair' };
     default:

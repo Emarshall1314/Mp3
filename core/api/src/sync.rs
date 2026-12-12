@@ -189,6 +189,49 @@ pub(crate) struct Resume {
     pub position_ms: u64,
 }
 
+/// A command for another device (`remote/<target>/<at>-<sender>.json`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct RemoteFile {
+    from: String,
+    from_name: String,
+    at_ms: u64,
+    action: RemoteWire,
+}
+
+/// What another device is asked to do, as sent.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub(crate) enum RemoteWire {
+    /// Play this queue (audio hashes) from `index` at `position_ms`.
+    Play {
+        queue: Vec<String>,
+        index: usize,
+        position_ms: u64,
+    },
+    Pause,
+    Resume,
+}
+
+/// What another device asked this one to do, with its songs found here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(
+    tag = "kind",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum RemoteAction {
+    Play {
+        track_ids: Vec<i64>,
+        index: usize,
+        position_ms: u64,
+    },
+    Pause,
+    Resume,
+}
+
+/// Commands older than this are ignored (a device that was away doesn't start playing later).
+const REMOTE_FRESH_MS: u64 = 2 * 60 * 1000;
+
 /// How long a device's listening stays on offer to the others.
 const HANDOFF_DAYS: u64 = 14;
 /// At most this many songs of a queue are published (around the playing one).
@@ -248,6 +291,8 @@ pub(crate) struct Syncer {
     published: Mutex<Option<PublishMark>>,
     /// Other devices' listening as last read.
     handoffs: Mutex<Vec<HandoffFile>>,
+    /// Remote commands already carried out (file names).
+    remote_done: Mutex<std::collections::HashSet<String>>,
     /// Answers the other devices; none if no port could be opened.
     server: Mutex<Option<Server>>,
     /// Finds the other devices; none where mDNS can't run (or in tests).
@@ -468,6 +513,7 @@ impl Syncer {
             player,
             published: Mutex::new(None),
             handoffs: Mutex::new(Vec::new()),
+            remote_done: Mutex::new(std::collections::HashSet::new()),
             server: Mutex::new(None),
             discovery,
             seen: Mutex::new(HashMap::new()),
@@ -1155,6 +1201,9 @@ impl Syncer {
         if let Err(e) = self.handoff(&store, settings) {
             problems.push(format!("Sharing what's playing: {e}"));
         }
+        if let Err(e) = self.remote_commands(&store, &me.device) {
+            problems.push(format!("Remote control: {e}"));
+        }
 
         let mut changed = false;
         let mut mixes_changed = false;
@@ -1320,6 +1369,138 @@ impl Syncer {
             }
         }
         reached
+    }
+
+    /// Leaves a command for another paired device and pokes it so it syncs now.
+    pub(crate) fn send_remote(&self, target: &str, action: RemoteWire) -> Result<()> {
+        let me = self
+            .me()
+            .ok_or_else(|| Error::Other("Sync isn't set up on this device".into()))?;
+        if target == me.device {
+            return Err(Error::Other("That's this device".into()));
+        }
+        let name = self.inner().settings.device_name.clone();
+        let at_ms = wall_ms();
+        let file = RemoteFile {
+            from: me.device.clone(),
+            from_name: name,
+            at_ms,
+            action,
+        };
+        let json = serde_json::to_vec(&file).map_err(|e| Error::Other(e.to_string()))?;
+        self.store()
+            .put(
+                &format!("remote/{target}/{at_ms}-{}.json", me.device),
+                &json,
+            )
+            .map_err(|e| Error::Other(e.to_string()))?;
+        let mut poked = false;
+        for (id, addrs) in self.targets(&me.device) {
+            if id.as_deref().is_some_and(|d| d != target) {
+                continue;
+            }
+            for addr in addrs {
+                if Peer::new(addr, me.clone()).poke().is_ok() {
+                    poked = id.is_some();
+                    break;
+                }
+            }
+        }
+        if !poked {
+            return Err(Error::Other(
+                "Couldn't reach that device: is Cadenza open on it, on the same Wi-Fi?".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// Carries out commands other devices left for this one: as [`ApiEvent::Remote`], for the
+    /// app to run through its own calls. Stale ones are dropped.
+    fn remote_commands(&self, store: &dyn Store, me: &str) -> Result<()> {
+        let other = |e: cadenza_sync::Error| Error::Other(e.to_string());
+        // Commands a day old are gone from this device's copy (each device prunes its own, so
+        // they stop being passed around).
+        let day_ago = wall_ms().saturating_sub(86_400_000);
+        if let Ok(targets) = std::fs::read_dir(self.store_dir().join("remote")) {
+            for t in targets.flatten() {
+                for f in std::fs::read_dir(t.path()).into_iter().flatten().flatten() {
+                    let at = f
+                        .file_name()
+                        .to_string_lossy()
+                        .split('-')
+                        .next()
+                        .and_then(|n| n.parse::<u64>().ok());
+                    if at.is_some_and(|at| at < day_ago) {
+                        let _ = std::fs::remove_file(f.path());
+                    }
+                }
+            }
+        }
+        let dir = format!("remote/{me}");
+        let mut names = store.list(&dir).map_err(other)?;
+        names.sort();
+        let fresh_from = wall_ms().saturating_sub(REMOTE_FRESH_MS);
+        for name in names {
+            if !name.ends_with(".json") {
+                continue;
+            }
+            let new = self
+                .remote_done
+                .lock()
+                .map(|mut d| d.insert(name.clone()))
+                .unwrap_or(false);
+            if !new {
+                continue;
+            }
+            let Some(bytes) = store.get(&format!("{dir}/{name}")).map_err(other)? else {
+                continue;
+            };
+            let Ok(cmd) = serde_json::from_slice::<RemoteFile>(&bytes) else {
+                continue;
+            };
+            if cmd.at_ms < fresh_from {
+                continue;
+            }
+            let action = match cmd.action {
+                RemoteWire::Pause => RemoteAction::Pause,
+                RemoteWire::Resume => RemoteAction::Resume,
+                RemoteWire::Play {
+                    queue,
+                    index,
+                    position_ms,
+                } => {
+                    let here: HashMap<String, i64> = self
+                        .library
+                        .tracks_with_hashes(&queue)?
+                        .into_iter()
+                        .collect();
+                    let mut ids = Vec::new();
+                    let mut at = 0;
+                    for (i, h) in queue.iter().enumerate() {
+                        if let Some(&id) = here.get(h) {
+                            if i <= index {
+                                at = ids.len();
+                            }
+                            ids.push(id);
+                        }
+                    }
+                    if ids.is_empty() {
+                        continue;
+                    }
+                    let exact = queue.get(index).is_some_and(|h| here.contains_key(h));
+                    RemoteAction::Play {
+                        track_ids: ids,
+                        index: at,
+                        position_ms: if exact { position_ms } else { 0 },
+                    }
+                }
+            };
+            (self.emit)(ApiEvent::Remote {
+                from: cmd.from_name.chars().take(60).collect(),
+                action,
+            });
+        }
+        Ok(())
     }
 
     /// Publishes what this device is playing (if it changed) and reads what the others are.

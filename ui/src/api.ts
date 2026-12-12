@@ -240,6 +240,9 @@ export const api = {
   syncNearby: () => invoke<NearbyDevice[]>('sync_nearby'),
   syncNow: () => invoke<null>('sync_now'),
   continueFrom: (deviceId: string) => invoke<null>('continue_from', { deviceId }),
+  remotePlayOn: (deviceId: string) => invoke<null>('remote_play_on', { deviceId }),
+  remotePause: (deviceId: string) => invoke<null>('remote_pause', { deviceId }),
+  remoteResume: (deviceId: string) => invoke<null>('remote_resume', { deviceId }),
   syncConflicts: () => invoke<SyncConflict[]>('sync_conflicts'),
   resolveConflict: (audioHash: string, field: string, values: string[]) =>
     invoke<null>('resolve_conflict', { audioHash, field, values }),

@@ -45,3 +45,17 @@ On the **desktop**: press `Ctrl+Shift+V` (or the microphone) and type any of the
 3. Set the budget to 0: cloud requests stop; simple commands still work.
 4. Local only: with Ollama running on the network, choose Local only → Ollama, a model you've
    pulled, the address; nothing goes to the cloud.
+
+## Step 3: other devices
+
+Needs two devices paired in Settings → Sync (see `docs/demos/M6.md`), both open, on the same Wi-Fi,
+with the same songs (or song copying turned on).
+
+1. On the phone, play an album. Say **"play this on the desktop"** (use the desktop's name as it
+   appears in Settings → Sync). Within a few seconds the desktop plays the same queue from the
+   same song and position, with a toast "Playing from <phone>"; the phone pauses.
+2. Tap **Undo** on the phone: the desktop pauses and the phone carries on.
+3. **"Pause the desktop"**, then **"resume the desktop"**: each takes effect there within a few
+   seconds, each with Undo.
+4. With the desktop closed: "pause the desktop" says it can't reach it; nothing else happens.
+

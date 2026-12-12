@@ -10,7 +10,7 @@ Status per step is in `docs/PROGRESS.md`; what to click is in `docs/demos/VOICE.
 |---|---|---|
 | Command system behind menus and shortcuts | `ui/src/shortcuts.ts` (actions with ids), `ui/src/actions.ts` (song menus), every action ends in an `api.*` call | Voice runs the same `api.*` calls from one executor in the UI, so the result and the toast are the same as clicking |
 | Undo | Toasts with an Undo button (`store.toast(msg, action)`); tag edits are batches with `undo_edit` | Voice confirmations are toasts with Undo; Repair applies one edit batch per run, reverted with `undo_edit` |
-| Remote control and handoff | Handoff only: `continue_from(device)` pulls playback from another device over sync (D64). No remote control | "Continue from my phone" uses handoff. "Play this on the desktop" / "pause the desktop" need a small remote command over the sync connection: added in voice step 3 |
+| Remote control and handoff | `continue_from(device)` pulls playback from another device over sync (D64). Remote commands (play a queue, pause, resume) go to a paired device over the same encrypted link | "Continue from my phone" uses handoff. "Play this on the desktop" / "pause the desktop" send a remote command (voice step 3, built) |
 | Batch tag editor (preview, undo, safe writes, history) | `core/api/src/edit.rs`: `TrackEdit`, safe writes (temp file and rename), edit batches with history and undo, sync of edits | Repair builds `TrackEdit`s and applies them as one batch |
 | MusicBrainz and AcoustID lookup | None: only MusicBrainz ids read from tags (`musicbrainz_albumid`, release group) | Repair adds both clients (`core/repair`) |
 | Artwork tools | `ArtworkEditor`, `PictureEdit` in `edit.rs`, art cache and colours in the library | Repair's artwork changes are `PictureEdit`s in the same batch |
@@ -208,6 +208,7 @@ On demand for a selection or the whole library; optionally on new imports, which
 | Repair, identify | MusicBrainz (`musicbrainz.org`) | Search terms from one album's tags (album, artist, track count) and release ids; a user agent naming the app |
 | Repair, artwork | Cover Art Archive (`coverartarchive.org`) | The MusicBrainz release id |
 | Repair, AI | The chosen AI provider | One album at a time: tags, file names (not paths), durations, folder name, and the candidate releases' track lists |
+| Voice, other devices | Only the paired device named | Play: the queue as content hashes, the song's place and position. Pause / resume: nothing else. Over the encrypted sync link, never the internet |
 | Keys | Only the provider they belong to | In the request header; never logged |
 
 ## Recorded responses

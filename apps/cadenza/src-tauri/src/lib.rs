@@ -237,6 +237,21 @@ fn repair_apply(app: App<'_>, made_at: u64, findings: Vec<usize>) -> Res<i64> {
 }
 
 #[tauri::command]
+fn remote_play_on(app: App<'_>, device_id: String) -> Res<()> {
+    app.remote_play_on(&device_id).map_err(e)
+}
+
+#[tauri::command]
+fn remote_pause(app: App<'_>, device_id: String) -> Res<()> {
+    app.remote_pause(&device_id).map_err(e)
+}
+
+#[tauri::command]
+fn remote_resume(app: App<'_>, device_id: String) -> Res<()> {
+    app.remote_resume(&device_id).map_err(e)
+}
+
+#[tauri::command]
 fn set_acoustid_key(app: App<'_>, key: Option<String>) -> Res<bool> {
     app.set_acoustid_key(key.as_deref()).map_err(e)?;
     Ok(app.has_acoustid_key())
@@ -1117,6 +1132,9 @@ pub fn run() {
             repair_tidy,
             repair_inbox,
             set_acoustid_key,
+            remote_play_on,
+            remote_pause,
+            remote_resume,
             has_acoustid_key,
             repair_review_inbox,
             repair_stop,
