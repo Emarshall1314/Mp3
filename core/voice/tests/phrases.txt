@@ -94,3 +94,24 @@ play a random song by radiohead | run play track:t1
 shuffle a random album by van halen | run shuffle_play album:3
 play an album by band | choose target
 play a random album by bjork | run play album:12
+# Styles and feelings rather than names: "some X" is a genre before it's a song.
+play some rock and roll | run play genre:Rock
+play some rock n roll | run play genre:Rock
+play rock and roll music | run play genre:Rock
+play some jazz | run play genre:Jazz
+play some hip hop | run play genre:Hip Hop
+play some old school hip hop | run play genre:Hip Hop
+play some radiohead | run play artist:radiohead
+play the song rock n roll | run play track:t3
+play me some chill music | run play mood:chill|
+play something upbeat | run play mood:upbeat|
+play some chill jazz | run play mood:chill|Jazz
+play relaxing rock music | run play mood:chill|Rock
+play music to study to | run play mood:focus|
+play songs for the gym | run play mood:workout|
+play some sad songs | run play mood:sad|
+put on something to relax to | run play mood:chill|
+play me some music from the 2000s | run play decade:2000|
+# Titles that start with a mood word stay titles.
+play happy | ai
+play born to run | ai

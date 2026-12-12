@@ -20,6 +20,7 @@ const KIND_NAMES: Partial<Record<VoiceKind, string>> = {
   mix: 'mix',
   genre: 'genre',
   decade: 'decade',
+  mood: 'mood',
   device: 'device',
 };
 

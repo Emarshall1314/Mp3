@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use cadenza_ai::Feature;
 use cadenza_voice::resolve::{Choice, Field, Outcome, TrackFacts};
+use cadenza_voice::station::{PoolSong, station};
 use cadenza_voice::{Action, Context, Entry, Index, Intent, Interpretation, Kind};
 use serde::{Deserialize, Serialize};
 
@@ -73,6 +74,16 @@ fn same_words(sort: &str, name: &str) -> bool {
     let n = words(name);
     let s = words(sort);
     !s.is_empty() && s.iter().all(|w| n.contains(w))
+}
+
+/// How long a loose request's queue runs.
+const STATION_MINUTES: u32 = 60;
+
+fn random_seed() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish()
 }
 
 impl Cadenza {
@@ -300,25 +311,57 @@ impl Cadenza {
                         }
                     }
                 }
-                (_, _) if r.target.as_ref().is_some_and(|t| t.kind == Kind::Decade) => {
-                    let id = r.target.as_ref().map(|t| t.id.clone()).unwrap_or_default();
-                    let (decade, genre) = id.split_once('|').unwrap_or(("", ""));
-                    track_ids = self.library.songs_by_genre_and_decade(
-                        Some(genre).filter(|g| !g.is_empty()),
-                        decade.parse().ok().filter(|d: &i64| *d > 0),
-                    )?;
+                // Loose requests (a decade, a genre, a feeling) play about an hour picked
+                // across albums and artists, not every matching song.
+                (_, _)
+                    if r.target.as_ref().is_some_and(|t| {
+                        matches!(t.kind, Kind::Decade | Kind::Genre | Kind::Mood)
+                    }) =>
+                {
+                    let t = r.target.clone().unwrap_or_else(|| unreachable!());
+                    let (first, second) = t.id.split_once('|').unwrap_or((t.id.as_str(), ""));
+                    let some = |s: &str| Some(s.to_owned()).filter(|s| !s.is_empty());
+                    let (genre, decade, feel) = match t.kind {
+                        Kind::Decade => (
+                            some(second),
+                            first.parse().ok().filter(|d: &i64| *d > 0),
+                            None,
+                        ),
+                        Kind::Mood => (
+                            some(second),
+                            None,
+                            cadenza_voice::mood::spec(first).map(|m| cadenza_library::Feel {
+                                energy: m.energy,
+                                bpm: m.bpm,
+                                minor: m.minor,
+                            }),
+                        ),
+                        _ => (some(&t.id), None, None),
+                    };
+                    let pool = self.library.voice_pool(genre.as_deref(), decade, feel)?;
+                    let pool: Vec<PoolSong> = pool
+                        .into_iter()
+                        .map(|p| PoolSong {
+                            id: p.id,
+                            artist: p.artist,
+                            album: p.album_id,
+                            duration_ms: p.duration_ms,
+                        })
+                        .collect();
+                    track_ids = station(&pool, STATION_MINUTES, random_seed());
                     if track_ids.is_empty() {
-                        i.outcome = Outcome::NotFound {
-                            message: format!(
-                                "No {} in the library",
-                                r.target.as_ref().map_or("", |t| t.label.as_str())
-                            ),
+                        let message = if t.kind == Kind::Mood && self.library.analysed_songs()? < 50
+                        {
+                            format!(
+                                "Cadenza is still listening to your library, so it can't pick {} \
+                                 yet. Try again once it has analysed more songs.",
+                                t.label
+                            )
+                        } else {
+                            format!("No {} in the library", t.label)
                         };
+                        i.outcome = Outcome::NotFound { message };
                     }
-                }
-                (_, _) if r.target.as_ref().is_some_and(|t| t.kind == Kind::Genre) => {
-                    let genre = r.target.as_ref().map(|t| t.id.clone()).unwrap_or_default();
-                    track_ids = self.library.songs_by_genre_and_decade(Some(&genre), None)?;
                 }
                 (Action::Question | Action::WhatsPlaying, _) => {
                     answer = Some(self.voice_answer(&r.intent)?);

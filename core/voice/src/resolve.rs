@@ -3,7 +3,9 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::matcher::FLOOR;
 use crate::matcher::{Entry, Index, Match, decisive};
+use crate::mood::{label as mood_label, spec};
 use crate::normalise::fold;
 use crate::schema::{Action, Intent, Kind, Question};
 
@@ -171,6 +173,71 @@ pub fn resolve(intent: &Intent, ctx: &Context) -> Outcome {
 /// Resolves with one field already chosen from a picker.
 pub fn pick(intent: &Intent, field: Field, choice: Choice, ctx: &Context) -> Outcome {
     resolve_with(intent, ctx, Some((field, choice)))
+}
+
+/// Other ways people say a genre's name, folded: tried when the words themselves don't match.
+const GENRE_SAYINGS: &[(&str, &[&str])] = &[
+    ("rock and roll", &["rock and roll", "rock n roll", "rock"]),
+    ("rock n roll", &["rock and roll", "rock n roll", "rock"]),
+    ("rocknroll", &["rock and roll", "rock"]),
+    ("hip hop", &["hip hop", "hiphop", "rap"]),
+    ("hiphop", &["hip hop", "rap"]),
+    ("rap", &["rap", "hip hop"]),
+    ("r and b", &["r and b", "rnb", "r n b", "rhythm and blues"]),
+    ("r n b", &["r and b", "rnb"]),
+    ("rnb", &["r and b", "rnb"]),
+    ("rhythm and blues", &["r and b", "rnb", "rhythm and blues"]),
+    ("electronic", &["electronic", "electronica", "edm"]),
+    ("edm", &["edm", "electronic", "dance"]),
+    ("lo fi", &["lo fi", "lofi"]),
+    ("lofi", &["lo fi", "lofi"]),
+];
+
+/// Words that only say "music" in a genre request ("rock music", "some jazz stuff").
+const GENRE_FILLER: &[&str] = &["music", "songs", "stuff", "tunes", "tracks", "some"];
+
+/// The library genre a loosely said style means: by name ("jazz"), by another way of saying
+/// it ("rock and roll" when the library calls it Rock), or a genre named inside what was said
+/// ("old school hip hop" has Hip Hop in it).
+fn loose_genre(index: &Index, said: &str) -> Option<Choice> {
+    let good = |q: &str| {
+        index
+            .find(q, None, &[Kind::Genre], 3)
+            .into_iter()
+            .find(|m| m.score >= FLOOR + 0.04)
+            .map(|m| Choice::of(&m.entry))
+    };
+    let words: Vec<String> = fold(said)
+        .split_whitespace()
+        .filter(|w| !GENRE_FILLER.contains(w))
+        .map(str::to_owned)
+        .collect();
+    let q = words.join(" ");
+    if q.is_empty() {
+        return None;
+    }
+    if let Some(c) = good(&q) {
+        return Some(c);
+    }
+    if let Some((_, alts)) = GENRE_SAYINGS.iter().find(|(k, _)| *k == q) {
+        for a in *alts {
+            if let Some(c) = good(a) {
+                return Some(c);
+            }
+        }
+    }
+    // The longest genre whose every word was said, in order.
+    let spoken = format!(" {q} ");
+    index
+        .entries()
+        .iter()
+        .filter(|e| e.kind == Kind::Genre)
+        .filter(|e| {
+            let g = fold(&e.name);
+            !g.is_empty() && spoken.contains(&format!(" {g} "))
+        })
+        .max_by_key(|e| fold(&e.name).len())
+        .map(Choice::of)
 }
 
 /// One of the artist's albums or songs, at random.
@@ -347,16 +414,48 @@ fn resolve_with(intent: &Intent, ctx: &Context, picked: Option<(Field, Choice)>)
                             detail: None,
                         });
                     }
+                    Some(Kind::Mood) => {
+                        let Some(mood) = intent.mood.as_deref().filter(|m| spec(m).is_some())
+                        else {
+                            return Outcome::NeedsAi;
+                        };
+                        let genre = match intent.name.as_deref().filter(|n| !n.trim().is_empty()) {
+                            None => None,
+                            Some(g) => match loose_genre(&ctx.library, g) {
+                                Some(c) => Some(c.label),
+                                None => {
+                                    return Outcome::NotFound {
+                                        message: format!("No {g} in the library"),
+                                    };
+                                }
+                            },
+                        };
+                        r.target = Some(Choice {
+                            kind: Kind::Mood,
+                            id: format!("{mood}|{}", genre.clone().unwrap_or_default()),
+                            label: mood_label(mood, genre.as_deref()),
+                            detail: None,
+                        });
+                    }
                     kind => {
                         let Some(name) = intent.name.as_deref().filter(|n| !n.trim().is_empty())
                         else {
                             return Outcome::NeedsAi;
                         };
+                        // A style first ("some rock and roll", "rock and roll music"), even
+                        // when it's only near a genre's name; then anything by that name.
+                        let style = matches!(kind, Some(Kind::Search | Kind::Genre))
+                            .then(|| loose_genre(&ctx.library, name))
+                            .flatten();
                         let kinds: Vec<Kind> = match kind {
+                            Some(Kind::Search) | None => PLAYABLE.to_vec(),
                             Some(k) => vec![k],
-                            None => PLAYABLE.to_vec(),
                         };
-                        match lookup(&ctx.library, name, intent.artist.as_deref(), &kinds) {
+                        let found = match style {
+                            Some(g) => Found::One(g),
+                            None => lookup(&ctx.library, name, intent.artist.as_deref(), &kinds),
+                        };
+                        match found {
                             Found::One(c) => r.target = Some(c),
                             Found::Many(options) => {
                                 return Outcome::Choose {

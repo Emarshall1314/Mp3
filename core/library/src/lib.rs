@@ -36,7 +36,7 @@ pub use playlists::{Playlist, PlaylistDetail, PlaylistItem};
 pub use rediscover::Rediscover;
 pub use scan::{ScanPhase, ScanProgress, ScanReport};
 pub use shared::{Listen, PlayDetail, TRASH_DAYS, TrackFile, TrashItem, UnsyncedPlay};
-pub use voice::{PlayedAlbum, SongFacts, VoiceAlbum, VoiceNames};
+pub use voice::{Feel, PlayedAlbum, PoolRow, SongFacts, VoiceAlbum, VoiceNames};
 
 use art::ArtCache;
 use db::{Db, now};

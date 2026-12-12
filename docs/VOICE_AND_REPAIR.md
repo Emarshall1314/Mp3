@@ -143,7 +143,7 @@ unused:
 | Field | Meaning |
 |---|---|
 | `action` | play, shuffle_play, pause, resume, next, previous, set_volume, volume_up, volume_down, mute, shuffle_on/off, repeat_off/all/one, favourite, unfavourite, rate, play_next, play_later, stop_after_track, stop_after_album, sleep, cancel_sleep, whats_playing, question, add_to_playlist, never_in_mixes, start_mix, steady_tempo, common_thread, play_on_device, pause_device, resume_device, continue_here, open_repair, clarify, unsupported |
-| `kind` | album, artist, track, playlist, mix, genre, decade, current_track, current_album, current_artist, search, history, device |
+| `kind` | album, artist, track, playlist, mix, genre, decade, mood, current_track, current_album, current_artist, search, history, device |
 | `name`, `artist` | the thing as meant; artist narrows albums and tracks |
 | `candidate` | index of the chosen candidate (names then come from it exactly) |
 | `number` | volume 0–100, stars 1–5, tempo BPM |
@@ -152,7 +152,19 @@ unused:
 | `question` | producer, composer, year, format, label, genre, album, artist, other |
 | `since_days`, `until_days`, `colour` | history requests: a window in days ago and an artwork colour family; the app runs the query on its own database |
 | `decade` | "90s jazz": 1990 with `name` "jazz" |
+| `mood` | "some chill music", "music to study to": chill, upbeat, energetic, sad, focus, sleep, party or workout, with `name` the genre if said ("chill jazz") |
 | `ask` | the clarifying question, or the reason for unsupported |
+
+Loose requests (a decade, a genre, a mood) play about an hour, not every matching song
+(`core/voice/src/station.rs`): at most two songs per album and three per artist while there's
+variety, no skits under a minute, never the same artist twice running, different each time.
+"Some X" is a style before a name: "some rock and roll" is the Rock genre (also when the library
+only has "Rock"), not a song called "Rock n Roll"; "some Radiohead" still finds the artist.
+A mood is what the analysis measured (`core/voice/src/mood.rs`): energy, tempo and key. There is
+no measure of happy or sad, so "sad" is the quieter songs in minor keys and "upbeat" the
+livelier ones in major keys; songs not yet analysed can't fit a mood, and while too few are
+analysed voice says so instead of guessing. Titles that start with a mood word stay titles
+("play Happy", "play Born to Run").
 
 Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favourites (4–5),
 1–2 stars removes the favourite, 3 says so.

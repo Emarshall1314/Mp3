@@ -155,6 +155,34 @@ fn names_pickers_answers_and_timers() {
     // "Play some 2010s" plays songs from the decade, listed by the backend.
     let res = app.voice_interpret("play music from the 2010s").unwrap();
     assert!(!res.track_ids.is_empty());
+    let mut unique = res.track_ids.clone();
+    unique.sort_unstable();
+    unique.dedup();
+    assert_eq!(unique.len(), res.track_ids.len(), "no song twice");
+
+    // A feeling needs the analysis: before it, an honest answer rather than random songs.
+    let res = app.voice_interpret("play me some chill music").unwrap();
+    match &res.interpretation.outcome {
+        Outcome::NotFound { message } => assert!(message.contains("still listening"), "{message}"),
+        o => panic!("{o:?}"),
+    }
+    assert!(res.track_ids.is_empty());
+    // After it, each feeling plays only songs measured to fit (the fixture's tones are spread
+    // across energies, so at least one of the two ends finds songs).
+    app.analyse_features_blocking();
+    let chill = app
+        .voice_interpret("play me some chill music")
+        .unwrap()
+        .track_ids;
+    let lively = app
+        .voice_interpret("play something energetic")
+        .unwrap()
+        .track_ids;
+    assert!(!chill.is_empty() || !lively.is_empty());
+    assert!(
+        chill.iter().all(|id| !lively.contains(id)),
+        "a song can't be both"
+    );
 }
 
 #[test]

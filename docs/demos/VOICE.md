@@ -14,6 +14,10 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
    Say "play 50 Cent" (or any artist): only that artist, or real sound-alikes, are offered.
    Say "play a random album by" an artist with several albums, a few times: a different one
    of theirs each time, straight away.
+   Say "play me some music from the 2000s", "play some rock and roll", "play some chill
+   music", "play something upbeat", "play music to study to": each plays about an hour (open
+   the queue: a couple of songs per album, many artists, no artist twice in a row), not every
+   song that fits. "Play the song Rock n Roll" still plays the song.
    - For fully offline recognition the phone needs its offline language pack (Settings → System →
      Languages → On-device speech, or Google app → Settings → Voice → Offline speech recognition).
      Without one, Android may send the audio to Google; the error says so if it can't.

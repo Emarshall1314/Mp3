@@ -176,6 +176,63 @@ impl Library {
     }
 
     /// Present songs in a genre (case-insensitive) and decade, for "play some 90s jazz".
+    /// Songs that fit a loose request, with what the queue builder needs to spread them
+    /// out: a genre, a decade, and a feeling as measured ranges (energy, tempo, key). Songs
+    /// not yet analysed can't be matched to a feeling, so a feeling only finds analysed ones.
+    pub fn voice_pool(
+        &self,
+        genre: Option<&str>,
+        decade: Option<i64>,
+        feel: Option<Feel>,
+    ) -> Result<Vec<PoolRow>> {
+        let genre = genre.map(str::to_owned);
+        self.db.read(move |c| {
+            let (e0, e1, b0, b1, minor) = match feel {
+                Some(f) => (
+                    Some(f.energy.0),
+                    Some(f.energy.1),
+                    Some(f.bpm.0),
+                    Some(f.bpm.1),
+                    f.minor,
+                ),
+                None => (None, None, None, None, None),
+            };
+            let mut s = c.prepare(
+                "SELECT t.id, t.artist, t.album_id, t.duration_ms FROM tracks t
+                 LEFT JOIN track_features f ON f.audio_hash = t.audio_hash
+                 WHERE t.missing_since IS NULL
+                   AND (?1 IS NULL OR t.genre = ?1 COLLATE NOCASE)
+                   AND (?2 IS NULL OR (t.year >= ?2 AND t.year < ?2 + 10))
+                   AND (?3 IS NULL OR (f.energy IS NOT NULL AND f.broken = 0
+                        AND f.energy BETWEEN ?3 AND ?4))
+                   AND (?5 IS NULL OR f.bpm IS NULL OR f.bpm BETWEEN ?5 AND ?6)
+                   AND (?7 IS NULL OR f.key IS NULL OR (f.key LIKE '%m') = ?7)",
+            )?;
+            let rows = s.query_map(params![genre, decade, e0, e1, b0, b1, minor], |r| {
+                Ok(PoolRow {
+                    id: r.get(0)?,
+                    artist: r.get(1)?,
+                    album_id: r.get(2)?,
+                    duration_ms: r.get(3)?,
+                })
+            })?;
+            rows.collect::<std::result::Result<Vec<_>, _>>()
+                .map_err(Into::into)
+        })
+    }
+
+    /// How many songs have been analysed (for "still learning your library" answers).
+    pub fn analysed_songs(&self) -> Result<i64> {
+        self.db.read(|c| {
+            Ok(c.query_row(
+                "SELECT COUNT(*) FROM tracks t JOIN track_features f ON f.audio_hash = t.audio_hash
+                 WHERE t.missing_since IS NULL AND f.energy IS NOT NULL",
+                [],
+                |r| r.get(0),
+            )?)
+        })
+    }
+
     pub fn songs_by_genre_and_decade(
         &self,
         genre: Option<&str>,
@@ -195,6 +252,23 @@ impl Library {
                 .map_err(Into::into)
         })
     }
+}
+
+/// A feeling as measured ranges: energy 0–1, tempo in BPM, and minor (or major) keys only.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Feel {
+    pub energy: (f64, f64),
+    pub bpm: (f64, f64),
+    pub minor: Option<bool>,
+}
+
+/// A song for a loose request's queue.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct PoolRow {
+    pub id: i64,
+    pub artist: String,
+    pub album_id: Option<i64>,
+    pub duration_ms: i64,
 }
 
 /// What a song's tags and file say, for spoken answers.

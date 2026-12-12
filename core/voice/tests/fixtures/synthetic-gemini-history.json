@@ -23,6 +23,7 @@
                 "until_days": 7,
                 "colour": "blue",
                 "decade": null,
+                "mood": null,
                 "ask": null
               }
             }

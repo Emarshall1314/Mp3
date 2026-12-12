@@ -72,6 +72,7 @@ string_enum!(
         Mix = "mix",
         Genre = "genre",
         Decade = "decade",
+        Mood = "mood",
         CurrentTrack = "current_track",
         CurrentAlbum = "current_album",
         CurrentArtist = "current_artist",
@@ -123,6 +124,10 @@ pub struct Intent {
     pub colour: Option<String>,
     /// Decade for "90s jazz" (1990), with `name` holding the genre.
     pub decade: Option<i64>,
+    /// A mood or activity for "some chill music" (one of [`crate::mood::MOODS`]), with `name`
+    /// holding the genre if one was said.
+    #[serde(default)]
+    pub mood: Option<String>,
     /// When unsure: the question to ask back.
     pub ask: Option<String>,
 }
@@ -171,6 +176,7 @@ pub fn intent_schema() -> Value {
         "until_days": nullable("number"),
         "colour": nullable_enum(COLOURS.to_vec()),
         "decade": nullable("integer"),
+        "mood": nullable_enum(crate::mood::MOODS.to_vec()),
         "ask": nullable("string"),
     });
     let required: Vec<&str> = props

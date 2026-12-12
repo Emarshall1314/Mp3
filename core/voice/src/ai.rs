@@ -26,6 +26,10 @@ with since_days and until_days (days ago; last week is since_days 14, until_days
 cover colour is mentioned, colour (brown or beige is earth; black, white or grey is \
 monochrome). The app searches its own history; don't guess the album.\n\
 - \"90s jazz\" is kind decade with decade 1990 and name \"jazz\".\n\
+- A feeling or activity (\"some chill music\", \"something upbeat\", \"music to study to\") \
+is kind mood with mood set (chill, upbeat, energetic, sad, focus, sleep, party or workout) and \
+name the genre if one is said (\"chill jazz\": mood chill, name \"jazz\"). A style of music \
+(\"some rock and roll\") is kind genre, not a song of that name.\n\
 - Ratings are 1-5 in number. Volume is 0-100 in number. Tempo is BPM in number. Durations go \
 in minutes.\n\
 - If the request is ambiguous or you are not sure, use action clarify and put a short question \

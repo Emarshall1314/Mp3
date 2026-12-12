@@ -810,6 +810,17 @@ with AI → Repair without AI → Repair with AI.
       album", "a random song by…") plays one of that artist's albums or songs at random. It was
       read as a name, "a random album", and came closest to the genre R&B. Tests: the phrase
       table, `a_random_album_is_one_of_theirs_and_varies`.
+- [x] Styles and feelings, not just names. "Play some rock and roll" was offered two songs called
+      "Rock n Roll": "some X" now means a genre first (with other ways of saying it: rock and
+      roll → Rock, r and b → R&B, a genre named inside the request), then a name. Feelings and
+      activities ("play me some chill music", "something upbeat", "some chill jazz", "music to
+      study to", "songs for the gym", sad, sleep, party) become a temporary queue from what the
+      analysis measured (energy, tempo, key); the AI path knows the new `mood` field too.
+      Tests: `moods_and_genres_from_what_was_said`, the phrase table, the API voice test.
+- [x] A decade, genre or mood plays about an hour, picked across albums and artists (two songs
+      per album, three per artist, no skits, no artist twice running), instead of queueing all
+      1,290 songs from the 2000s. Tests: `about_an_hour_from_many_albums_and_artists`,
+      `skits_are_left_out_and_small_pools_still_fill`.
 
 ### Next
 1. **Owner tests**:

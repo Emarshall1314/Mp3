@@ -56,6 +56,8 @@ pub fn library() -> Context {
         entry(Genre, "Jazz", "Jazz", None),
         entry(Genre, "Rock", "Rock", None),
         entry(Track, "t2", "So What", Some("Miles Davis")),
+        entry(Track, "t3", "Rock n Roll", Some("Pusha T")),
+        entry(Genre, "Hip Hop", "Hip Hop", None),
     ];
     Context {
         library: Index::new(entries),

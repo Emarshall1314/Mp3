@@ -769,10 +769,15 @@ fn play(t: &str) -> Option<Intent> {
 /// The thing in "play the album OK Computer by Radiohead".
 fn target(body: &str) -> Option<Intent> {
     let body = body.trim();
-    let body = body
-        .strip_prefix("some ")
-        .or_else(|| body.strip_prefix("a bit of "))
-        .unwrap_or(body);
+    let body = body.strip_prefix("me ").unwrap_or(body);
+    // "some X", "something X": a style or a feeling more likely than one song's name.
+    let (body, loose) = match ["some ", "a bit of ", "something ", "anything "]
+        .iter()
+        .find_map(|p| body.strip_prefix(p))
+    {
+        Some(rest) => (rest.trim(), true),
+        None => (body, false),
+    };
     if body.is_empty() {
         return None;
     }
@@ -801,6 +806,12 @@ fn target(body: &str) -> Option<Intent> {
     if let Some((decade, genre)) = decade_genre(body) {
         let mut i = Intent::default().with_kind(Kind::Decade, genre.as_deref());
         i.decade = Some(decade);
+        return Some(i);
+    }
+    // Feelings and activities: "chill music", "something upbeat", "music to study to".
+    if let Some((mood, genre)) = crate::mood::parse(body, loose) {
+        let mut i = Intent::default().with_kind(Kind::Mood, genre.as_deref());
+        i.mood = Some(mood.to_owned());
         return Some(i);
     }
     let mut kind = None;
@@ -851,6 +862,11 @@ fn target(body: &str) -> Option<Intent> {
     let (name, artist) = match name.rsplit_once(" by ") {
         Some((n, a)) if !n.is_empty() && !a.is_empty() => (n, Some(a)),
         _ => (name, None),
+    };
+    // "Some rock and roll": a genre first, if there's one like it; else anything by that name.
+    let kind = match kind {
+        None if loose && artist.is_none() => Some(Kind::Search),
+        k => k,
     };
     Some(Intent {
         kind,

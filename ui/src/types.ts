@@ -715,6 +715,7 @@ export type VoiceKind =
   | 'mix'
   | 'genre'
   | 'decade'
+  | 'mood'
   | 'current_track'
   | 'current_album'
   | 'current_artist'
@@ -739,6 +740,8 @@ export interface VoiceIntent {
   until_days: number | null;
   colour: string | null;
   decade: number | null;
+  /** "chill", "upbeat"…, for "some chill music" (with `name` the genre, if said). */
+  mood?: string | null;
   ask: string | null;
 }
 
