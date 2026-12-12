@@ -24,7 +24,7 @@ const MB_GAP: Duration = Duration::from_millis(1_100);
 const MB_CANDIDATES: usize = 3;
 /// Requests per album, for the estimate: a search and the candidates.
 /// The keychain entry for the AcoustID application key.
-const ACOUSTID_KEY: &str = "acoustid";
+use crate::keys::ACOUSTID_KEY;
 
 /// Search, candidate lookups, and the cover listing and image.
 const MB_REQUESTS_PER_ALBUM: u64 = 1 + MB_CANDIDATES as u64 + 2;
@@ -414,7 +414,10 @@ impl Cadenza {
             Some(k) => ai.secrets().set(ACOUSTID_KEY, k),
             None => ai.secrets().delete(ACOUSTID_KEY),
         }
-        .map_err(Error::Other)
+        .map_err(Error::Other)?;
+        self.keys
+            .touched(ACOUSTID_KEY, cadenza_sync::hlc::wall_ms());
+        Ok(())
     }
 
     pub fn has_acoustid_key(&self) -> bool {

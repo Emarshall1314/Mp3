@@ -79,8 +79,11 @@ Status per step is in `docs/PROGRESS.md`; what to click is in `docs/demos/VOICE.
   cloud requests once reached. Repair shows an estimate before runs over 20 albums. Answers are
   cached by (feature, provider, model, schema, prompt, content), so an album isn't paid for twice.
 - **Keys**: OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service) via
-  `keyring`; Android and keychain-less Linux use a private file in the data folder. Syncing keys to
-  other devices is an opt-in setting (sync step: keys travel only over the encrypted device link).
+  `keyring`; Android and keychain-less Linux use a private file in the data folder. Sharing keys
+  with other devices is opt-in (Settings → Sync, off by default; `core/api/src/keys.rs`): a device
+  that shares answers `GET /secrets` with its AI and AcoustID keys, sealed with the library key,
+  and takes keys it lacks (or older ones) from devices that share theirs, straight into its own
+  key store. Keys never enter the sync folder. Removing a key removes it on that device only.
 
 All numbers are in `core/ai/src/config.rs` (`AiConfig`), overridable from settings.
 
@@ -220,6 +223,7 @@ On demand for a selection or the whole library; optionally on new imports, which
 | Repair, AI | The chosen AI provider | One album at a time: tags, file names (not paths), durations, folder name, and the candidate releases' track lists |
 | Voice, other devices | Only the paired device named | Play: the queue as content hashes, the song's place and position. Pause / resume: nothing else. Over the encrypted sync link, never the internet |
 | Wake word (first use only) | alphacephei.com | Nothing: a plain download of the public speech model |
+| Keys, shared (opt-in) | Only the owner's paired devices that also share keys | The AI and AcoustID keys and when each was set, sealed with the library key, over the local network |
 | Keys | Only the provider they belong to | In the request header; never logged |
 
 ## Recorded responses

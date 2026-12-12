@@ -13,6 +13,9 @@
 //!   (`remote/<device>/…` holds commands one device leaves for another: play, pause, resume.)
 //! - `GET /blob?path=blobs/…`: a song, streamed.
 //! - `POST /poke`: the sender has news; sync soon.
+//! - `GET /secrets`: API keys, only from a device whose owner turned on key sharing (otherwise
+//!   404). Never in the store, so never written to another device's disk except into its own
+//!   key store, and only if it shares keys too.
 //!
 //! Everything but `/hello` needs a request signed with the library key, and every answer is
 //! sealed with it (bound to the path asked for), so a device on the same Wi-Fi without the key
@@ -76,6 +79,10 @@ pub trait Host: Send + Sync + 'static {
     fn blob(&self, path: &str) -> Option<PathBuf>;
     /// A paired device made a request: where it can be reached, and whether it asked for a sync.
     fn seen(&self, device: &str, at: SocketAddr, poked: bool);
+    /// The API keys this device shares with the library's other devices, if its owner chose to.
+    fn secrets(&self) -> Option<Vec<u8>> {
+        None
+    }
 }
 
 /// The server, running until dropped.
@@ -279,6 +286,13 @@ fn serve(host: &dyn Host, conn: TcpStream) -> std::io::Result<()> {
     let root = host.store_root();
     match (req.method.as_str(), req.path.as_str()) {
         ("POST", "/poke") => respond(&mut conn, "204 No Content", b""),
+        ("GET", "/secrets") => match host.secrets() {
+            Some(body) => match key.seal(&body, "secrets") {
+                Ok(sealed) => respond(&mut conn, "200 OK", &sealed),
+                Err(_) => respond(&mut conn, "500 Internal Server Error", b""),
+            },
+            None => respond(&mut conn, "404 Not Found", b""),
+        },
         ("GET", "/tree") => {
             let body = serde_json::to_vec(&tree(&root)).unwrap_or_default();
             match key.seal(&body, "tree") {
@@ -500,6 +514,20 @@ impl Peer {
                 let _ = std::fs::remove_file(&part);
                 other
             }
+        }
+    }
+
+    /// The API keys it shares, if its owner turned key sharing on.
+    pub fn secrets(&self) -> Result<Option<Vec<u8>>> {
+        let (status, mut reader, length) = self.request("GET", "/secrets")?;
+        match status {
+            200 => Ok(Some(
+                self.me
+                    .key
+                    .open(&read_body(&mut reader, length)?, "secrets")?,
+            )),
+            404 => Ok(None),
+            s => Err(Error::Segment(format!("reading keys failed ({s})"))),
         }
     }
 

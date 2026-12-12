@@ -61,6 +61,9 @@ pub struct SyncSettings {
     /// Devices' addresses typed in ("192.168.1.20" or "192.168.1.20:47100"), for networks where
     /// devices can't find each other by themselves.
     pub addresses: Vec<String>,
+    /// Share AI and AcoustID keys with the library's other devices that share theirs (sent
+    /// sealed over the device link; never stored in the sync folder).
+    pub share_keys: bool,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
@@ -285,6 +288,8 @@ pub(crate) struct Syncer {
     round_lock: Mutex<()>,
     /// Back up files before applying tag changes (the tag-backups setting).
     pub(crate) backups: AtomicBool,
+    /// The app's key store, for key sharing (set once the AI layer is open).
+    pub(crate) keys: Mutex<Option<Arc<crate::keys::Keys>>>,
     /// The player, for handoff.
     player: cadenza_engine::Observer,
     /// The last listening published.
@@ -433,6 +438,15 @@ impl Host for Serving {
         self.0.upgrade().map(|s| s.store_dir()).unwrap_or_default()
     }
 
+    fn secrets(&self) -> Option<Vec<u8>> {
+        let s = self.0.upgrade()?;
+        if !s.inner().settings.share_keys {
+            return None;
+        }
+        let keys = s.keys.lock().ok()?.clone()?;
+        Some(keys.offer())
+    }
+
     fn blob(&self, path: &str) -> Option<PathBuf> {
         let s = self.0.upgrade()?;
         if !s.inner().settings.share_audio {
@@ -510,6 +524,7 @@ impl Syncer {
             stop: AtomicBool::new(false),
             round_lock: Mutex::new(()),
             backups: AtomicBool::new(false),
+            keys: Mutex::new(None),
             player,
             published: Mutex::new(None),
             handoffs: Mutex::new(Vec::new()),
@@ -1204,6 +1219,9 @@ impl Syncer {
         if let Err(e) = self.remote_commands(&store, &me.device) {
             problems.push(format!("Remote control: {e}"));
         }
+        if settings.share_keys {
+            self.exchange_keys(&peers);
+        }
 
         let mut changed = false;
         let mut mixes_changed = false;
@@ -1369,6 +1387,18 @@ impl Syncer {
             }
         }
         reached
+    }
+
+    /// Takes keys from reachable devices that share theirs (see [`crate::keys`]).
+    fn exchange_keys(&self, peers: &[(String, Peer)]) {
+        let Some(keys) = self.keys.lock().ok().and_then(|k| k.clone()) else {
+            return;
+        };
+        for (_, p) in peers {
+            if let Ok(Some(body)) = p.secrets() {
+                keys.take(&body);
+            }
+        }
     }
 
     /// Leaves a command for another paired device and pokes it so it syncs now.

@@ -366,6 +366,15 @@ export function SyncView() {
             />
             Copy songs from my other devices that this one doesn’t have, into my first music folder
           </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={status.settings.shareKeys}
+              onChange={(e) => void save(status, { shareKeys: e.target.checked })}
+            />
+            Share AI and AcoustID keys with my other devices that share theirs (sent encrypted
+            between devices only; removing a key here doesn’t remove it on the others)
+          </label>
           <Addresses status={status} />
           <div className="row-actions">
             <button

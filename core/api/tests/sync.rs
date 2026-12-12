@@ -525,3 +525,76 @@ fn one_device_controls_another() {
     assert!(b.app.remote_pause(&desktop).is_err());
     assert!(a.app.remote_pause("no-such-device").is_err());
 }
+
+#[test]
+fn keys_are_shared_only_between_devices_that_opt_in() {
+    use cadenza_ai::secrets::MemoryStore;
+    use cadenza_ai::{Ai, AiSettings, ProviderKind, Replay};
+    let tmp = tempfile::tempdir().unwrap();
+    let a = Device::open(tmp.path(), "laptop", false);
+    let b = Device::open(tmp.path(), "phone", false);
+    // Each device its own key store (not this machine's keychain).
+    for (d, n) in [(&a, "a"), (&b, "b")] {
+        d.app.replace_ai(Ai::new(
+            &tmp.path().join(n).join("ai"),
+            AiSettings::default(),
+            Box::new(MemoryStore::default()),
+            Box::new(Replay::default()),
+        ));
+    }
+    b.join(&a);
+    let has = |d: &Device| d.app.ai_overview().keys.contains(&ProviderKind::Anthropic);
+
+    a.app
+        .set_ai_key(ProviderKind::Anthropic, Some("sk-laptop"))
+        .unwrap();
+    a.app.set_acoustid_key(Some("acoustid-laptop")).unwrap();
+    // Off on both (the default): nothing travels.
+    a.sync();
+    b.sync();
+    assert!(!has(&b) && !b.app.has_acoustid_key());
+    // On for the phone only: the laptop doesn't answer.
+    b.settings(|s| s.share_keys = true);
+    b.sync();
+    assert!(!has(&b));
+    // On for both: the phone gets both keys; the store never holds them.
+    a.settings(|s| s.share_keys = true);
+    b.sync();
+    assert!(has(&b) && b.app.has_acoustid_key());
+    let store = tmp.path().join("laptop").join("data");
+    let mut leaked = Vec::new();
+    for e in walk(&store) {
+        if e.file_name().is_some_and(|n| n == "ai-keys.json") {
+            continue;
+        }
+        if std::fs::read(&e).is_ok_and(|b| b.windows(9).any(|w| w == b"sk-laptop")) {
+            leaked.push(e);
+        }
+    }
+    assert!(leaked.is_empty(), "key written to {leaked:?}");
+
+    // Removed on the phone afterwards: not brought back by the next round…
+    b.app.set_ai_key(ProviderKind::Anthropic, None).unwrap();
+    b.sync();
+    assert!(!has(&b));
+    // …but a key set again on the laptop later is newer, so it comes.
+    std::thread::sleep(Duration::from_millis(5));
+    a.app
+        .set_ai_key(ProviderKind::Anthropic, Some("sk-laptop-2"))
+        .unwrap();
+    b.sync();
+    assert!(has(&b));
+}
+
+fn walk(dir: &Path) -> Vec<PathBuf> {
+    let mut out = Vec::new();
+    for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(walk(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
+}

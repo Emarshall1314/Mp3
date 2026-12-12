@@ -618,7 +618,9 @@ with AI → Repair without AI → Repair with AI.
 - [x] Settings → AI page (modes, providers, models, keys in a password field, budget, every
       number including prices, what leaves the device, request log with what was sent, saved
       answers), API and Tauri commands, capability check button.
-- [ ] Key sync between devices (opt-in).
+- [x] Key sharing between devices (opt-in, Settings → Sync): `/secrets` on the device link,
+      sealed; only between devices that both opt in; newest key wins; never in the sync folder.
+      Test: `keys_are_shared_only_between_devices_that_opt_in`.
 
 **Step 2, voice basics — built; waiting on the owner's phone test.**
 - [x] `core/voice`: local grammar, library matching (accents, symbols, spoken numbers, Roman

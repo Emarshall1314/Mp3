@@ -73,3 +73,11 @@ with the same songs (or song copying turned on).
 5. Tap the pill: "Wake word off", the pill and the dot go, and the setting is off.
 6. Airplane mode, then turn it on again: it works (the model is already on the phone).
 
+## Sharing keys between devices
+
+1. On the desktop, add an AI key (Settings → AI). On both devices, Settings → Sync → tick
+   **Share AI and AcoustID keys…**.
+2. Within a sync round (or press Sync Now on the phone), Settings → AI on the phone shows the key
+   as saved; voice's AI path works there without typing the key.
+3. Untick it on one device: the next key you add elsewhere doesn't arrive.
+

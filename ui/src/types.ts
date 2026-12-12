@@ -252,6 +252,8 @@ export interface SyncSettings {
   paused: boolean;
   /** Devices' addresses typed in, for networks where devices can't find each other. */
   addresses: string[];
+  /** Share AI and AcoustID keys with other devices that share theirs (over the device link). */
+  shareKeys: boolean;
 }
 
 export interface SyncDevice {

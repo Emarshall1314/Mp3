@@ -8,6 +8,7 @@
 mod ai;
 mod edit;
 mod features;
+mod keys;
 mod loudness;
 mod mixes;
 mod organise;
@@ -250,7 +251,9 @@ pub struct Cadenza {
     editor: Arc<edit::Editor>,
     syncer: Arc<sync::Syncer>,
     mixer: Arc<mixes::Mixer>,
-    ai: std::sync::RwLock<Arc<cadenza_ai::Ai>>,
+    ai: Arc<std::sync::RwLock<Arc<cadenza_ai::Ai>>>,
+    /// Key sharing's view of the key store (also the syncer's).
+    keys: Arc<keys::Keys>,
     voice: voice::VoiceCache,
     timers: Arc<timers::Timers>,
     repair: repair::RepairState,
@@ -399,11 +402,19 @@ impl Cadenza {
                 status: fired.status(),
             });
         });
-        let ai = ai::open(data_dir, saved.ai.clone());
+        let ai = Arc::new(std::sync::RwLock::new(ai::open(data_dir, saved.ai.clone())));
+        let keys = Arc::new(keys::Keys {
+            ai: Arc::clone(&ai),
+            times: data_dir.join("key-times.json"),
+        });
+        if let Ok(mut k) = syncer.keys.lock() {
+            *k = Some(Arc::clone(&keys));
+        }
         let me = Self {
             library,
             mixer,
-            ai: std::sync::RwLock::new(ai),
+            ai,
+            keys,
             voice: voice::VoiceCache::default(),
             repair: repair::RepairState::new(data_dir),
             timers,

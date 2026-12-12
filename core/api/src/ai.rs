@@ -127,6 +127,8 @@ impl Cadenza {
             None => ai.secrets().delete(provider.key_name()),
         }
         .map_err(Error::Other)?;
+        self.keys
+            .touched(provider.key_name(), cadenza_sync::hlc::wall_ms());
         Ok(self.ai_overview())
     }
 
