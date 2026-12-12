@@ -95,8 +95,12 @@ All numbers are in `core/ai/src/config.rs` (`AiConfig`), overridable from settin
   command into the same box.)
 - Ducking: playback volume drops while listening and is restored after; the signal path shows a
   "Voice ducking" stage while it lasts.
-- Wake word (step 3): optional, off by default, on-device only, with a clear indicator and a
-  one-tap off.
+- Wake word (step 3, built; D66): "Hey Cadenza", Android only, off by default (Settings → Voice).
+  Vosk keyword spotting on the phone with a grammar of the phrase alone, so it cannot transcribe
+  anything else; nothing it hears is kept or sent. Only while Cadenza is on screen. On the phrase
+  it frees the microphone and push-to-talk's recogniser takes the command, then it listens again.
+  While on, a pill beside every microphone button says "Hey Cadenza"; one tap turns it off. The
+  40 MB model downloads once the first time it is turned on (progress shows in the pill).
 
 ### Understanding
 1. **Grammar** (`core/voice/src/grammar.rs`): transport, volume, shuffle, repeat, favourite, rate,
@@ -209,6 +213,7 @@ On demand for a selection or the whole library; optionally on new imports, which
 | Repair, artwork | Cover Art Archive (`coverartarchive.org`) | The MusicBrainz release id |
 | Repair, AI | The chosen AI provider | One album at a time: tags, file names (not paths), durations, folder name, and the candidate releases' track lists |
 | Voice, other devices | Only the paired device named | Play: the queue as content hashes, the song's place and position. Pause / resume: nothing else. Over the encrypted sync link, never the internet |
+| Wake word (first use only) | alphacephei.com | Nothing: a plain download of the public speech model |
 | Keys | Only the provider they belong to | In the request header; never logged |
 
 ## Recorded responses

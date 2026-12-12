@@ -9,6 +9,7 @@ import { api, isAndroid } from '../api';
 import { useStore } from '../store';
 import type { VoiceChoice, VoiceResult } from '../types';
 import { execute } from './execute';
+import { initWake, WakePill } from './wake';
 
 /** Music plays at this share of its volume while listening. */
 const DUCK = 0.25;
@@ -169,13 +170,19 @@ export function startVoice() {
 
 export function VoiceButton({ className = 'icon-button' }: { className?: string }) {
   return (
-    <button className={className} aria-label="Voice" title="Voice" onClick={startVoice}>
-      <Mic size={18} />
-    </button>
+    <>
+      <WakePill />
+      <button className={className} aria-label="Voice" title="Voice" onClick={startVoice}>
+        <Mic size={18} />
+      </button>
+    </>
   );
 }
 
 export function VoiceSheet() {
+  useEffect(() => {
+    void initWake(listen).catch(() => undefined);
+  }, []);
   const { open, phase, heard, message, result, hide } = useVoice();
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);

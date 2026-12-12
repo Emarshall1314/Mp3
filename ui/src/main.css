@@ -5865,3 +5865,22 @@ kbd {
   border-radius: var(--radius-1, 4px);
   object-fit: cover;
 }
+
+/* The wake word is on: beside the microphone; tapping turns it off. */
+.wake-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-secondary);
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.wake-pill.live {
+  color: var(--color-accent);
+  border-color: var(--color-accent);
+}

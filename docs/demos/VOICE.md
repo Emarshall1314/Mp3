@@ -59,3 +59,17 @@ with the same songs (or song copying turned on).
    seconds, each with Undo.
 4. With the desktop closed: "pause the desktop" says it can't reach it; nothing else happens.
 
+## Step 3: the wake word (phone)
+
+1. Settings → Voice → **Wake word: "Hey Cadenza"**. Allow the microphone if asked. The first time a
+   pill beside the microphone shows "Downloading NN%" (a 40 MB model, once), then "Hey Cadenza".
+   Android's own green microphone dot appears too.
+2. With music playing, say **"Hey Cadenza"**, wait for the voice sheet, then **"next"**. It skips;
+   the pill comes back.
+3. Say just "hey", or talk normally: nothing should happen. Note any false starts (with music
+   loud, from the phone's speaker, it may miss the phrase or hear it wrongly: say how often).
+4. Switch to another app: the green dot goes (it listens only while Cadenza is on screen). Come
+   back: it listens again.
+5. Tap the pill: "Wake word off", the pill and the dot go, and the setting is off.
+6. Airplane mode, then turn it on again: it works (the model is already on the phone).
+

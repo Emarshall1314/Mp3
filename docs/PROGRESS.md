@@ -642,7 +642,7 @@ with AI → Repair without AI → Repair with AI.
 - [x] Settings → Voice: speak replies, other names (aliases) for artists, albums, playlists, mixes.
 - [ ] Owner test on the phone: `docs/demos/VOICE.md`.
 
-**Step 3, devices — remote commands built; wake word not yet.**
+**Step 3, devices and the wake word — built; waiting on the owner's phone test.**
 - [x] Remote commands over sync: `remote/<target>/<time>-<sender>.json` in the sender's store, then
       a poke so the target runs a sync round at once. The target pulls its own `remote/` folder
       from peers and acts on commands under two minutes old, once each (`ApiEvent::Remote`).
@@ -650,7 +650,12 @@ with AI → Repair without AI → Repair with AI.
 - [x] "Play this on the desktop" sends the queue (as content hashes), song and position, then
       pauses here; Undo pauses it there and resumes here. "Pause / resume the desktop", each with
       Undo. Test: `one_device_controls_another` (two devices over loopback).
-- Not yet: wake word, speech recognition on the desktop (typing works there).
+- [x] Wake word "Hey Cadenza" (Android, off by default; D66): Vosk keyword spotting limited to the
+      phrase (`WakeWord.kt`), only while the app is on screen, handing over to push-to-talk's
+      recogniser; Settings → Voice switch; a pill beside the microphone shows it and turns it off
+      in one tap. The model downloads on first use. Compiles in CI's APK build; untested on a phone
+      (no device here): `docs/demos/VOICE.md`.
+- Not yet: speech recognition on the desktop (typing works there).
 
 **Step 4, Repair without AI — in progress.**
 - [x] `core/repair`: the deterministic checks (broken characters, track numbers in titles, missing

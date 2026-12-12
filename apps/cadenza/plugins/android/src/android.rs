@@ -58,6 +58,25 @@ impl<R: Runtime> Storage<R> {
         self.0.run_mobile_plugin::<Heard>("listen", ())
     }
 
+    /// Turns the on-device wake word on or off (asks for the microphone first). Errors if the
+    /// permission is refused.
+    pub fn wake_word(&self, on: bool) -> Result<(), PluginInvokeError> {
+        #[derive(serde::Serialize)]
+        struct Args {
+            on: bool,
+        }
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("wakeWord", Args { on })?;
+        Ok(())
+    }
+
+    /// Listens for the wake word again after a command.
+    pub fn wake_resume(&self) -> Result<(), PluginInvokeError> {
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("wakeResume", ())?;
+        Ok(())
+    }
+
     /// Ends listening early; the result still arrives on `listen`.
     pub fn stop_listening(&self) -> Result<(), PluginInvokeError> {
         self.0

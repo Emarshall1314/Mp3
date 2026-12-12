@@ -3,6 +3,7 @@ import { api, isAndroid } from '../api';
 import { attempt } from '../store';
 import type { VoiceAlias, VoiceKind, VoiceSettings as Settings } from '../types';
 import { setSpeakReplies } from '../voice/VoiceSheet';
+import { setWake, useWake } from '../voice/wake';
 
 interface Target {
   kind: VoiceKind;
@@ -51,6 +52,7 @@ export function VoiceSettings() {
   const [query, setQuery] = useState('');
   const [targets, setTargets] = useState<Target[]>([]);
   const [chosen, setChosen] = useState<Target | null>(null);
+  const wake = useWake();
 
   useEffect(() => {
     void api.voiceSettings().then(setS);
@@ -71,7 +73,10 @@ export function VoiceSettings() {
   const save = (next: Settings) => {
     setS(next);
     setSpeakReplies(next.speakReplies);
-    void attempt(api.setVoiceSettings(next));
+    // The wake word is saved by its own switch; keep whatever it is now.
+    void attempt(
+      api.setVoiceSettings(isAndroid ? { ...next, wakeWord: useWake.getState().on } : next),
+    );
   };
   const key = (a: VoiceAlias) => `${a.kind}:${a.id}:${a.alias}`;
 
@@ -94,6 +99,24 @@ export function VoiceSettings() {
           />
           <span>Speak replies</span>
         </label>
+        {isAndroid && (
+          <>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={wake.on}
+                onChange={(e) => void attempt(setWake(e.target.checked))}
+              />
+              <span>Wake word: “Hey Cadenza”</span>
+            </label>
+            <p className="muted small field-note">
+              Listens for the phrase on this phone only, and only while Cadenza is on screen; the
+              listener can recognise nothing but the phrase, and nothing it hears is kept or sent. A
+              pill beside the microphone shows it’s on; tap the pill to turn it off. The first time,
+              it downloads a 40 MB speech model (Vosk, from alphacephei.com).
+            </p>
+          </>
+        )}
       </div>
 
       <div className="settings-group">

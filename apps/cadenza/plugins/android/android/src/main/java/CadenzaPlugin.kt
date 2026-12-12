@@ -19,6 +19,7 @@ import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
+import app.tauri.annotation.InvokeArg
 import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
@@ -98,6 +99,63 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
 
     private var recognizer: SpeechRecognizer? = null
 
+    /** The optional wake word (off until the owner turns it on); see [WakeWord]. */
+    private val wake: WakeWord by lazy {
+        WakeWord(
+            activity.applicationContext,
+            onHeard = { trigger("wakeWord", JSObject()) },
+            onState = { state, done, total, error ->
+                trigger(
+                    "wakeState",
+                    JSObject().put("state", state).put("done", done).put("total", total)
+                        .put("error", error)
+                )
+            },
+        )
+    }
+
+    @InvokeArg
+    class WakeArgs {
+        var on: Boolean = false
+    }
+
+    /** Turns the wake word on or off (asking for the microphone first). */
+    @Command
+    fun wakeWord(invoke: Invoke) {
+        val on = invoke.parseArgs(WakeArgs::class.java).on
+        if (on && !micGranted()) return requestPermissionForAlias("microphone", invoke, "wakeMicResult")
+        activity.runOnUiThread { wake.setEnabled(on) }
+        invoke.resolve(JSObject().put("on", on))
+    }
+
+    @PermissionCallback
+    fun wakeMicResult(invoke: Invoke) {
+        val granted = micGranted()
+        activity.runOnUiThread { wake.setEnabled(granted) }
+        if (granted) invoke.resolve(JSObject().put("on", true))
+        else invoke.reject("The wake word needs the microphone permission")
+    }
+
+    /** After a command (from the wake word or push-to-talk): listen for the wake word again. */
+    @Command
+    fun wakeResume(invoke: Invoke) {
+        activity.runOnUiThread { wake.resume() }
+        invoke.resolve()
+    }
+
+    // Only while Cadenza is on screen.
+    override fun onPause() {
+        wake.setVisible(false)
+    }
+
+    override fun onResume() {
+        wake.setVisible(true)
+    }
+
+    override fun onDestroy() {
+        wake.destroy()
+    }
+
     private fun micGranted(): Boolean =
         activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
@@ -132,11 +190,14 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     private fun startListening(invoke: Invoke) {
+        // The wake word's spotter gives up the microphone until the command is done.
+        wake.pause()
         recognizer?.destroy()
         recognizer = null
         val onDevice = Build.VERSION.SDK_INT >= 31 &&
             SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)
         if (!onDevice && !SpeechRecognizer.isRecognitionAvailable(activity)) {
+            wake.resume()
             return invoke.resolve(
                 JSObject().put("text", null)
                     .put("error", "This phone has no speech recogniser (install Google's speech services)")
@@ -153,6 +214,7 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             if (done) return
             done = true
             PlaybackService.listening = false
+            wake.resume()
             invoke.resolve(result.put("onDevice", onDevice))
             r.destroy()
             if (recognizer === r) recognizer = null

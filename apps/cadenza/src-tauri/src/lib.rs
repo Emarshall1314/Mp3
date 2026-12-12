@@ -912,6 +912,38 @@ fn voice_stop_listening(handle: AppHandle) -> Res<()> {
     }
 }
 
+/// Android: turns the on-device wake word on or off (asks for the microphone first).
+#[tauri::command(async)]
+fn voice_wake(handle: AppHandle, on: bool) -> Res<()> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).wake_word(on).map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        if on {
+            Err("the wake word is on Android only for now".into())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// Android: listens for the wake word again after a command.
+#[tauri::command(async)]
+fn voice_wake_resume(handle: AppHandle) -> Res<()> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).wake_resume().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(())
+    }
+}
+
 /// Android: back from the first screen sends the app to the background (playback continues).
 /// Nothing elsewhere.
 #[tauri::command(async)]
@@ -1142,6 +1174,8 @@ pub fn run() {
             set_repair_settings,
             voice_listen,
             voice_stop_listening,
+            voice_wake,
+            voice_wake_resume,
             voice_pick,
             voice_settings,
             set_voice_settings,
