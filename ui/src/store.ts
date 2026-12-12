@@ -24,6 +24,7 @@ export type Route =
   | { name: 'settings'; section?: SettingsSection }
   | { name: 'sync' }
   | { name: 'trash' }
+  | { name: 'repair' }
   | { name: 'library' }
   | { name: 'mix'; id: string; edition?: number }
   | { name: 'mixes' }

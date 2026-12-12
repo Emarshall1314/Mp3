@@ -553,6 +553,7 @@ dependencies = [
  "cadenza-engine",
  "cadenza-library",
  "cadenza-mixes",
+ "cadenza-repair",
  "cadenza-sync",
  "cadenza-tags",
  "cadenza-testkit",
@@ -646,6 +647,15 @@ dependencies = [
  "realfft",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "cadenza-repair"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "unicode-normalization",
 ]
 
 [[package]]

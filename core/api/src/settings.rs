@@ -32,6 +32,8 @@ pub struct Settings {
     pub ai: cadenza_ai::AiSettings,
     /// Voice control: spoken aliases, hands-free replies, wake word.
     pub voice: crate::voice::VoiceSettings,
+    /// Library Repair: the style guide and auto-apply.
+    pub repair: crate::repair::RepairSettings,
 }
 
 /// Auto-mix settings on this device (docs/AUTO_MIXES.md §5).
@@ -97,6 +99,7 @@ impl Default for Settings {
             mixes: MixSettings::default(),
             ai: cadenza_ai::AiSettings::default(),
             voice: crate::voice::VoiceSettings::default(),
+            repair: crate::repair::RepairSettings::default(),
         }
     }
 }

@@ -11,6 +11,8 @@ export interface Done {
   say: string;
   /** Puts things back as they were; absent when there is nothing to undo. */
   undo?: () => Promise<void>;
+  /** A page to open. */
+  open?: 'repair';
 }
 
 /** Volume steps for "louder" and "quieter". */
@@ -278,7 +280,7 @@ export async function execute(result: VoiceResult, a: Api = api): Promise<Done> 
     case 'resume_device':
       return { say: 'Controlling another device by voice isn’t built yet' };
     case 'open_repair':
-      return { say: 'Library Repair isn’t built yet' };
+      return { say: say || 'Opening Library Repair', open: 'repair' };
     default:
       return { say: say || 'Can’t do that by voice yet' };
   }

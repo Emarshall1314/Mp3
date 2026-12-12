@@ -879,3 +879,76 @@ export interface CapabilityReport {
   ok: boolean;
   summary: string;
 }
+
+// ---- Library Repair ----
+
+export type RepairConfidence = 'low' | 'medium' | 'high';
+
+export type RepairCheck =
+  | 'mojibake'
+  | 'titleTrackNumber'
+  | 'missingAlbumArtist'
+  | 'inconsistentAlbumArtist'
+  | 'featuredAlbumArtist'
+  | 'missingTrackNumber'
+  | 'missingTrackTotal'
+  | 'duplicateTrackNumbers'
+  | 'conflictingReleaseIds'
+  | 'splitAlbum'
+  | 'artistVariant'
+  | 'compilationFlag'
+  | 'genre'
+  | 'missingArtwork'
+  | 'smallArtwork'
+  | 'identified';
+
+export type RepairSource =
+  | { kind: 'tag'; field: string }
+  | { kind: 'encoding' }
+  | { kind: 'fileName' }
+  | { kind: 'library' }
+  | { kind: 'styleGuide' }
+  | { kind: 'musicBrainz'; release: string }
+  | { kind: 'acoustId'; id: string }
+  | { kind: 'coverArtArchive'; release: string };
+
+export interface RepairChange {
+  trackId: number;
+  field: string;
+  before: string[];
+  after: string[];
+}
+
+export interface RepairFinding {
+  albumId: number;
+  check: RepairCheck;
+  confidence: RepairConfidence;
+  source: RepairSource;
+  reason: string;
+  changes: RepairChange[];
+  tracks: number[];
+}
+
+export interface RepairReport {
+  madeAt: number;
+  albums: number;
+  tracks: number;
+  findings: RepairFinding[];
+  albumTitles: Record<string, string>;
+  applied: number[];
+}
+
+export interface RepairStyle {
+  variousArtists: string;
+  fillAlbumArtist: boolean;
+  joinSplitAlbums: boolean;
+  genres: string[];
+  genreMap: Record<string, string>;
+  minArtworkPx: number;
+  preferThe: boolean;
+}
+
+export interface RepairSettings {
+  style: RepairStyle;
+  autoApply: boolean;
+}

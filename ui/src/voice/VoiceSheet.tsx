@@ -73,6 +73,7 @@ async function settle(result: VoiceResult) {
       useVoice.setState({ phase: 'thinking', result });
       try {
         const done = await execute(result);
+        if (done.open) useStore.getState().navigate({ name: done.open });
         const toast = useStore.getState().showToast;
         const say = done.say || 'Done';
         const undo = done.undo;

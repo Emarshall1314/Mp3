@@ -11,6 +11,7 @@ mod features;
 mod loudness;
 mod mixes;
 mod organise;
+mod repair;
 mod settings;
 mod sync;
 mod themes;
@@ -45,6 +46,10 @@ pub use cadenza_library::{
 };
 pub use cadenza_library::{EditionDetail, EditionSummary, EditionTrack, Exclusion};
 pub use cadenza_library::{Features, ImportReport};
+pub use cadenza_repair::{
+    Change as RepairChange, Check as RepairCheck, Confidence as RepairConfidence,
+    Finding as RepairFinding, Source as RepairSource, Style as RepairStyle,
+};
 pub use cadenza_voice::{Choice as VoiceChoice, Field as VoiceField, Intent as VoiceIntent};
 pub use edit::{
     EditFailure, EditReport, EditStatus, LegacyFix, PictureEdit, PictureInfo, PictureRef,
@@ -53,6 +58,7 @@ pub use edit::{
 pub use features::FeatureStatus;
 pub use loudness::LoudnessStatus;
 pub use mixes::MixInfo;
+pub use repair::{RepairReport, RepairSettings};
 pub use settings::{Appearance, MixSettings, Settings, Theme};
 pub use sync::{
     Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
@@ -236,6 +242,7 @@ pub struct Cadenza {
     ai: std::sync::RwLock<Arc<cadenza_ai::Ai>>,
     voice: voice::VoiceCache,
     timers: Arc<timers::Timers>,
+    repair: repair::RepairState,
     /// What went wrong while starting (settings that couldn't be read), for the UI to say.
     startup_problems: Vec<String>,
     _watcher: Mutex<Option<watch::Watcher>>,
@@ -387,6 +394,7 @@ impl Cadenza {
             mixer,
             ai: std::sync::RwLock::new(ai),
             voice: voice::VoiceCache::default(),
+            repair: repair::RepairState::new(data_dir),
             timers,
             engine,
             settings: store,

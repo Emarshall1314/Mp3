@@ -644,6 +644,26 @@ with AI → Repair without AI → Repair with AI.
 - Not yet: controlling another device by voice (step 3), wake word (step 3), speech recognition
   on the desktop (typing works there).
 
+**Step 4, Repair without AI — in progress.**
+- [x] `core/repair`: the deterministic checks (broken characters, track numbers in titles, missing
+      / mixed / featured album artists, compilations, track numbers from file names, repeated
+      track numbers, conflicting release ids, albums split by year, artist spellings across the
+      library, genres against the style guide, missing and small artwork), run in sequence so
+      fixes compose, each with source, confidence and reason. Answer-key test over broken and
+      deceptively clean albums (99 Luftballons, 1979, 7 Seconds, Motörhead, The The, Simon &
+      Garfunkel): every high- and medium-confidence change matches the key, nothing missed, no
+      change on clean albums. Track totals are not guessed (half of a split album looks
+      complete); they come with a matched release.
+- [x] API: `repair_scan`, `repair_report` (kept on disk), `repair_apply` as one edit batch
+      ("Library Repair: N changes"), revert through the edit history, settings (style guide,
+      auto-apply of sure fixes, off by default). End-to-end test: break, scan, apply, revert.
+- [x] UI: Library Repair page (Settings → Library Repair, or "open repair" by voice): findings by
+      album with before → after, source and confidence; sure fixes pre-ticked; Apply; Revert.
+- [ ] MusicBrainz and AcoustID (Chromaprint on the device), rate limits, resumable runs, Cover
+      Art Archive. Blocked here: those hosts aren't reachable from this environment, so the
+      clients will be tested against synthetic responses until recordings exist.
+- [ ] Style guide editor in the UI (genre list and mapping, Various Artists name).
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

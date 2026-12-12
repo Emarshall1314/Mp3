@@ -67,6 +67,8 @@ import type {
   VoiceIntent,
   VoiceResult,
   VoiceSettings,
+  RepairReport,
+  RepairSettings,
 } from './types';
 
 let opened: Promise<void> | null = null;
@@ -267,6 +269,15 @@ export const api = {
   clearUpcoming: () => invoke<null>('clear_upcoming'),
   setRepeat: (repeat: Repeat) => invoke<null>('set_repeat', { repeat }),
   setShuffle: (on: boolean) => invoke<null>('set_shuffle', { on }),
+  /// Library Repair: reads tags and runs the checks (no network); all albums with null.
+  repairScan: (albumIds: number[] | null = null) =>
+    invoke<RepairReport>('repair_scan', { albumIds }),
+  repairReport: () => invoke<RepairReport | null>('repair_report'),
+  /// Applies the chosen findings (indexes into the report) as one edit batch; its id.
+  repairApply: (madeAt: number, findings: number[]) =>
+    invoke<number>('repair_apply', { madeAt, findings }),
+  repairSettings: () => invoke<RepairSettings>('repair_settings'),
+  setRepairSettings: (repair: RepairSettings) => invoke<null>('set_repair_settings', { repair }),
   /// Understands what was said: the local grammar first, the AI layer if it's on.
   voiceInterpret: (transcript: string) => invoke<VoiceResult>('voice_interpret', { transcript }),
   /// Continues a command after the person picked from a list.

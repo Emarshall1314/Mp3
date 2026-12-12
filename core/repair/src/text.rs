@@ -1,0 +1,224 @@
+//! Text helpers: encoding repair, numbers in titles and file names, artist names.
+
+use unicode_normalization::UnicodeNormalization;
+
+/// Windows-1252's 0x80–0x9F, as the characters a decoder shows for them.
+const CP1252: [(char, u8); 27] = [
+    ('€', 0x80),
+    ('‚', 0x82),
+    ('ƒ', 0x83),
+    ('„', 0x84),
+    ('…', 0x85),
+    ('†', 0x86),
+    ('‡', 0x87),
+    ('ˆ', 0x88),
+    ('‰', 0x89),
+    ('Š', 0x8A),
+    ('‹', 0x8B),
+    ('Œ', 0x8C),
+    ('Ž', 0x8E),
+    ('‘', 0x91),
+    ('’', 0x92),
+    ('“', 0x93),
+    ('”', 0x94),
+    ('•', 0x95),
+    ('–', 0x96),
+    ('—', 0x97),
+    ('˜', 0x98),
+    ('™', 0x99),
+    ('š', 0x9A),
+    ('›', 0x9B),
+    ('œ', 0x9C),
+    ('ž', 0x9E),
+    ('Ÿ', 0x9F),
+];
+
+fn byte_of(c: char) -> Option<u8> {
+    if (c as u32) < 0x80 || (0xA0..=0xFF).contains(&(c as u32)) {
+        return Some(c as u32 as u8);
+    }
+    if (0x80..0xA0).contains(&(c as u32)) {
+        // C1 controls: what a Latin-1 (not 1252) reading leaves.
+        return Some(c as u32 as u8);
+    }
+    CP1252.iter().find(|(ch, _)| *ch == c).map(|(_, b)| *b)
+}
+
+/// UTF-8 text that was read as Latin-1 or Windows-1252, read again correctly: "BjÃ¶rk" →
+/// "Björk". `None` when the text isn't like that (plain ASCII, or real accented text).
+pub fn fix_mojibake(s: &str) -> Option<String> {
+    if s.is_ascii() {
+        return None;
+    }
+    let bytes: Option<Vec<u8>> = s.chars().map(byte_of).collect();
+    let bytes = bytes?;
+    // Only multi-byte UTF-8 sequences count; a lone "é" stays.
+    let fixed = String::from_utf8(bytes).ok()?;
+    if fixed == s || fixed.chars().count() == s.chars().count() {
+        return None;
+    }
+    // The repaired text must not still look broken, or contain controls.
+    if fixed.chars().any(|c| c.is_control() && c != '\t') {
+        return None;
+    }
+    Some(fixed)
+}
+
+/// "3", "03", "3/12" → (3, Some(12)).
+pub fn parse_number(s: &str) -> Option<(u32, Option<u32>)> {
+    let s = s.trim();
+    let (n, total) = match s.split_once('/') {
+        Some((a, b)) => (a.trim(), b.trim().parse().ok()),
+        None => (s, None),
+    };
+    let n: u32 = n.parse().ok()?;
+    Some((n, total))
+}
+
+/// A track number at the start of `s` with what follows: "01 - Song" → (1, "Song"). Needs a
+/// clear separator, so "99 Luftballons", "1979" and "7 Seconds" don't count.
+pub fn leading_number(s: &str) -> Option<(u32, &str)> {
+    let digits = s.chars().take_while(char::is_ascii_digit).count();
+    if digits == 0 || digits > 3 {
+        return None;
+    }
+    let (num, rest) = s.split_at(digits);
+    let rest_trim = [" - ", " – ", ". ", " . ", "-", "_", ") ", "."]
+        .iter()
+        .find_map(|sep| rest.strip_prefix(sep))?;
+    let rest_trim = rest_trim.trim_start();
+    if rest_trim.is_empty() {
+        return None;
+    }
+    Some((num.parse().ok()?, rest_trim))
+}
+
+/// The track number a file name starts with: "03 Song.flac", "03 - Song.flac", "1-03 Song.flac"
+/// (disc 1) → (disc, track).
+pub fn file_number(name: &str) -> Option<(Option<u32>, u32)> {
+    let stem = name.rsplit_once('.').map_or(name, |(s, _)| s);
+    // "1-03 " / "1.03 ": disc and track.
+    let digits = stem.chars().take_while(char::is_ascii_digit).count();
+    if digits == 0 || digits > 3 {
+        return None;
+    }
+    let (first, rest) = stem.split_at(digits);
+    if let Some(r) = rest.strip_prefix('-').or_else(|| rest.strip_prefix('.')) {
+        let d2 = r.chars().take_while(char::is_ascii_digit).count();
+        if (2..=3).contains(&d2) && digits == 1 {
+            let (track, after) = r.split_at(d2);
+            if after.starts_with([' ', '-', '_', '.']) {
+                return Some((first.parse().ok(), track.parse().ok()?));
+            }
+        }
+    }
+    if rest.starts_with([' ', '-', '_', '.']) {
+        return Some((None, first.parse().ok()?));
+    }
+    None
+}
+
+/// The main artist of a credit: "X feat. Y" → "X".
+pub fn main_artist(s: &str) -> &str {
+    const SEPS: [&str; 7] = [
+        " feat. ",
+        " feat ",
+        " ft. ",
+        " ft ",
+        " featuring ",
+        " (feat. ",
+        " (feat ",
+    ];
+    for (i, _) in s.char_indices() {
+        let rest = &s[i..];
+        if SEPS.iter().any(|sep| {
+            rest.len() >= sep.len()
+                && rest.is_char_boundary(sep.len())
+                && rest[..sep.len()].eq_ignore_ascii_case(sep)
+        }) {
+            return s[..i].trim();
+        }
+    }
+    s.trim()
+}
+
+/// Whether a credit names a featured artist.
+pub fn has_featured(s: &str) -> bool {
+    main_artist(s).len() < s.trim().len()
+}
+
+/// A key for spotting one artist spelled two ways: case, accents, "The ", "&"/"and" and
+/// punctuation don't count.
+pub fn artist_key(s: &str) -> String {
+    let lower: String = s
+        .nfkd()
+        .filter(|c| !unicode_normalization::char::is_combining_mark(*c))
+        .collect::<String>()
+        .to_lowercase()
+        .replace('&', " and ");
+    let words: Vec<String> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .map(str::to_owned)
+        .collect();
+    let words = match words.first().map(String::as_str) {
+        // "The The" stays itself.
+        Some("the") if words.len() > 1 && words[1..] != ["the"] => &words[1..],
+        _ => &words[..],
+    };
+    words.join(" ")
+}
+
+pub fn has_accents(s: &str) -> bool {
+    s.nfkd().any(unicode_normalization::char::is_combining_mark)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mojibake() {
+        assert_eq!(fix_mojibake("BjÃ¶rk").as_deref(), Some("Björk"));
+        assert_eq!(fix_mojibake("Sigur RÃ³s").as_deref(), Some("Sigur Rós"));
+        assert_eq!(fix_mojibake("Donâ€™t Stop").as_deref(), Some("Don’t Stop"));
+        assert_eq!(fix_mojibake("Björk"), None);
+        assert_eq!(fix_mojibake("Café"), None);
+        assert_eq!(fix_mojibake("Plain"), None);
+        assert_eq!(fix_mojibake("Motörhead"), None);
+    }
+
+    #[test]
+    fn numbers() {
+        assert_eq!(leading_number("01 - Song"), Some((1, "Song")));
+        assert_eq!(leading_number("3. Song"), Some((3, "Song")));
+        assert_eq!(leading_number("12_Song"), Some((12, "Song")));
+        assert_eq!(leading_number("99 Luftballons"), None);
+        assert_eq!(leading_number("1979"), None);
+        assert_eq!(leading_number("7 Seconds"), None);
+        assert_eq!(leading_number("2 + 2 = 5"), None);
+        assert_eq!(file_number("03 Song.flac"), Some((None, 3)));
+        assert_eq!(file_number("03 - Song.flac"), Some((None, 3)));
+        assert_eq!(file_number("1-03 Song.flac"), Some((Some(1), 3)));
+        assert_eq!(file_number("Song.flac"), None);
+        assert_eq!(file_number("1979.flac"), None);
+        assert_eq!(parse_number("3/12"), Some((3, Some(12))));
+    }
+
+    #[test]
+    fn artists() {
+        assert_eq!(
+            main_artist("Daft Punk feat. Pharrell Williams"),
+            "Daft Punk"
+        );
+        assert_eq!(main_artist("Calvin Harris ft. Rihanna"), "Calvin Harris");
+        assert_eq!(main_artist("Simon & Garfunkel"), "Simon & Garfunkel");
+        assert_eq!(artist_key("The Beatles"), artist_key("Beatles"));
+        assert_eq!(artist_key("Björk"), artist_key("Bjork"));
+        assert_eq!(
+            artist_key("Simon & Garfunkel"),
+            artist_key("Simon and Garfunkel")
+        );
+        assert_ne!(artist_key("The The"), artist_key("The"));
+    }
+}

@@ -25,6 +25,7 @@ import { SoundView } from './views/SoundView';
 import { SettingsView } from './views/SettingsView';
 import { SyncView } from './views/SyncView';
 import { TrashView } from './views/TrashView';
+import { RepairView } from './views/RepairView';
 import { LibraryView } from './views/LibraryView';
 import { MixPage, MixesView } from './views/Mixes';
 import { PlaylistsView, PlaylistView } from './views/PlaylistsView';
@@ -150,6 +151,8 @@ function Page({ route }: { route: Route }) {
       return <SyncView />;
     case 'trash':
       return <TrashView />;
+    case 'repair':
+      return <RepairView />;
     case 'library':
       return <LibraryView />;
     case 'mix':

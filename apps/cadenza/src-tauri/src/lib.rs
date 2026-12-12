@@ -222,6 +222,31 @@ fn set_mix_settings(app: App<'_>, mixes: cadenza_api::MixSettings) -> Res<()> {
 }
 
 #[tauri::command(async)]
+fn repair_scan(app: App<'_>, album_ids: Option<Vec<i64>>) -> Res<cadenza_api::RepairReport> {
+    app.repair_scan(album_ids).map_err(e)
+}
+
+#[tauri::command]
+fn repair_report(app: App<'_>) -> Option<cadenza_api::RepairReport> {
+    app.repair_report()
+}
+
+#[tauri::command(async)]
+fn repair_apply(app: App<'_>, made_at: u64, findings: Vec<usize>) -> Res<i64> {
+    app.repair_apply(made_at, &findings).map_err(e)
+}
+
+#[tauri::command]
+fn repair_settings(app: App<'_>) -> cadenza_api::RepairSettings {
+    app.repair_settings()
+}
+
+#[tauri::command(async)]
+fn set_repair_settings(app: App<'_>, repair: cadenza_api::RepairSettings) -> Res<()> {
+    app.set_repair_settings(repair).map_err(e)
+}
+
+#[tauri::command(async)]
 fn voice_interpret(app: App<'_>, transcript: String) -> Res<cadenza_api::VoiceResult> {
     app.voice_interpret(&transcript).map_err(e)
 }
@@ -1043,6 +1068,11 @@ pub fn run() {
             mix_edition,
             make_mix,
             voice_interpret,
+            repair_scan,
+            repair_report,
+            repair_apply,
+            repair_settings,
+            set_repair_settings,
             voice_listen,
             voice_stop_listening,
             voice_pick,

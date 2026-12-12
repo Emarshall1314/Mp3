@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Trash2,
+  Wrench,
 } from 'lucide-react';
 import { AppearanceSettings } from '../components/AppearanceSettings';
 import { LayoutSettings } from '../components/LayoutSettings';
@@ -124,6 +125,13 @@ function entries(): Entry[][] {
         icon: FolderSync,
         tint: '#30d158',
         to: { name: 'sync' },
+      },
+      {
+        label: 'Library Repair',
+        detail: 'Fix tags: broken characters, album artists, split albums',
+        icon: Wrench,
+        tint: '#64d2ff',
+        to: { name: 'repair' },
       },
       {
         label: 'Trash',

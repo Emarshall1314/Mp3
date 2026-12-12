@@ -16,6 +16,7 @@ cadenza-mixes = { path = "../mixes" }
 cadenza-sync = { path = "../sync" }
 cadenza-tags = { path = "../tags" }
 cadenza-voice = { path = "../voice" }
+cadenza-repair = { path = "../repair" }
 ciborium = "0.2"
 ebur128 = "0.1"
 notify = "8.2"

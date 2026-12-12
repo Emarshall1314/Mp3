@@ -1,0 +1,16 @@
+[package]
+name = "cadenza-repair"
+description = "Library Repair: deterministic tag checks, source matching and proposals with provenance. Pure: no database, files or network (the API crate feeds it and applies its proposals)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization = "0.1"
+
+[lints]
+workspace = true
