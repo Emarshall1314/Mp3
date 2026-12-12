@@ -26,6 +26,21 @@ pub struct Settings {
     pub appearance: Appearance,
     /// Copy each file to `<data>/backups` before writing its tags.
     pub tag_backups: bool,
+    /// Auto mixes: which are on, tuned numbers, each mix's parameters.
+    pub mixes: MixSettings,
+}
+
+/// Auto-mix settings on this device (docs/AUTO_MIXES.md §5).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct MixSettings {
+    /// Mixes turned off (absent: on).
+    pub disabled: Vec<String>,
+    /// Overrides of `cadenza_mixes::MixConfig` (any subset, as JSON): refresh hours, windows,
+    /// lengths...
+    pub config: serde_json::Value,
+    /// Each mix's Tune-sheet parameters.
+    pub params: BTreeMap<String, serde_json::Value>,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -75,6 +90,7 @@ impl Default for Settings {
             crossfade_s: 0.0,
             appearance: Appearance::default(),
             tag_backups: false,
+            mixes: MixSettings::default(),
         }
     }
 }

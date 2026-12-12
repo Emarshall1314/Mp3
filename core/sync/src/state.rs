@@ -11,7 +11,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::hlc::Hlc;
-use crate::op::{Change, Op, PlayInfo, TrackKey};
+use crate::op::{Change, MixEdition, Op, PlayInfo, TrackKey};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Version<T> {
@@ -88,6 +88,18 @@ pub enum Effect {
         rel_path: String,
         size: u64,
     },
+    /// An auto-mix edition that is now the one for its (mix, period).
+    Edition(MixEdition),
+    Pin {
+        mix: String,
+        period: String,
+        pinned: bool,
+    },
+    MixFeedback {
+        mix: String,
+        track: TrackKey,
+        never: bool,
+    },
 }
 
 /// A song's audio in the store.
@@ -129,6 +141,13 @@ pub struct State {
     plays: BTreeMap<Hlc, PlayRecord>,
     /// The first device to share each song's audio wins; others' shares are the same audio.
     shared: BTreeMap<TrackKey, (Hlc, SharedAudio)>,
+    /// Auto-mix editions by (mix, period): the one made first (then the earliest op) wins.
+    #[serde(default)]
+    editions: BTreeMap<(String, String), (i64, Hlc, MixEdition)>,
+    #[serde(default)]
+    pins: BTreeMap<(String, String), Register<bool>>,
+    #[serde(default)]
+    feedback: BTreeMap<(String, TrackKey), Register<bool>>,
 }
 
 /// A listen's id: its op's timestamp as text.
@@ -205,6 +224,40 @@ impl State {
                     info: info.clone(),
                 })
             }
+            Change::Edition(e) => {
+                let key = (e.mix.clone(), e.period.clone());
+                match self.editions.get(&key) {
+                    Some((at, hlc, _)) if (*at, *hlc) <= (e.created_at, op.hlc) => None,
+                    _ => {
+                        self.editions.insert(key, (e.created_at, op.hlc, e.clone()));
+                        Some(Effect::Edition(e.clone()))
+                    }
+                }
+            }
+            Change::PinEdition {
+                mix,
+                period,
+                pinned,
+            } => self
+                .pins
+                .entry((mix.clone(), period.clone()))
+                .or_insert_with(Register::new)
+                .insert(op.hlc, op.seen.clone(), *pinned)
+                .then(|| Effect::Pin {
+                    mix: mix.clone(),
+                    period: period.clone(),
+                    pinned: *pinned,
+                }),
+            Change::MixFeedback { mix, track, never } => self
+                .feedback
+                .entry((mix.clone(), track.clone()))
+                .or_insert_with(Register::new)
+                .insert(op.hlc, op.seen.clone(), *never)
+                .then(|| Effect::MixFeedback {
+                    mix: mix.clone(),
+                    track: track.clone(),
+                    never: *never,
+                }),
             Change::Shared {
                 track,
                 rel_path,
@@ -246,8 +299,38 @@ impl State {
             }
             Change::SetFavourite { track, .. } => pick(self.favourites.get(track), all),
             Change::Trash { track, .. } => pick(self.trash.get(track), all),
-            Change::Play { .. } | Change::Shared { .. } => Vec::new(),
+            Change::PinEdition { mix, period, .. } => {
+                pick(self.pins.get(&(mix.clone(), period.clone())), all)
+            }
+            Change::MixFeedback { mix, track, .. } => {
+                pick(self.feedback.get(&(mix.clone(), track.clone())), all)
+            }
+            Change::Play { .. } | Change::Shared { .. } | Change::Edition(_) => Vec::new(),
         }
+    }
+
+    /// The winning edition of every (mix, period), with whether it's pinned.
+    pub fn editions(&self) -> Vec<(&MixEdition, bool)> {
+        self.editions
+            .iter()
+            .map(|(k, (_, _, e))| {
+                let pinned = self
+                    .pins
+                    .get(k)
+                    .and_then(|r| r.winner())
+                    .is_some_and(|w| *w.1);
+                (e, pinned)
+            })
+            .collect()
+    }
+
+    /// Songs "never in this mix", per mix.
+    pub fn mix_feedback(&self) -> Vec<(&str, &TrackKey)> {
+        self.feedback
+            .iter()
+            .filter(|(_, r)| r.winner().is_some_and(|w| *w.1))
+            .map(|((m, t), _)| (m.as_str(), t))
+            .collect()
     }
 
     /// Every value's current version: song, register ("favourite", "trash" or a tag field), the
@@ -379,6 +462,68 @@ fn push_lost<T: Clone + PartialEq>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_edition_made_first_wins_and_pins_follow_the_last_writer() {
+        use crate::hlc::{Clock, DeviceId};
+        use crate::op::EditionItem;
+        let edition = |created_at: i64, title: &str| MixEdition {
+            mix: "mornings".into(),
+            period: "2026-12-12".into(),
+            created_at,
+            title: title.into(),
+            subtitle: String::new(),
+            header: None,
+            tint: None,
+            topic: None,
+            still_learning: false,
+            params: String::new(),
+            art: vec![],
+            duration_ms: 0,
+            items: vec![EditionItem {
+                track: TrackKey::new("h"),
+                reason: "r".into(),
+            }],
+        };
+        let mut a = Clock::new(DeviceId::new());
+        let mut b = Clock::new(DeviceId::new());
+        // B made its edition later (by its own clock) but its op is read first.
+        let later = Op {
+            hlc: b.tick(5_000),
+            seen: vec![],
+            change: Change::Edition(edition(2_000, "B's")),
+        };
+        let earlier = Op {
+            hlc: a.tick(9_000),
+            seen: vec![],
+            change: Change::Edition(edition(1_000, "A's")),
+        };
+        let mut one = State::new();
+        assert!(matches!(one.apply(&later), Some(Effect::Edition(_))));
+        assert!(matches!(one.apply(&earlier), Some(Effect::Edition(e)) if e.title == "A's"));
+        let mut two = State::new();
+        assert!(two.apply(&earlier).is_some());
+        assert!(
+            two.apply(&later).is_none(),
+            "a later edition never replaces the first"
+        );
+        assert_eq!(one.editions(), two.editions());
+        assert_eq!(one.editions()[0].0.title, "A's");
+        let pin = |c: &mut Clock, wall, pinned| Op {
+            hlc: c.tick(wall),
+            seen: vec![],
+            change: Change::PinEdition {
+                mix: "mornings".into(),
+                period: "2026-12-12".into(),
+                pinned,
+            },
+        };
+        one.apply(&pin(&mut a, 10_000, true));
+        one.apply(&pin(&mut b, 11_000, false));
+        assert!(!one.editions()[0].1);
+        one.apply(&pin(&mut a, 12_000, true));
+        assert!(one.editions()[0].1);
+    }
     use crate::hlc::{Clock, DeviceId};
 
     fn set(clock: &mut Clock, wall: u64, seen: Option<Hlc>, title: &str) -> Op {

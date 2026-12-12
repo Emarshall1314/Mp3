@@ -254,8 +254,8 @@ pub(crate) struct Syncer {
     discovery: Option<Discovery>,
     /// Paired devices that contacted this one, and where from.
     seen: Mutex<HashMap<String, (SocketAddr, Instant)>>,
-    /// Minutes east of UTC on this device now (the UI says), for listens.
-    utc_offset: AtomicI32,
+    /// Minutes east of UTC on this device now (the UI says), for listens and mixes.
+    pub(crate) utc_offset: Arc<AtomicI32>,
     /// Where the queue playing now came from.
     source: Mutex<PlaySource>,
     /// This device's id for listens.
@@ -471,7 +471,7 @@ impl Syncer {
             server: Mutex::new(None),
             discovery,
             seen: Mutex::new(HashMap::new()),
-            utc_offset: AtomicI32::new(0),
+            utc_offset: Arc::new(AtomicI32::new(0)),
             source: Mutex::new(PlaySource::default()),
             local_device: local_device(data_dir),
         });
@@ -860,9 +860,9 @@ impl Syncer {
             let wall = wall_ms();
             for change in changes {
                 let register = register_of(&change);
-                let track = change.track().clone();
+                let track = change.track().cloned();
                 let op = saved.replica.record(change, wall);
-                if let Some(r) = register {
+                if let (Some(r), Some(track)) = (register, track) {
                     saved.applied.insert((track, r), op.hlc);
                 }
                 out.push(op.hlc);
@@ -931,6 +931,24 @@ impl Syncer {
     pub(crate) fn set_utc_offset(&self, minutes: i32) {
         self.utc_offset
             .store(minutes.clamp(-14 * 60, 14 * 60), Ordering::Release);
+    }
+
+    /// An edition pinned or unpinned here, for the other devices.
+    pub(crate) fn pin_edition(&self, mix: &str, period: &str, pinned: bool) {
+        self.record(vec![Change::PinEdition {
+            mix: mix.to_owned(),
+            period: period.to_owned(),
+            pinned,
+        }]);
+    }
+
+    /// "Never suggest in this mix" here, for the other devices.
+    pub(crate) fn mix_feedback(&self, mix: &str, audio_hash: &str, never: bool) {
+        self.record(vec![Change::MixFeedback {
+            mix: mix.to_owned(),
+            track: TrackKey::new(audio_hash),
+            never,
+        }]);
     }
 
     /// Where the queue being played came from.
@@ -1139,6 +1157,51 @@ impl Syncer {
         }
 
         let mut changed = false;
+        let mut mixes_changed = false;
+        for effect in &effects {
+            match effect {
+                Effect::Edition(e) => {
+                    let new = cadenza_library::NewEdition {
+                        mix_id: e.mix.clone(),
+                        period: e.period.clone(),
+                        title: e.title.clone(),
+                        subtitle: e.subtitle.clone(),
+                        header: e.header.clone(),
+                        tint: e.tint.clone(),
+                        topic: e.topic.clone(),
+                        still_learning: e.still_learning,
+                        params: e.params.clone(),
+                        art: e.art.clone(),
+                        duration_ms: e.duration_ms,
+                        created_at: e.created_at,
+                        items: e
+                            .items
+                            .iter()
+                            .map(|i| (i.track.audio_hash.clone(), i.reason.clone()))
+                            .collect(),
+                        synced: true,
+                    };
+                    mixes_changed |= self.library.store_edition(new, false, 4)?.is_some();
+                }
+                Effect::Pin {
+                    mix,
+                    period,
+                    pinned,
+                } => {
+                    self.library
+                        .set_edition_pinned_by_period(mix, period, *pinned)?;
+                    mixes_changed = true;
+                }
+                Effect::MixFeedback { mix, track, never } => {
+                    self.library
+                        .set_never_in_mix(mix, &track.audio_hash, *never)?;
+                }
+                _ => {}
+            }
+        }
+        if mixes_changed {
+            (self.emit)(ApiEvent::MixesChanged);
+        }
         for effect in effects {
             if let Effect::Play {
                 track,
@@ -1435,6 +1498,34 @@ impl Syncer {
             }
             saved.exported_favourites = true;
             self.save(&inner)?;
+        }
+        // Editions made here (also before sync was on) go to the others.
+        for id in self.library.unsynced_editions()? {
+            let detail = self.library.edition(id)?;
+            let e = detail.edition;
+            let items = self.library.edition_items(id)?;
+            self.record(vec![Change::Edition(cadenza_sync::MixEdition {
+                mix: e.mix_id,
+                period: e.period,
+                created_at: e.created_at,
+                title: e.title,
+                subtitle: e.subtitle,
+                header: e.header,
+                tint: e.tint,
+                topic: e.topic,
+                still_learning: e.still_learning,
+                params: e.params,
+                art: e.art,
+                duration_ms: e.duration_ms,
+                items: items
+                    .into_iter()
+                    .map(|(hash, reason)| cadenza_sync::EditionItem {
+                        track: TrackKey::new(hash),
+                        reason,
+                    })
+                    .collect(),
+            })]);
+            self.library.mark_edition_synced(id)?;
         }
         if !marks.is_empty() {
             self.library.mark_plays_synced(marks)?;
@@ -1933,7 +2024,11 @@ fn register_of(change: &Change) -> Option<String> {
         Change::SetField { field, .. } => Some(field.clone()),
         Change::SetFavourite { .. } => Some("favourite".into()),
         Change::Trash { .. } => Some("trash".into()),
-        Change::Play { .. } | Change::Shared { .. } => None,
+        Change::Play { .. }
+        | Change::Shared { .. }
+        | Change::Edition(_)
+        | Change::PinEdition { .. }
+        | Change::MixFeedback { .. } => None,
     }
 }
 

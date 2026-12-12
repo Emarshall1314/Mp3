@@ -282,6 +282,43 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (kind, value, scope)
     ) WITHOUT ROWID;
     "#,
+    // 8: auto-mix editions (docs/AUTO_MIXES.md §3). One per (mix, period); items name songs by
+    // audio hash, which is the same on every device, so synced editions map onto local songs.
+    r#"
+    CREATE TABLE mix_editions (
+        id INTEGER PRIMARY KEY,
+        mix_id TEXT NOT NULL,
+        period TEXT NOT NULL,
+        title TEXT NOT NULL,
+        subtitle TEXT NOT NULL,
+        header TEXT,
+        tint TEXT,
+        topic TEXT,
+        still_learning INTEGER NOT NULL DEFAULT 0,
+        params TEXT NOT NULL DEFAULT '',
+        art TEXT NOT NULL DEFAULT '[]',
+        duration_ms INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        pinned INTEGER NOT NULL DEFAULT 0,
+        synced INTEGER NOT NULL DEFAULT 0,
+        UNIQUE (mix_id, period)
+    );
+    CREATE INDEX mix_editions_mix ON mix_editions(mix_id, created_at DESC);
+    CREATE TABLE mix_items (
+        edition_id INTEGER NOT NULL REFERENCES mix_editions(id) ON DELETE CASCADE,
+        pos INTEGER NOT NULL,
+        audio_hash TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        removed INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (edition_id, pos)
+    ) WITHOUT ROWID;
+    CREATE TABLE mix_feedback (
+        mix_id TEXT NOT NULL,
+        audio_hash TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (mix_id, audio_hash)
+    ) WITHOUT ROWID;
+    "#,
 ];
 
 pub(crate) struct Db {

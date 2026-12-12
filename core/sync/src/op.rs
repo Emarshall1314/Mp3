@@ -33,6 +33,39 @@ pub struct PlayInfo {
     pub skipped: Option<bool>,
 }
 
+/// One track of an auto-mix edition.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct EditionItem {
+    pub track: TrackKey,
+    pub reason: String,
+}
+
+/// An auto-mix edition as it syncs (docs/AUTO_MIXES.md §3): a playlist marked automatic.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MixEdition {
+    pub mix: String,
+    pub period: String,
+    /// When it was made, ms since the epoch: of two made offline, the first wins.
+    pub created_at: i64,
+    pub title: String,
+    pub subtitle: String,
+    #[serde(default)]
+    pub header: Option<String>,
+    #[serde(default)]
+    pub tint: Option<String>,
+    #[serde(default)]
+    pub topic: Option<String>,
+    #[serde(default)]
+    pub still_learning: bool,
+    #[serde(default)]
+    pub params: String,
+    #[serde(default)]
+    pub art: Vec<String>,
+    #[serde(default)]
+    pub duration_ms: i64,
+    pub items: Vec<EditionItem>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Change {
     /// A tag field's values (empty: removed). Last writer wins per field.
@@ -69,16 +102,33 @@ pub enum Change {
         #[serde(default)]
         info: PlayInfo,
     },
+    /// An auto-mix edition; for each (mix, period) the one made first wins everywhere.
+    Edition(MixEdition),
+    /// An edition pinned (kept) or unpinned. Last writer wins.
+    PinEdition {
+        mix: String,
+        period: String,
+        pinned: bool,
+    },
+    /// "Never suggest in this mix" for a song, or taken back. Last writer wins.
+    MixFeedback {
+        mix: String,
+        track: TrackKey,
+        never: bool,
+    },
 }
 
 impl Change {
-    pub fn track(&self) -> &TrackKey {
+    /// The song a change is about; none for mix editions and pins.
+    pub fn track(&self) -> Option<&TrackKey> {
         match self {
             Change::SetField { track, .. }
             | Change::SetFavourite { track, .. }
             | Change::Trash { track, .. }
             | Change::Shared { track, .. }
-            | Change::Play { track, .. } => track,
+            | Change::Play { track, .. }
+            | Change::MixFeedback { track, .. } => Some(track),
+            Change::Edition(_) | Change::PinEdition { .. } => None,
         }
     }
 }

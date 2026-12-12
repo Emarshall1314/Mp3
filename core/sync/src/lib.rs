@@ -27,7 +27,7 @@ pub mod store;
 
 pub use crypt::{Encryption, Key};
 pub use hlc::{Clock, DeviceId, Hlc};
-pub use op::{Change, Op, PlayInfo, TrackKey};
+pub use op::{Change, EditionItem, MixEdition, Op, PlayInfo, TrackKey};
 pub use replica::{Replica, SyncReport};
 pub use state::{Conflict, Effect, State};
 pub use store::{FolderStore, MemStore, Store};

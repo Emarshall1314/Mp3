@@ -439,9 +439,15 @@ impl Generator for UnfinishedBusiness {
         // Most recently started first; a few albums per edition.
         albums.sort_by(|a, b| b.2.cmp(&a.2).then(a.0.cmp(&b.0)));
         let mut cands = Vec::new();
-        for (album, started, last) in albums.into_iter().take(h.unfinished_albums) {
+        for (taken, (album, started, last)) in albums.into_iter().enumerate() {
+            if taken >= h.unfinished_albums && cands.len() >= ctx.cfg.engine.min_tracks {
+                break;
+            }
             let when = Local::at(last, ctx.snap.utc_offset_min);
-            for &t in &ctx.idx.by_album[&album][started..] {
+            for &t in ctx.idx.by_album[&album][started..]
+                .iter()
+                .filter(|&&t| ctx.usable[t])
+            {
                 cands.push(Cand {
                     track: t,
                     score: 0.0,
@@ -516,9 +522,13 @@ impl Generator for Backlog {
         // albums drop out above).
         albums.sort_by_key(|&(a, added)| (added, a));
         let mut cands = Vec::new();
-        for (album, added) in albums.into_iter().take(ctx.cfg.history.backlog_albums) {
+        // A few albums, more when they're short, to reach a full mix.
+        for (taken, (album, added)) in albums.into_iter().enumerate() {
+            if taken >= ctx.cfg.history.backlog_albums && cands.len() >= ctx.cfg.engine.min_tracks {
+                break;
+            }
             let l = Local::at(added, ctx.snap.utc_offset_min);
-            for &t in &ctx.idx.by_album[&album] {
+            for &t in ctx.idx.by_album[&album].iter().filter(|&&t| ctx.usable[t]) {
                 cands.push(Cand {
                     track: t,
                     score: 0.0,

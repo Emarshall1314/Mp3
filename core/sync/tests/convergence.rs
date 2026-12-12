@@ -97,6 +97,8 @@ impl View {
             Effect::Shared { track, .. } => {
                 assert!(self.shared.insert(track), "a song is shared once");
             }
+            // Mix editions have their own test (state.rs).
+            Effect::Edition(_) | Effect::Pin { .. } | Effect::MixFeedback { .. } => {}
         }
     }
 

@@ -8,6 +8,7 @@
 mod edit;
 mod features;
 mod loudness;
+mod mixes;
 mod organise;
 mod settings;
 mod sync;
@@ -33,6 +34,7 @@ pub use cadenza_library::{
     PlaylistItem, Rediscover, ReleaseSection, Root, SavedSearch, ScanPhase, ScanProgress,
     ScanReport, SearchResults, SongSort, StoredArt, TrackRow,
 };
+pub use cadenza_library::{EditionDetail, EditionSummary, EditionTrack, Exclusion};
 pub use cadenza_library::{Features, ImportReport};
 pub use edit::{
     EditFailure, EditReport, EditStatus, LegacyFix, PictureEdit, PictureInfo, PictureRef,
@@ -40,7 +42,8 @@ pub use edit::{
 };
 pub use features::FeatureStatus;
 pub use loudness::LoudnessStatus;
-pub use settings::{Appearance, Settings, Theme};
+pub use mixes::MixInfo;
+pub use settings::{Appearance, MixSettings, Settings, Theme};
 pub use sync::{
     Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
 };
@@ -99,6 +102,8 @@ pub enum ApiEvent {
     },
     /// The catalogue changed; lists should refresh.
     LibraryChanged,
+    /// Auto-mix editions were made, synced, pinned or removed.
+    MixesChanged,
     /// Loudness measurement progress.
     Loudness {
         status: LoudnessStatus,
@@ -211,6 +216,7 @@ pub struct Cadenza {
     scanner: Arc<Scanner>,
     editor: Arc<edit::Editor>,
     syncer: Arc<sync::Syncer>,
+    mixer: Arc<mixes::Mixer>,
     /// What went wrong while starting (settings that couldn't be read), for the UI to say.
     startup_problems: Vec<String>,
     _watcher: Mutex<Option<watch::Watcher>>,
@@ -330,8 +336,18 @@ impl Cadenza {
                 s.tags_written(track_id, changes);
             }
         }));
+        let mixer = mixes::Mixer::new(
+            Arc::clone(&library),
+            Arc::clone(&scanner.emit),
+            saved.mixes.clone(),
+            Arc::clone(&syncer.utc_offset),
+        );
+        if let Ok(mut c) = scanner.features.config.lock() {
+            *c = mixer.config();
+        }
         let me = Self {
             library,
+            mixer,
             engine,
             settings: store,
             themes: themes::Themes::new(data_dir),
@@ -663,6 +679,143 @@ impl Cadenza {
 
     pub fn playlists(&self) -> Result<Vec<Playlist>> {
         Ok(self.library.playlists()?)
+    }
+
+    // ---- auto mixes ---------------------------------------------------------------------
+
+    /// Every mix with its editions (newest first), whether it's on and on Home now, and why it's
+    /// hidden when it can't be made.
+    pub fn mixes(&self) -> Result<Vec<MixInfo>> {
+        self.mixer.list()
+    }
+
+    /// An edition with its tracks and reasons.
+    pub fn mix_edition(&self, id: i64) -> Result<EditionDetail> {
+        Ok(self.library.edition(id)?)
+    }
+
+    /// Makes a mix now: a fresh edition of a scheduled mix, or an on-demand one with `params`
+    /// (Career Retrospective `{"artist": …}`, Steady Tempo `{"preset": "run", "minutes": 30}`,
+    /// Common Thread `{"thread": …}`). The edition's id.
+    pub fn make_mix(&self, mix_id: &str, params: Option<serde_json::Value>) -> Result<i64> {
+        self.mixer.make(mix_id, params)
+    }
+
+    /// Makes every due mix now, on this thread (tests and tools; the app does it in the
+    /// background). How many editions were made.
+    pub fn make_due_mixes(&self) -> Result<usize> {
+        self.mixer.run_due()
+    }
+
+    /// Pins an edition (kept when the next replaces it) or unpins it; on every device.
+    pub fn pin_edition(&self, id: i64, pinned: bool) -> Result<()> {
+        self.library.set_edition_pinned(id, pinned)?;
+        let e = self.library.edition(id)?.edition;
+        self.syncer.pin_edition(&e.mix_id, &e.period, pinned);
+        (self.scanner.emit)(ApiEvent::MixesChanged);
+        Ok(())
+    }
+
+    /// Saves an edition as a normal playlist.
+    pub fn save_edition_copy(&self, id: i64, name: &str) -> Result<Playlist> {
+        let detail = self.library.edition(id)?;
+        let ids: Vec<i64> = detail
+            .tracks
+            .iter()
+            .filter_map(|t| t.track.as_ref().map(|r| r.id))
+            .collect();
+        Ok(self.library.create_playlist(name, &ids)?)
+    }
+
+    /// Takes a track out of this edition only.
+    pub fn remove_from_edition(&self, id: i64, pos: i64) -> Result<()> {
+        self.library.remove_from_edition(id, pos)?;
+        (self.scanner.emit)(ApiEvent::MixesChanged);
+        Ok(())
+    }
+
+    /// "Never suggest in this mix" (or taken back); shapes the mix's next editions, on every
+    /// device.
+    pub fn never_in_mix(&self, mix_id: &str, track_id: i64, never: bool) -> Result<()> {
+        let mix = cadenza_mixes::engine::base_id(mix_id);
+        let hash = self
+            .library
+            .audio_hashes(&[track_id])?
+            .into_iter()
+            .next()
+            .map(|(_, h)| h)
+            .ok_or_else(|| Error::Other("no such song".into()))?;
+        self.library.set_never_in_mix(mix, &hash, never)?;
+        self.syncer.mix_feedback(mix, &hash, never);
+        Ok(())
+    }
+
+    /// What's kept out of mixes (and shuffle).
+    pub fn exclusions(&self) -> Result<Vec<Exclusion>> {
+        Ok(self.library.exclusions()?)
+    }
+
+    /// Keeps something out of mixes or shuffle (`on`), or lets it back. A track is named by its
+    /// id here (stored by audio hash, which is the same on every device).
+    pub fn set_exclusion(&self, mut x: Exclusion, on: bool) -> Result<()> {
+        if x.kind == "track"
+            && let Ok(id) = x.value.parse::<i64>()
+            && let Some((_, h)) = self.library.audio_hashes(&[id])?.into_iter().next()
+        {
+            x.value = h;
+        }
+        self.library.set_exclusion(&x, on)?;
+        self.mixer.wake();
+        Ok(())
+    }
+
+    /// The good Common Threads a song belongs to: (thread id, title), for its menu.
+    pub fn common_threads(&self, track_id: i64) -> Result<Vec<(String, String)>> {
+        let cfg = self.mixer.config();
+        let snap = self.library.mix_snapshot(0, 0)?;
+        let Some(i) = snap.tracks.iter().position(|t| t.id == track_id) else {
+            return Ok(Vec::new());
+        };
+        Ok(cadenza_mixes::generators::theme::threads_of(&snap, &cfg, i))
+    }
+
+    pub fn mix_settings(&self) -> MixSettings {
+        self.settings().mixes
+    }
+
+    /// Mixes on or off, tuned numbers, parameters.
+    pub fn set_mix_settings(&self, mixes: MixSettings) -> Result<()> {
+        let mut settings = self.settings();
+        settings.mixes = mixes.clone();
+        self.settings.save(&settings)?;
+        if let Ok(mut s) = self.current.lock() {
+            *s = settings;
+        }
+        self.mixer.set_settings(mixes);
+        if let Ok(mut c) = self.scanner.features.config.lock() {
+            *c = self.mixer.config();
+        }
+        (self.scanner.emit)(ApiEvent::MixesChanged);
+        Ok(())
+    }
+
+    /// Plays an edition (its listens record the mix as their source).
+    pub fn play_edition(&self, id: i64, start: usize, shuffle: bool) -> Result<()> {
+        let detail = self.library.edition(id)?;
+        let ids: Vec<i64> = detail
+            .tracks
+            .iter()
+            .filter_map(|t| t.track.as_ref().map(|r| r.id))
+            .collect();
+        self.play_tracks_from(
+            &ids,
+            start,
+            shuffle,
+            PlaySource {
+                kind: "mix".into(),
+                id: Some(detail.edition.mix_id),
+            },
+        )
     }
 
     pub fn playlist(&self, id: i64) -> Result<PlaylistDetail> {
