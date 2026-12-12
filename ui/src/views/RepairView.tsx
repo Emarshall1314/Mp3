@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api';
+import { api, onApiEvent } from '../api';
 import { attempt, useStore } from '../store';
 import type {
+  IdentifyStatus,
   RepairCheck,
   RepairConfidence,
   RepairFinding,
@@ -126,6 +127,34 @@ export function RepairView() {
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [onlyChanges, setOnlyChanges] = useState(false);
   const toast = useStore((s) => s.showToast);
+  const [status, setStatus] = useState<IdentifyStatus | null>(null);
+
+  useEffect(() => {
+    void api.repairStatus().then(setStatus);
+    const off = onApiEvent((e) => {
+      if (e.kind === 'repairProgress') setStatus(e.status);
+    });
+    return () => void off.then((f) => f());
+  }, []);
+
+  const saveSettings = (next: RepairSettings) => {
+    setSettings(next);
+    void attempt(api.setRepairSettings(next));
+  };
+
+  const identify = () => {
+    if (!report) return;
+    const keep = new Set(chosen);
+    void attempt(api.repairIdentify(report.madeAt)).then((r) => {
+      if (!r) return;
+      setReport(r);
+      // Matches found now start ticked like other sure fixes; earlier choices stay.
+      r.findings.forEach((f, i) => {
+        if (i >= report.findings.length && f.confidence === 'high' && f.changes.length) keep.add(i);
+      });
+      setChosen(keep);
+    });
+  };
 
   const choose = (r: RepairReport | null) => {
     setReport(r);
@@ -200,6 +229,36 @@ export function RepairView() {
         says so. Nothing changes until you apply; Revert undoes a whole run. Audio is never touched.
       </p>
       {settings && (
+        <div className="settings-group">
+          <h2>MusicBrainz</h2>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={settings.online}
+              onChange={(e) => saveSettings({ ...settings, online: e.target.checked })}
+            />
+            <span>Look albums up on MusicBrainz</span>
+          </label>
+          <p className="muted small">
+            Sends each album’s title, artist and number of songs to musicbrainz.org, then reads the
+            matching releases. One request a second, as MusicBrainz asks: about 4 seconds an album.
+            A clear match proposes its titles, artists, dates, label and ids; when several releases
+            fit, it says so and changes nothing.
+          </p>
+          {settings.online && (
+            <label className="field-row">
+              <span>Contact (optional)</span>
+              <input
+                value={settings.contact}
+                placeholder="an email or web page, sent so MusicBrainz can reach you"
+                onChange={(e) => setSettings({ ...settings, contact: e.target.value })}
+                onBlur={() => saveSettings(settings)}
+              />
+            </label>
+          )}
+        </div>
+      )}
+      {settings && (
         <label className="check-row">
           <input
             type="checkbox"
@@ -228,6 +287,22 @@ export function RepairView() {
               />
               <span>Only fixes</span>
             </label>
+            {settings?.online &&
+              (status?.running ? (
+                <button className="pill" onClick={() => void attempt(api.repairStop())}>
+                  Stop ({status.done}/{status.total}, ~{Math.ceil(status.etaSecs / 60)} min left)
+                </button>
+              ) : (
+                <button
+                  className="pill"
+                  disabled={report.identified.length >= report.albums}
+                  onClick={identify}
+                >
+                  {report.identified.length > 0 && report.identified.length < report.albums
+                    ? `Continue Lookup (${report.identified.length}/${report.albums})`
+                    : 'Look Up on MusicBrainz'}
+                </button>
+              ))}
             <button className="pill" disabled={chosen.size === 0} onClick={apply}>
               Apply {changeCount} change{changeCount === 1 ? '' : 's'}
             </button>
@@ -242,6 +317,12 @@ export function RepairView() {
               </button>
             )}
           </div>
+          {status && !status.running && status.total > 0 && (
+            <p className="muted small" role="status">
+              MusicBrainz: {status.matched} matched, {status.close} with several close releases
+              {status.error ? ` · stopped: ${status.error}` : ''}
+            </p>
+          )}
           {groups.length === 0 && <p className="muted">Nothing found.</p>}
           {groups.map(([album, idx]) => (
             <div className="settings-group" key={album}>

@@ -24,3 +24,16 @@ Use a **copy** of some music the first time.
    (Likely and Check still wait).
 7. Flags without a fix: no artwork, small artwork, repeated track numbers, two MusicBrainz
    releases in one album, a genre outside your list.
+
+## Step 4 (part 2): MusicBrainz
+
+1. In **Library Repair**, tick **Look albums up on MusicBrainz** (optionally a contact for
+   MusicBrainz). **Check Library**, then **Look Up on MusicBrainz**: about 4 seconds an album,
+   with progress and minutes left. **Stop** halfway; **Continue Lookup** carries on from there
+   (also after restarting Cadenza).
+2. A clear match shows as **Matched online · Sure** with "MusicBrainz release <id>": titles,
+   artists, date, label, catalogue number and ids, each before → after. Values already right
+   aren't listed.
+3. An album with several equally good releases (two pressings) says "Several MusicBrainz releases
+   fit about as well: …" and changes nothing.
+4. Apply and revert as before.

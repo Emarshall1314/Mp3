@@ -1,0 +1,64 @@
+{
+  "id": "22222222-2222-4222-8222-222222222222",
+  "title": "Night Drive (Deluxe Remaster)",
+  "status": "Official",
+  "date": "2020-05-05",
+  "artist-credit": [
+    {
+      "name": "Gamma",
+      "joinphrase": "",
+      "artist": {
+        "id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "name": "Gamma",
+        "sort-name": "Gamma"
+      }
+    }
+  ],
+  "release-group": {
+    "id": "99999999-0000-4000-8000-000000000001",
+    "first-release-date": "2010-03-01"
+  },
+  "media": [
+    {
+      "position": 1,
+      "track-count": 5,
+      "tracks": [
+        {
+          "id": "t2-1",
+          "position": 1,
+          "title": "Night Drive (2020 Remaster)",
+          "length": 203500,
+          "recording": { "id": "r2-1" }
+        },
+        {
+          "id": "t2-2",
+          "position": 2,
+          "title": "Neon (2020 Remaster)",
+          "length": 188000,
+          "recording": { "id": "r2-2" }
+        },
+        {
+          "id": "t2-3",
+          "position": 3,
+          "title": "Tail Lights (2020 Remaster)",
+          "length": 243000,
+          "recording": { "id": "r2-3" }
+        },
+        {
+          "id": "t2-4",
+          "position": 4,
+          "title": "Night Drive (Demo)",
+          "length": 150000,
+          "recording": { "id": "r2-4" }
+        },
+        {
+          "id": "t2-5",
+          "position": 5,
+          "title": "Neon (Live)",
+          "length": 210000,
+          "recording": { "id": "r2-5" }
+        }
+      ]
+    }
+  ]
+}

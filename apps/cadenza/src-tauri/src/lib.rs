@@ -236,6 +236,21 @@ fn repair_apply(app: App<'_>, made_at: u64, findings: Vec<usize>) -> Res<i64> {
     app.repair_apply(made_at, &findings).map_err(e)
 }
 
+#[tauri::command(async)]
+fn repair_identify(app: App<'_>, made_at: u64) -> Res<cadenza_api::RepairReport> {
+    app.repair_identify(made_at).map_err(e)
+}
+
+#[tauri::command]
+fn repair_stop(app: App<'_>) {
+    app.repair_stop();
+}
+
+#[tauri::command]
+fn repair_status(app: App<'_>) -> cadenza_api::IdentifyStatus {
+    app.repair_status()
+}
+
 #[tauri::command]
 fn repair_settings(app: App<'_>) -> cadenza_api::RepairSettings {
     app.repair_settings()
@@ -1072,6 +1087,9 @@ pub fn run() {
             repair_report,
             repair_apply,
             repair_settings,
+            repair_identify,
+            repair_stop,
+            repair_status,
             set_repair_settings,
             voice_listen,
             voice_stop_listening,

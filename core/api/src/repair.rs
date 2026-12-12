@@ -4,13 +4,46 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::{Mutex, PoisonError};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
-use cadenza_repair::{Album, Confidence, Finding, Style, Track};
+use cadenza_repair::musicbrainz::{self, Fetch, Verdict};
+use cadenza_repair::{Album, Check, Confidence, Finding, Source, Style, Track};
 use serde::{Deserialize, Serialize};
 
 use crate::edit::TrackEdit;
-use crate::{Cadenza, Error, Result};
+use crate::{ApiEvent, Cadenza, Error, Result};
+
+/// MusicBrainz allows one request a second per client.
+const MB_GAP: Duration = Duration::from_millis(1_100);
+/// Candidate releases looked up per album.
+const MB_CANDIDATES: usize = 3;
+/// Requests per album, for the estimate: a search and the candidates.
+const MB_REQUESTS_PER_ALBUM: u64 = 1 + MB_CANDIDATES as u64;
+
+/// HTTPS to MusicBrainz at its pace.
+#[derive(Debug)]
+struct Paced {
+    user_agent: String,
+    last: Mutex<Option<Instant>>,
+}
+
+impl Fetch for Paced {
+    fn get(&self, url: &str) -> std::result::Result<(u16, String), String> {
+        {
+            let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(at) = *last {
+                let since = at.elapsed();
+                if since < MB_GAP {
+                    std::thread::sleep(MB_GAP - since);
+                }
+            }
+            *last = Some(Instant::now());
+        }
+        cadenza_ai::transport::get(url, &self.user_agent, Duration::from_secs(30))
+    }
+}
 
 /// Repair's settings on this device.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -19,6 +52,11 @@ pub struct RepairSettings {
     pub style: Style,
     /// Apply high-confidence changes without review. Off unless the owner turns it on.
     pub auto_apply: bool,
+    /// Look albums up on MusicBrainz. Off until the owner turns it on (it sends album titles,
+    /// artists and track counts to musicbrainz.org).
+    pub online: bool,
+    /// Contact for MusicBrainz's user agent (they ask for one: an email or a web page).
+    pub contact: String,
 }
 
 /// One run's findings.
@@ -35,12 +73,40 @@ pub struct RepairReport {
     /// The edit batch each apply made, newest last.
     #[serde(default)]
     pub applied: Vec<i64>,
+    /// Albums already looked up online, so a stopped run resumes where it was.
+    #[serde(default)]
+    pub identified: Vec<i64>,
 }
 
-#[derive(Debug)]
+/// An online lookup in progress (or the last one's end).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IdentifyStatus {
+    pub running: bool,
+    pub done: usize,
+    pub total: usize,
+    /// Seconds left at MusicBrainz's pace.
+    pub eta_secs: u64,
+    pub matched: usize,
+    pub close: usize,
+    pub error: Option<String>,
+}
+
 pub(crate) struct RepairState {
     report: Mutex<Option<RepairReport>>,
     file: PathBuf,
+    status: Mutex<IdentifyStatus>,
+    stop: AtomicBool,
+    /// How lookups reach MusicBrainz; tests put recorded answers here.
+    fetch: Mutex<Option<Arc<dyn Fetch + Send + Sync>>>,
+}
+
+impl std::fmt::Debug for RepairState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RepairState")
+            .field("file", &self.file)
+            .finish_non_exhaustive()
+    }
 }
 
 impl RepairState {
@@ -52,6 +118,9 @@ impl RepairState {
         RepairState {
             report: Mutex::new(report),
             file,
+            status: Mutex::new(IdentifyStatus::default()),
+            stop: AtomicBool::new(false),
+            fetch: Mutex::new(None),
         }
     }
 
@@ -66,22 +135,12 @@ impl RepairState {
 }
 
 impl Cadenza {
-    /// Reads the albums' tags (all albums with `None`) and runs the checks. Network-free.
-    pub fn repair_scan(&self, album_ids: Option<Vec<i64>>) -> Result<RepairReport> {
-        let ids = match album_ids {
-            Some(ids) => ids,
-            None => self
-                .library
-                .voice_names()?
-                .albums
-                .into_iter()
-                .map(|a| a.id)
-                .collect(),
-        };
+    /// The albums' files as Repair sees them: tags, file names, durations, artwork sizes.
+    fn read_albums(&self, ids: &[i64]) -> Result<(Vec<Album>, BTreeMap<i64, String>, usize)> {
         let mut albums = Vec::new();
         let mut titles = BTreeMap::new();
         let mut track_count = 0;
-        for id in ids {
+        for &id in ids {
             let track_ids = self.library.songs_of_album(id)?;
             if track_ids.is_empty() {
                 continue;
@@ -133,6 +192,22 @@ impl Cadenza {
             }
             albums.push(Album { id, folder, tracks });
         }
+        Ok((albums, titles, track_count))
+    }
+
+    /// Reads the albums' tags (all albums with `None`) and runs the checks. Network-free.
+    pub fn repair_scan(&self, album_ids: Option<Vec<i64>>) -> Result<RepairReport> {
+        let ids = match album_ids {
+            Some(ids) => ids,
+            None => self
+                .library
+                .voice_names()?
+                .albums
+                .into_iter()
+                .map(|a| a.id)
+                .collect(),
+        };
+        let (albums, titles, track_count) = self.read_albums(&ids)?;
         let settings = self.settings().repair;
         let findings = cadenza_repair::scan(&albums, &settings.style);
         let report = RepairReport {
@@ -142,6 +217,7 @@ impl Cadenza {
             findings,
             album_titles: titles,
             applied: Vec::new(),
+            identified: Vec::new(),
         };
         self.repair.save(&report);
         *self
@@ -227,6 +303,164 @@ impl Cadenza {
         report.applied.push(batch);
         self.repair.save(report);
         Ok(batch)
+    }
+
+    /// Looks the report's albums up on MusicBrainz, adding a finding for each match (and a flag
+    /// where several releases fit about as well). Blocking: about four seconds an album, with
+    /// progress as [`ApiEvent::RepairProgress`]. Resumes after albums already looked up;
+    /// [`Cadenza::repair_stop`] stops after the current album.
+    pub fn repair_identify(&self, made_at: u64) -> Result<RepairReport> {
+        let settings = self.settings().repair;
+        if !settings.online {
+            return Err(Error::Other(
+                "Turn on MusicBrainz lookups in Library Repair first".into(),
+            ));
+        }
+        let report = self
+            .repair_report()
+            .filter(|r| r.made_at == made_at)
+            .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
+        let todo: Vec<i64> = report
+            .album_titles
+            .keys()
+            .copied()
+            .filter(|id| !report.identified.contains(id))
+            .collect();
+        let fetch: Arc<dyn Fetch + Send + Sync> = self
+            .repair
+            .fetch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+            .unwrap_or_else(|| {
+                let contact = if settings.contact.trim().is_empty() {
+                    "personal music player".to_owned()
+                } else {
+                    settings.contact.trim().to_owned()
+                };
+                Arc::new(Paced {
+                    user_agent: format!("Cadenza/{} ( {contact} )", env!("CARGO_PKG_VERSION")),
+                    last: Mutex::new(None),
+                })
+            });
+        self.repair.stop.store(false, Ordering::Release);
+        let total = todo.len();
+        let mut status = IdentifyStatus {
+            running: true,
+            total,
+            eta_secs: total as u64 * MB_REQUESTS_PER_ALBUM * MB_GAP.as_secs().max(1),
+            ..IdentifyStatus::default()
+        };
+        self.repair_progress(&status);
+        for (i, id) in todo.iter().enumerate() {
+            if self.repair.stop.load(Ordering::Acquire) {
+                break;
+            }
+            let (albums, _, _) = self.read_albums(&[*id])?;
+            let mut found = Vec::new();
+            if let Some(album) = albums.first() {
+                match musicbrainz::identify(album, fetch.as_ref(), MB_CANDIDATES) {
+                    Ok(Verdict::Match { release, .. }) => {
+                        if let Some(f) = musicbrainz::propose(album, &release, Confidence::High) {
+                            found.push(f);
+                        }
+                        status.matched += 1;
+                    }
+                    Ok(Verdict::Close { candidates }) => {
+                        let names: Vec<String> = candidates
+                            .iter()
+                            .map(|(r, score)| {
+                                format!(
+                                    "{} ({}{}, {:.0}%)",
+                                    r.title,
+                                    r.date.clone().unwrap_or_default(),
+                                    r.country
+                                        .as_ref()
+                                        .map(|c| format!(" {c}"))
+                                        .unwrap_or_default(),
+                                    score * 100.0
+                                )
+                            })
+                            .collect();
+                        found.push(Finding {
+                            album_id: album.id,
+                            check: Check::Identified,
+                            confidence: Confidence::Low,
+                            source: Source::MusicBrainz {
+                                release: candidates
+                                    .first()
+                                    .map(|(r, _)| r.id.clone())
+                                    .unwrap_or_default(),
+                            },
+                            reason: format!(
+                                "Several MusicBrainz releases fit about as well: {}",
+                                names.join("; ")
+                            ),
+                            changes: vec![],
+                            tracks: album.tracks.iter().map(|t| t.id).collect(),
+                        });
+                        status.close += 1;
+                    }
+                    Ok(Verdict::None) => {}
+                    Err(e) => {
+                        status.error = Some(e);
+                        break;
+                    }
+                }
+            }
+            {
+                let mut guard = self
+                    .repair
+                    .report
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+                    r.findings.extend(found);
+                    r.identified.push(*id);
+                    self.repair.save(r);
+                }
+            }
+            status.done = i + 1;
+            status.eta_secs = (total - status.done) as u64 * MB_REQUESTS_PER_ALBUM;
+            self.repair_progress(&status);
+        }
+        status.running = false;
+        self.repair_progress(&status);
+        self.repair_report()
+            .ok_or_else(|| Error::Other("report missing".into()))
+    }
+
+    /// Stops an online lookup after the current album; it resumes from there next time.
+    pub fn repair_stop(&self) {
+        self.repair.stop.store(true, Ordering::Release);
+    }
+
+    pub fn repair_status(&self) -> IdentifyStatus {
+        self.repair
+            .status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone()
+    }
+
+    fn repair_progress(&self, status: &IdentifyStatus) {
+        *self
+            .repair
+            .status
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = status.clone();
+        (self.scanner.emit)(ApiEvent::RepairProgress {
+            status: status.clone(),
+        });
+    }
+
+    /// Tests: answer MusicBrainz lookups from recordings.
+    pub fn replace_repair_fetch(&self, fetch: Arc<dyn Fetch + Send + Sync>) {
+        *self
+            .repair
+            .fetch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = Some(fetch);
     }
 
     pub fn repair_settings(&self) -> RepairSettings {

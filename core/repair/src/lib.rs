@@ -4,6 +4,7 @@
 
 pub mod checks;
 pub mod model;
+pub mod musicbrainz;
 pub mod style;
 pub mod text;
 

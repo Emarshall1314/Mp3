@@ -1,0 +1,54 @@
+{
+  "created": "2026-12-12T12:00:00.000Z",
+  "count": 3,
+  "offset": 0,
+  "releases": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "score": 100,
+      "title": "Night Drive",
+      "status": "Official",
+      "date": "2010-03-01",
+      "country": "GB",
+      "track-count": 3,
+      "artist-credit": [
+        {
+          "name": "Gamma",
+          "artist": {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Gamma",
+            "sort-name": "Gamma"
+          }
+        }
+      ],
+      "release-group": { "id": "99999999-0000-4000-8000-000000000001", "primary-type": "Album" }
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "score": 92,
+      "title": "Night Drive (Deluxe Remaster)",
+      "status": "Official",
+      "date": "2020-05-05",
+      "country": "XW",
+      "track-count": 5,
+      "artist-credit": [
+        {
+          "name": "Gamma",
+          "artist": {
+            "id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "name": "Gamma",
+            "sort-name": "Gamma"
+          }
+        }
+      ],
+      "release-group": { "id": "99999999-0000-4000-8000-000000000001", "primary-type": "Album" }
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "score": 40,
+      "title": "Night Drives",
+      "track-count": 12,
+      "artist-credit": [{ "name": "Someone Else" }]
+    }
+  ]
+}

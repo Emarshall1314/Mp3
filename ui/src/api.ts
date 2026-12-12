@@ -69,6 +69,7 @@ import type {
   VoiceSettings,
   RepairReport,
   RepairSettings,
+  IdentifyStatus,
 } from './types';
 
 let opened: Promise<void> | null = null;
@@ -276,6 +277,10 @@ export const api = {
   /// Applies the chosen findings (indexes into the report) as one edit batch; its id.
   repairApply: (madeAt: number, findings: number[]) =>
     invoke<number>('repair_apply', { madeAt, findings }),
+  /// Looks the report's albums up on MusicBrainz (about 4 s an album); resumes where it stopped.
+  repairIdentify: (madeAt: number) => invoke<RepairReport>('repair_identify', { madeAt }),
+  repairStop: () => invoke<null>('repair_stop'),
+  repairStatus: () => invoke<IdentifyStatus>('repair_status'),
   repairSettings: () => invoke<RepairSettings>('repair_settings'),
   setRepairSettings: (repair: RepairSettings) => invoke<null>('set_repair_settings', { repair }),
   /// Understands what was said: the local grammar first, the AI layer if it's on.

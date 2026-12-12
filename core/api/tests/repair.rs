@@ -154,3 +154,141 @@ fn scan_apply_and_revert() {
     // A stale report can't be applied.
     assert!(app.repair_apply(report.made_at + 1, &pick).is_err());
 }
+
+/// MusicBrainz stand-in: a search finding one release, and that release with the fixture
+/// album's own songs and lengths, a label and a date the files don't have.
+struct FakeMb {
+    release: String,
+    asked: Mutex<Vec<String>>,
+}
+
+impl cadenza_api::RepairFetch for FakeMb {
+    fn get(&self, url: &str) -> Result<(u16, String), String> {
+        self.asked.lock().unwrap().push(url.to_owned());
+        if url.contains("/release?query=") {
+            Ok((
+                200,
+                r#"{"releases":[{"id":"55555555-5555-4555-8555-555555555555","score":100,"title":"x"}]}"#
+                    .to_owned(),
+            ))
+        } else if url.contains("/release/55555555") {
+            Ok((200, self.release.clone()))
+        } else {
+            Ok((404, String::new()))
+        }
+    }
+}
+
+#[test]
+fn identify_online_then_apply() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    let count =
+        |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
+    app.add_root(&music).unwrap();
+    wait("first scan", || {
+        count(&|e| matches!(e, ApiEvent::ScanFinished { .. })) >= 1
+    });
+
+    let report = app.repair_scan(None).unwrap();
+    assert!(
+        app.repair_identify(report.made_at).is_err(),
+        "off until turned on"
+    );
+    let mut settings = app.repair_settings();
+    settings.online = true;
+    app.set_repair_settings(settings).unwrap();
+
+    let album_id = *report.album_titles.keys().next().unwrap();
+    let detail = app.album(album_id).unwrap();
+    let tracks: Vec<String> = detail
+        .tracks
+        .iter()
+        .enumerate()
+        .map(|(i, t)| {
+            format!(
+                r#"{{"id":"t{i}","position":{},"title":{},"length":{},"recording":{{"id":"r{i}"}}}}"#,
+                i + 1,
+                serde_json::to_string(&t.title).unwrap(),
+                t.duration_ms
+            )
+        })
+        .collect();
+    let release = format!(
+        r#"{{"id":"55555555-5555-4555-8555-555555555555","title":{},"date":"2001-04-01",
+            "artist-credit":[{{"name":{},"joinphrase":""}}],
+            "label-info":[{{"catalog-number":"FIX-9","label":{{"name":"Fixture Records"}}}}],
+            "media":[{{"position":1,"tracks":[{}]}}]}}"#,
+        serde_json::to_string(&detail.album.title).unwrap(),
+        serde_json::to_string(&detail.album.albumartist).unwrap(),
+        tracks.join(",")
+    );
+    let mb = Arc::new(FakeMb {
+        release,
+        asked: Mutex::new(Vec::new()),
+    });
+    app.replace_repair_fetch(mb.clone());
+
+    let report = app.repair_identify(report.made_at).unwrap();
+    assert_eq!(report.identified, vec![album_id]);
+    let (i, found) = report
+        .findings
+        .iter()
+        .enumerate()
+        .find(|(_, f)| f.check == RepairCheck::Identified)
+        .unwrap();
+    assert_eq!(found.confidence, RepairConfidence::High, "{found:#?}");
+    assert!(
+        found
+            .changes
+            .iter()
+            .any(|c| c.field == "label" && c.after == vec!["Fixture Records".to_owned()])
+    );
+    let status = app.repair_status();
+    assert_eq!((status.done, status.matched, status.running), (1, 1, false));
+    assert!(count(&|e| matches!(e, ApiEvent::RepairProgress { .. })) >= 2);
+
+    // A second run resumes: nothing left to look up.
+    let asked = mb.asked.lock().unwrap().len();
+    app.repair_identify(report.made_at).unwrap();
+    assert_eq!(mb.asked.lock().unwrap().len(), asked);
+
+    let edits = || count(&|e| matches!(e, ApiEvent::EditFinished { .. }));
+    app.repair_apply(report.made_at, &[i]).unwrap();
+    wait("apply", || edits() == 1);
+    let failed: Vec<_> = events
+        .lock()
+        .unwrap()
+        .iter()
+        .filter_map(|e| match e {
+            ApiEvent::EditFinished { report } => Some(report.failed.clone()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert!(
+        failed.is_empty(),
+        "every proposed field is writable: {failed:?}"
+    );
+    let ids: Vec<i64> = detail.tracks.iter().map(|t| t.id).collect();
+    wait("label written", || {
+        app.track_tags(&ids)
+            .unwrap()
+            .iter()
+            .all(|t| t.fields.get("label") == Some(&vec!["Fixture Records".to_owned()]))
+    });
+}

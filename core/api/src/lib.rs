@@ -46,6 +46,7 @@ pub use cadenza_library::{
 };
 pub use cadenza_library::{EditionDetail, EditionSummary, EditionTrack, Exclusion};
 pub use cadenza_library::{Features, ImportReport};
+pub use cadenza_repair::musicbrainz::Fetch as RepairFetch;
 pub use cadenza_repair::{
     Change as RepairChange, Check as RepairCheck, Confidence as RepairConfidence,
     Finding as RepairFinding, Source as RepairSource, Style as RepairStyle,
@@ -58,7 +59,7 @@ pub use edit::{
 pub use features::FeatureStatus;
 pub use loudness::LoudnessStatus;
 pub use mixes::MixInfo;
-pub use repair::{RepairReport, RepairSettings};
+pub use repair::{IdentifyStatus, RepairReport, RepairSettings};
 pub use settings::{Appearance, MixSettings, Settings, Theme};
 pub use sync::{
     Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,
@@ -122,6 +123,10 @@ pub enum ApiEvent {
     LibraryChanged,
     /// Auto-mix editions were made, synced, pinned or removed.
     MixesChanged,
+    /// Library Repair's online lookup moved on.
+    RepairProgress {
+        status: repair::IdentifyStatus,
+    },
     /// The sleep timer or stop-after changed (or fired).
     Timers {
         status: timers::TimerStatus,

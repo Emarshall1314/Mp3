@@ -659,9 +659,17 @@ with AI → Repair without AI → Repair with AI.
       auto-apply of sure fixes, off by default). End-to-end test: break, scan, apply, revert.
 - [x] UI: Library Repair page (Settings → Library Repair, or "open repair" by voice): findings by
       album with before → after, source and confidence; sure fixes pre-ticked; Apply; Revert.
-- [ ] MusicBrainz and AcoustID (Chromaprint on the device), rate limits, resumable runs, Cover
-      Art Archive. Blocked here: those hosts aren't reachable from this environment, so the
-      clients will be tested against synthetic responses until recordings exist.
+- [x] MusicBrainz: search by album title, artist and track count; candidate releases looked up
+      with recordings; each scored against the files (track count, lengths ± 3 s, titles, album
+      title, artist, an existing release id); a clear winner proposes its values (titles,
+      artists, album artist and sort name, numbers and totals, dates, label, catalogue number,
+      barcode, MusicBrainz ids), close calls are flagged without changes. One request a second,
+      progress events, stop and resume (per album, kept on disk). Opt-in: off until turned on in
+      Library Repair. Tested against synthetic MusicBrainz answers (this environment can't reach
+      musicbrainz.org) and end to end through apply. Found on the way: the tag writer follows
+      Picard, so the recording id is written as `musicbrainz_trackid`.
+- [ ] AcoustID (Chromaprint fingerprints on the device) and Cover Art Archive artwork. Blocked
+      here like MusicBrainz; AcoustID also needs a client key.
 - [ ] Style guide editor in the UI (genre list and mapping, Various Artists name).
 
 ### Next

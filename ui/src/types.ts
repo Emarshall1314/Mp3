@@ -239,7 +239,8 @@ export type ApiEvent =
   | { kind: 'editProgress'; status: EditStatus }
   | { kind: 'editFinished'; report: EditReport }
   | { kind: 'sync'; status: SyncStatus }
-  | { kind: 'timers'; status: TimerStatus };
+  | { kind: 'timers'; status: TimerStatus }
+  | { kind: 'repairProgress'; status: IdentifyStatus };
 
 export interface SyncSettings {
   deviceName: string;
@@ -936,6 +937,17 @@ export interface RepairReport {
   findings: RepairFinding[];
   albumTitles: Record<string, string>;
   applied: number[];
+  identified: number[];
+}
+
+export interface IdentifyStatus {
+  running: boolean;
+  done: number;
+  total: number;
+  etaSecs: number;
+  matched: number;
+  close: number;
+  error: string | null;
 }
 
 export interface RepairStyle {
@@ -951,4 +963,6 @@ export interface RepairStyle {
 export interface RepairSettings {
   style: RepairStyle;
   autoApply: boolean;
+  online: boolean;
+  contact: string;
 }
