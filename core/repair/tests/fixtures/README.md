@@ -17,3 +17,7 @@ candidate list.
 
 `synthetic-acoustid-*.json` are AcoustID v2 lookup answers in the documented format
 (`meta=recordings+releaseids`), including an error answer.
+
+Recorded so far (2026-12-12, MusicBrainz web service v2): Kind of Blue (Miles Davis), OK Computer
+(Radiohead), and The Four Seasons (Vivaldi; work and composer relationships). Real facts about
+public releases; no audio.

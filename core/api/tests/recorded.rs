@@ -139,6 +139,19 @@ fn recorded_musicbrainz_releases_parse_and_match() {
             other => panic!("{}: {other:?}", path.display()),
         }
         let f = musicbrainz::propose(&album, &release, Confidence::High).unwrap();
+        // Where MusicBrainz names a composer, it's proposed (classical conventions).
+        let has_composer = release.tracks().any(|(_, m)| {
+            m.recording
+                .as_ref()
+                .is_some_and(|r| !r.composers().is_empty())
+        });
+        if has_composer {
+            assert!(
+                f.changes.iter().any(|c| c.field == "composer"),
+                "{}: no composer proposed",
+                path.display()
+            );
+        }
         // Every proposed value is the release's: titles back to how MusicBrainz writes them.
         for (t, (_, m)) in album.tracks.iter().zip(release.tracks()) {
             let title = f
@@ -296,9 +309,20 @@ fn record_fixtures() {
         let contact = std::env::var("CADENZA_MB_CONTACT")
             .unwrap_or_else(|_| "personal music player".to_owned());
         let agent = format!("Cadenza/{} ( {contact} )", env!("CARGO_PKG_VERSION"));
+        // MusicBrainz: one request a second; "busy" (503) means slow down, so wait longer and
+        // try again a few times.
         let get = |url: &str| {
-            std::thread::sleep(Duration::from_millis(1100)); // MusicBrainz: one a second.
-            cadenza_ai::transport::get(url, &agent, Duration::from_secs(30))
+            let mut wait = Duration::from_millis(1100);
+            let mut last = Err("not tried".to_owned());
+            for _ in 0..6 {
+                std::thread::sleep(wait);
+                last = cadenza_ai::transport::get(url, &agent, Duration::from_secs(30));
+                if !matches!(last, Ok((503, _))) {
+                    break;
+                }
+                wait *= 2;
+            }
+            last
         };
         for pair in albums.split(';').filter(|s| !s.trim().is_empty()) {
             let (album, artist) = pair.split_once('|').unwrap_or((pair, ""));

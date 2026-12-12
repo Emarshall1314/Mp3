@@ -741,8 +741,11 @@ with AI → Repair without AI → Repair with AI.
       `classical_conventions`, and the composer in `a_clear_match_proposes_sourced_values`.
 - [x] The recorder, `cargo xtask record-fixtures`, and replay tests for whatever it records
       (`core/api/tests/recorded.rs`).
-- [ ] Recordings themselves: needs musicbrainz.org allowed and AI keys (Anthropic plus one
-      other provider) in this environment, or the recorder run on the owner's computer.
+- [x] Recorded MusicBrainz releases (Kind of Blue, OK Computer, The Four Seasons): parse, match
+      from sloppy tags and propose their own values, composers included. MusicBrainz's "busy"
+      (503) answers are retried with backoff, in the recorder and in the app.
+- [ ] Recorded AI answers: need AI keys (Anthropic plus one other provider) here, or the
+      recorder run on the owner's computer.
 
 ### Next
 1. **Owner tests**:

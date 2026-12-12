@@ -5,3 +5,6 @@ pnpm-lock.yaml
 apps/cadenza/src-tauri/gen
 docs
 fixtures-out
+
+# Real service answers, kept exactly as received.
+core/repair/tests/fixtures/recorded-*

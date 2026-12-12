@@ -48,7 +48,20 @@ impl Fetch for Paced {
             }
             *last = Some(Instant::now());
         }
-        cadenza_ai::transport::get(url, &self.user_agent, Duration::from_secs(30))
+        // "Busy" (503) is MusicBrainz asking for fewer requests: back off and try again a few
+        // times before giving up on this one.
+        let mut wait = MB_GAP * 2;
+        let mut got = cadenza_ai::transport::get(url, &self.user_agent, Duration::from_secs(30));
+        for _ in 0..4 {
+            if !matches!(got, Ok((503, _))) {
+                break;
+            }
+            std::thread::sleep(wait);
+            wait *= 2;
+            got = cadenza_ai::transport::get(url, &self.user_agent, Duration::from_secs(30));
+            *self.last.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+        }
+        got
     }
 
     fn get_bytes(&self, url: &str) -> std::result::Result<(u16, Vec<u8>), String> {
