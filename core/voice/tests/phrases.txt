@@ -1,0 +1,87 @@
+# Synthesised phrases (as a speech recogniser would transcribe them) and what each must do.
+# Format: transcript | expected
+#   run <action> [<kind>:<id>]   the command runs, on that library item if given
+#   choose <field>               a picker appears
+#   notfound / ai / unsupported  a message, the AI path, or a polite no
+pause | run pause
+Pause the music. | run pause
+stop | run pause
+resume | run resume
+play | run resume
+skip this song | run next
+next track please | run next
+go back | run previous
+previous song | run previous
+turn it up | run volume_up
+louder | run volume_up
+quieter | run volume_down
+set the volume to 40 | run set_volume
+volume seventy percent | run set_volume
+mute | run mute
+shuffle on | run shuffle_on
+turn off shuffle | run shuffle_off
+repeat this song | run repeat_one
+repeat all | run repeat_all
+stop repeating | run repeat_off
+I love this | run favourite current_track:
+remove this from favourites | run unfavourite current_track:
+rate this five stars | run favourite current_track:
+rate this one star | run unfavourite current_track:
+rate this three stars | unsupported
+what's playing | run whats_playing current_track:
+who is this | run whats_playing current_track:
+who produced this? | run question current_track:
+what year is this from | run question current_track:
+what format is this | run question current_track:
+play OK Computer | run play album:1
+play ok computer by radiohead | run play album:1
+Play the album OK Computer. | run play album:1
+play radiohead | run play artist:radiohead
+shuffle radiohead | run shuffle_play artist:radiohead
+play Sigur Ros | run play artist:sigur
+play sigur rose | run play artist:sigur
+play Bjork | run play artist:bjork
+play byork | run play artist:bjork
+play AC DC | run play artist:acdc
+play a c d c | run play artist:acdc
+play nineteen eighty four | run play album:3
+play 1984 by van halen | run play album:3
+play beatles | run play artist:beatles
+play the beatles | run play artist:beatles
+play Abbey Road | run play album:4
+play Ke$ha | run play artist:kesha
+play kesha | run play artist:kesha
+play pink | run play artist:pink
+play blink one eighty two | run play artist:blink
+play led zeppelin four | run play album:7
+play the playlist road trip | run play playlist:9
+play road trip | run play playlist:9
+play some 90s jazz | run play decade:1990|Jazz
+play jazz from the 90s | run play decade:1990|Jazz
+play live | choose target
+play the album live | choose target
+play live by band b | run play album:6
+add this album next | run play_next current_album:
+play Abbey Road next | run play_next album:4
+queue OK Computer | run play_later album:1
+add radiohead to the queue | run play_later artist:radiohead
+stop after this album | run stop_after_album
+stop after this song | run stop_after_track
+sleep in 30 minutes | run sleep
+sleep in an hour | run sleep
+cancel the sleep timer | run cancel_sleep
+start Wind Down | run start_mix
+start the wind down mix | run start_mix
+steady tempo 170 for 30 minutes | run steady_tempo
+make a Common Thread mix from this song | run common_thread current_track:
+add this to Road Trip | run add_to_playlist current_track:
+add this song to the road trip playlist | run add_to_playlist current_track:
+add this to gym | ai
+never play this in mixes | run never_in_mixes current_track:
+play this on the desktop | run play_on_device
+pause the desktop | run pause_device
+continue from my phone | run continue_here
+fix my tags | run open_repair
+play the album with the blue cover I had on last week | ai
+something mellow for a rainy afternoon | ai
+play zzyzx qwerty | ai

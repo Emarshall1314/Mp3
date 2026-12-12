@@ -1,0 +1,228 @@
+# Voice control and Library Repair
+
+Design for the two features in `docs/spec/voice-and-repair-prompt.pdf`, sharing one AI layer.
+Status per step is in `docs/PROGRESS.md`; what to click is in `docs/demos/VOICE.md` and
+`docs/demos/REPAIR.md`.
+
+## What exists to reuse
+
+| Prompt asks for | In the codebase | Reuse |
+|---|---|---|
+| Command system behind menus and shortcuts | `ui/src/shortcuts.ts` (actions with ids), `ui/src/actions.ts` (song menus), every action ends in an `api.*` call | Voice runs the same `api.*` calls from one executor in the UI, so the result and the toast are the same as clicking |
+| Undo | Toasts with an Undo button (`store.toast(msg, action)`); tag edits are batches with `undo_edit` | Voice confirmations are toasts with Undo; Repair applies one edit batch per run, reverted with `undo_edit` |
+| Remote control and handoff | Handoff only: `continue_from(device)` pulls playback from another device over sync (D64). No remote control | "Continue from my phone" uses handoff. "Play this on the desktop" / "pause the desktop" need a small remote command over the sync connection: added in voice step 3 |
+| Batch tag editor (preview, undo, safe writes, history) | `core/api/src/edit.rs`: `TrackEdit`, safe writes (temp file and rename), edit batches with history and undo, sync of edits | Repair builds `TrackEdit`s and applies them as one batch |
+| MusicBrainz and AcoustID lookup | None: only MusicBrainz ids read from tags (`musicbrainz_albumid`, release group) | Repair adds both clients (`core/repair`) |
+| Artwork tools | `ArtworkEditor`, `PictureEdit` in `edit.rs`, art cache and colours in the library | Repair's artwork changes are `PictureEdit`s in the same batch |
+| Library health checks | None yet (planned for M8 in `docs/ROADMAP.md`) | Repair's scan is the health check: deterministic checks over albums |
+| Mixes engine | `core/mixes`, `Cadenza::make_mix`, `common_threads`, steady tempo generator | "Start Wind Down", "steady tempo 170 for 30 minutes", "Common Thread from this song" call these |
+| Settings | `core/api/src/settings.rs`, one JSON file | AI settings (modes, providers, models, budget, prices) live there; keys never do |
+| Keychain storage | None: D57 kept the sync key in a private file to avoid keychains | API keys go in the OS keychain where one exists (D65), else a private file |
+| Sleep timer, stop after | None | Added to the player for voice step 2 |
+
+## Architecture
+
+```
+            ┌─────────────── UI (React) ───────────────┐
+ mic button │ VoiceBar: listening, transcript, result, │  Repair view: scan, report,
+ shortcut   │ Undo, pickers; executor → api.* calls    │  review, apply, inbox
+            └──────────┬───────────────────────────────┘
+       Android plugin  │ invoke
+  SpeechRecognizer ────┤
+   (on device)         ▼
+            ┌──────── core/api (Cadenza) ──────────────┐
+            │ voice_interpret, voice_pick, voice_facts  │
+            │ repair_scan/identify/propose/apply        │
+            │ ai_settings, ai_set_key, ai_log, ai_check │
+            └──┬──────────────┬───────────────┬─────────┘
+               ▼              ▼               ▼
+         core/voice      core/repair       core/ai
+         grammar,        checks, MB/AID    modes, adapters,
+         matcher,        clients, match,   log, budget, cache,
+         schema,         propose, style    keys, capability
+         resolve         guide             check
+```
+
+- `core/ai` knows nothing about music. Callers give it a system prompt, the user content, one
+  tool schema, and a one-line summary of what is sent; it returns a validated JSON value.
+- `core/voice` is pure: transcript in, `Outcome` out. It never touches audio, files or the
+  network. The api glue builds its `Context` (names from the library) and runs the AI request.
+- `core/repair` is pure apart from its HTTP clients, which take a transport so tests replay
+  recorded responses.
+
+## Shared AI layer (`core/ai`)
+
+- **Modes per feature**: Off, Local only, Cloud allowed (default). Cloud allowed falls back to the
+  local provider until a key exists (`FeatureAi::route`). Everything without AI works in every mode.
+- **Providers**: one adapter interface (`adapters::build` / `adapters::parse`) over Anthropic
+  (Messages API), OpenAI (chat completions), Google Gemini (generateContent), any
+  OpenAI-compatible server, and Ollama (its OpenAI-compatible endpoint). LM Studio is
+  OpenAI-compatible at its local address. Model names and addresses are settings; `AiConfig`
+  only suggests a starting model.
+- **Structured output**: every request carries exactly one tool whose schema is strict-compatible
+  (all properties required, nullable when optional, no extras). Anthropic: strict tool with
+  `tool_choice: auto` (forcing a tool is rejected by current models; the system prompt requires
+  it and prose counts as no answer), plus the server-side refusal fallback. OpenAI: forced
+  function with `strict: true`. Gemini: function calling in `ANY` mode with the schema converted
+  to its OpenAPI subset. Every answer is validated against the schema before use.
+- **Capability check**: when a model is picked, a few probe requests (from each feature) run on
+  it and are validated; settings shows which feature needs it can't meet.
+- **On-device model**: none bundled yet. Local servers (Ollama, LM Studio) serve as "local". When
+  the chosen model can't handle a request (invalid or no structured answer), the app says so
+  instead of guessing.
+- **Minimal data**: see "What leaves the device" below.
+- **Request log**: `<data>/ai-log.jsonl`, every request with time, feature, provider, host,
+  model, the summary, the exact user content sent, tokens, cost and outcome. Never the key.
+  Settings shows it with a plain-language summary per feature.
+- **Cost**: per-model prices in `AiConfig.prices` (editable), unknown models priced at a
+  conservative fallback so the cap still means something. A monthly cap (default $5) blocks
+  cloud requests once reached. Repair shows an estimate before runs over 20 albums. Answers are
+  cached by (feature, provider, model, schema, prompt, content), so an album isn't paid for twice.
+- **Keys**: OS keychain (macOS Keychain, Windows Credential Manager, Linux Secret Service) via
+  `keyring`; Android and keychain-less Linux use a private file in the data folder. Syncing keys to
+  other devices is an opt-in setting (sync step: keys travel only over the encrypted device link).
+
+All numbers are in `core/ai/src/config.rs` (`AiConfig`), overridable from settings.
+
+## Voice
+
+### Listening
+- Push-to-talk: mic button in the player bar and Now Playing; on desktop a global shortcut (hold
+  to talk or tap to toggle).
+- Speech to text on the device: Android's `SpeechRecognizer` with `EXTRA_PREFER_OFFLINE` in the
+  system language, through the app's Android plugin. (Desktop speech to text — whisper.cpp — is
+  out of scope for now, per the owner: "just build it for android for now". Desktop can type a
+  command into the same box.)
+- Ducking: playback volume drops while listening and is restored after; the signal path shows a
+  "Voice ducking" stage while it lasts.
+- Wake word (step 3): optional, off by default, on-device only, with a clear indicator and a
+  one-tap off.
+
+### Understanding
+1. **Grammar** (`core/voice/src/grammar.rs`): transport, volume, shuffle, repeat, favourite, rate,
+   queue, stop-after, sleep, what's playing, questions, add to playlist, never in mixes, start a
+   mix, steady tempo, Common Thread, devices, Repair. Instant and offline.
+2. **Matching** (`matcher.rs`): names folded (no accents or case, symbols spelled out —
+   "Ke$ha" → "kesha", "P!nk" → "pink", "&" → "and" — spoken numbers and Roman numerals as digits,
+   spelled-out letters joined), then scored by Jaro–Winkler on the words and on the joined
+   letters, a sound-alike key, and word coverage. Aliases (sort names, MusicBrainz aliases once
+   Repair has fetched them, spoken aliases the owner adds) count as names. A match is taken without
+   asking only when it's ≥ 0.90 and 0.05 ahead of the next and isn't the same name and artist.
+3. **AI path** (`ai.rs`): when the grammar doesn't understand or a name isn't found, the
+   transcript and up to 8 candidate names go to the AI layer, which fills in the same schema.
+4. **Resolve** (`resolve.rs`): ids for names, a picker for close matches ("Which Live?"), the
+   confirmation sentence, or a message.
+
+### Command schema
+
+One flat object (`core/voice/src/schema.rs`, `intent_schema()`), every field present, null when
+unused:
+
+| Field | Meaning |
+|---|---|
+| `action` | play, shuffle_play, pause, resume, next, previous, set_volume, volume_up, volume_down, mute, shuffle_on/off, repeat_off/all/one, favourite, unfavourite, rate, play_next, play_later, stop_after_track, stop_after_album, sleep, cancel_sleep, whats_playing, question, add_to_playlist, never_in_mixes, start_mix, steady_tempo, common_thread, play_on_device, pause_device, resume_device, continue_here, open_repair, clarify, unsupported |
+| `kind` | album, artist, track, playlist, mix, genre, decade, current_track, current_album, current_artist, search, history, device |
+| `name`, `artist` | the thing as meant; artist narrows albums and tracks |
+| `candidate` | index of the chosen candidate (names then come from it exactly) |
+| `number` | volume 0–100, stars 1–5, tempo BPM |
+| `minutes` | sleep timer, mix length |
+| `device`, `playlist`, `mix` | names for those actions |
+| `question` | producer, composer, year, format, label, genre, album, artist, other |
+| `since_days`, `until_days`, `colour` | history requests: a window in days ago and an artwork colour family; the app runs the query on its own database |
+| `decade` | "90s jazz": 1990 with `name` "jazz" |
+| `ask` | the clarifying question, or the reason for unsupported |
+
+Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favourites (4–5),
+1–2 stars removes the favourite, 3 says so.
+
+### Feedback and safety
+- Every result shows the transcript and the action ("Playing OK Computer by Radiohead") in a
+  toast with Undo, announced to screen readers (`aria-live`). Spoken replies are optional
+  (hands-free mode) through the platform's speech synthesis.
+- Undo restores what the action changed: the queue and position for play/queue actions, the
+  previous volume/shuffle/repeat, the favourite flag, the playlist item, the exclusion.
+- Voice never edits tags in bulk: "fix my tags" opens Repair. Nothing voice can do deletes files
+  or playlists; anything destructive added later goes through the on-screen confirmation.
+
+## Library Repair
+
+### Pipeline
+1. **Scan** (no network): deterministic checks per album — missing or inconsistent album artist
+   (an album that looks like it's by a featured artist), split albums (same title and album
+   artist split by year, disc or artist credit), merged releases (duplicate track numbers,
+   conflicting MusicBrainz ids), missing track/disc numbers and totals, titles carrying track
+   numbers or version info ("01 - Song (Remastered 2011) [Bonus]"), "The" and accent variants of
+   the same artist across the library, compilation flags vs. many track artists, genres outside the
+   genre list, mis-encoded text (UTF-8 read as Latin-1: "BjÃ¶rk"), missing or small artwork.
+2. **Identify**: AcoustID fingerprints (Chromaprint computed on the device from decoded audio;
+   audio is never uploaded — only the fingerprint and duration go to AcoustID) and MusicBrainz
+   search by tags, then a score per candidate release from track count, durations (± 3 s), titles,
+   and existing ids. A clear winner is taken; when candidates are close, the AI compares them
+   against the files' evidence and picks one or abstains.
+3. **Propose**: field-level changes from the matched release and the style guide. The AI may tidy
+   text the sources don't settle (capitalisation, where "feat." goes), choosing only between
+   sourced values or reformatting existing text.
+4. **Review**: a report grouped by album: before → after, the source (MusicBrainz release id,
+   AcoustID, existing tag, style guide), confidence (high/medium/low) and a one-line reason.
+5. **Apply**: one edit batch through `edit.rs` (safe writes, history, sync); "Revert this run"
+   undoes the batch.
+
+### Rules
+- **Grounding**: every factual value (dates, credits, track lists, ids) comes from a source record
+  or an existing tag, and the report names it. No source: the value stays and is flagged.
+- **Auto-apply**: off by default; when on, only high-confidence changes apply; medium and low wait.
+- **Artwork**: front cover from the Cover Art Archive for the matched release, checked against the
+  current artwork by perceptual hash (a different picture is flagged, not applied). Never generated
+  or upscaled; if nothing better exists, flagged.
+- **Rate limits**: MusicBrainz one request per second, AcoustID three per second; runs are
+  resumable (progress saved per album) and show an estimated time.
+- **Audio untouched**: only tags and pictures are written.
+
+### Style guide
+"The" handling and sort names; capitalisation (title case with exceptions, or as released);
+featured artists in the artist field or the title; version info in its own field or the title; a
+genre list with a mapping; original year or release year; classical work/movement/composer;
+fill a missing album artist; join albums split by inconsistent years.
+
+### When it runs
+On demand for a selection or the whole library; optionally on new imports, which land in a
+"Needs review" inbox.
+
+## What leaves the device
+
+| Feature | Destination | Exactly what is sent |
+|---|---|---|
+| Voice, AI path | The chosen AI provider (cloud only in Cloud mode) | The transcript text, whether something is playing (yes/no), and up to 8 candidate names (kind, name, artist). No audio, no history, no file paths |
+| Voice, history requests | Nothing extra | The model returns a query (days ago, colour); the app runs it against the local database |
+| Repair, identify | AcoustID (`api.acoustid.org`) | Per track: the Chromaprint fingerprint and the duration. The app's AcoustID client key |
+| Repair, identify | MusicBrainz (`musicbrainz.org`) | Search terms from one album's tags (album, artist, track count) and release ids; a user agent naming the app |
+| Repair, artwork | Cover Art Archive (`coverartarchive.org`) | The MusicBrainz release id |
+| Repair, AI | The chosen AI provider | One album at a time: tags, file names (not paths), durations, folder name, and the candidate releases' track lists |
+| Keys | Only the provider they belong to | In the request header; never logged |
+
+## Recorded responses
+
+Tests never use the network. Responses are replayed from files: `recorded-*` were captured from
+the real service (with keys removed), `synthetic-*` are hand-written in the service's documented
+format until a recording exists. This environment blocks musicbrainz.org, api.acoustid.org and
+coverartarchive.org, and has no AI keys, so the first fixtures are synthetic; the recording
+script (`cargo run -p xtask -- record-fixtures`) replaces them when those hosts and keys are
+available.
+
+## Test plans
+
+- **AI layer** (`core/ai`): request shapes for every provider; parsing answers, refusals, prose,
+  truncation and errors from each; routing (cloud falls back to local without a key); the log
+  never holds a key; budget cap blocks before sending; cache answers without sending; schema
+  validation rejects bad answers.
+- **Voice** (`core/voice/tests`): the phrase table (`phrases.txt`, 80+ synthesised transcripts with
+  expected outcomes, including tricky names: Sigur Rós, Björk/"byork", AC/DC/"a c d c", Ke$ha,
+  P!nk, blink-182 said as "one eighty two", Led Zeppelin IV said as "four", "nineteen eighty
+  four", two albums called Live). The AI path with answers in Anthropic, Gemini and OpenAI formats:
+  loose history requests, candidate choice, clarifying questions; and what is sent.
+- **Repair** (`core/repair/tests`): a fixture library of generated audio (sine sweeps, no music)
+  with deliberately broken tags covering every check; recorded MusicBrainz, AcoustID and AI
+  responses (AI from at least two providers); proposals checked against an answer key. Gate: at
+  high confidence, ≥ 99% of proposed changes correct, and no ungrounded factual value.
+- **End to end** (`core/api/tests`): interpret → execute → undo for voice; scan → identify →
+  propose → apply → revert for Repair, with the edit batch and history checked.

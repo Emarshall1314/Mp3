@@ -603,6 +603,31 @@ source) and between two paired devices (the first-made edition kept, pins syncin
   seen working only on the synthetic library; the phone layout shows the same pages, untested on
   a phone.
 
+### Voice and Repair (started 2026-12-12; design in `docs/VOICE_AND_REPAIR.md`)
+
+Prompt: `docs/spec/voice-and-repair-prompt.pdf`. Build order: AI layer → voice basics → voice
+with AI → Repair without AI → Repair with AI.
+
+**Step 1, AI layer — in progress.**
+- [x] `core/ai`: per-feature modes (Off / Local only / Cloud allowed, falling back to local until
+      a key exists), provider adapters for Anthropic, OpenAI, Gemini, OpenAI-compatible and Ollama
+      with one strict tool per request, schema validation of answers, the request log
+      (`ai-log.jsonl`), monthly budget cap and estimates from editable prices, cached answers,
+      keys in the OS keychain or a private file (D65), the capability check runner. 12 tests.
+- [x] Command schema (`core/voice/src/schema.rs`), with the voice probes for the capability check.
+- [ ] Settings → AI page (modes, providers, models, keys, budget, prices, log), API and Tauri
+      commands, capability check button.
+- [ ] Key sync between devices (opt-in).
+
+**Step 2, voice basics — in progress.**
+- [x] `core/voice`: local grammar, library matching (accents, symbols, spoken numbers, Roman
+      numerals, spelled-out letters, sound-alikes, aliases), resolution with pickers and
+      confirmations, the AI request and answer reading. Phrase table: 82 synthesised transcripts
+      including tricky names, all passing; AI path tested with answers in Anthropic, Gemini and
+      OpenAI formats (synthetic until recorded).
+- [ ] Android speech to text (plugin), mic button, ducking, executor with Undo, sleep timer and
+      stop-after in the player.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).
