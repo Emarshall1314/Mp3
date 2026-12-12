@@ -10,9 +10,9 @@ use std::time::{Duration, Instant};
 
 use cadenza_ai::Feature;
 use cadenza_repair::ai as repair_ai;
-use cadenza_repair::artwork;
 use cadenza_repair::musicbrainz::{self, Fetch, Verdict};
 use cadenza_repair::{Album, Check, Confidence, Finding, Source, Style, Track};
+use cadenza_repair::{acoustid, artwork};
 use serde::{Deserialize, Serialize};
 
 use crate::edit::{PictureEdit, TrackEdit};
@@ -23,6 +23,9 @@ const MB_GAP: Duration = Duration::from_millis(1_100);
 /// Candidate releases looked up per album.
 const MB_CANDIDATES: usize = 3;
 /// Requests per album, for the estimate: a search and the candidates.
+/// The keychain entry for the AcoustID application key.
+const ACOUSTID_KEY: &str = "acoustid";
+
 /// Search, candidate lookups, and the cover listing and image.
 const MB_REQUESTS_PER_ALBUM: u64 = 1 + MB_CANDIDATES as u64 + 2;
 
@@ -66,6 +69,9 @@ pub struct RepairSettings {
     pub online: bool,
     /// Contact for MusicBrainz's user agent (they ask for one: an email or a web page).
     pub contact: String,
+    /// Identify songs by their sound too: Chromaprint fingerprints computed here, looked up on
+    /// AcoustID (sends each sampled song's fingerprint and duration; needs an AcoustID key).
+    pub fingerprints: bool,
     /// Check newly added albums after each library scan; those with findings wait in the
     /// "Needs review" inbox. Off by default.
     pub check_imports: bool,
@@ -372,6 +378,49 @@ impl Cadenza {
         Ok(batch)
     }
 
+    /// Releases a few of the album's songs are on, by their sound: Chromaprint fingerprints
+    /// computed here and looked up on AcoustID. Songs that can't be decoded are skipped; an
+    /// AcoustID error (a bad key) stops the run.
+    fn releases_by_sound(
+        &self,
+        album: &Album,
+        key: &str,
+        fetch: &(dyn Fetch + Send + Sync),
+    ) -> std::result::Result<Vec<String>, String> {
+        let ids: Vec<i64> = acoustid::pick(album.tracks.len())
+            .into_iter()
+            .map(|i| album.tracks[i].id)
+            .collect();
+        let paths = self.editor.tags(&ids).map_err(|e| e.to_string())?;
+        let mut songs = Vec::new();
+        for t in paths {
+            let Ok((fp, secs)) = fingerprint(std::path::Path::new(&t.path)) else {
+                continue;
+            };
+            let (status, body) = fetch.get(&acoustid::lookup_url(key, secs, &fp))?;
+            if status != 200 && status != 400 {
+                return Err(format!("AcoustID answered {status}"));
+            }
+            songs.extend(acoustid::parse(&body)?);
+        }
+        Ok(acoustid::releases(&songs, 3))
+    }
+
+    /// Saves (or with `None` removes) the AcoustID application key, in the same keychain as
+    /// the AI keys. Never in settings or logs.
+    pub fn set_acoustid_key(&self, key: Option<&str>) -> Result<()> {
+        let ai = self.ai();
+        match key.map(str::trim).filter(|k| !k.is_empty()) {
+            Some(k) => ai.secrets().set(ACOUSTID_KEY, k),
+            None => ai.secrets().delete(ACOUSTID_KEY),
+        }
+        .map_err(Error::Other)
+    }
+
+    pub fn has_acoustid_key(&self) -> bool {
+        self.ai().secrets().has(ACOUSTID_KEY)
+    }
+
     /// The matched release's front cover from the Cover Art Archive, compared with the album's
     /// own. `None` when the release has no cover, it can't be read, or nothing needs doing.
     fn repair_cover(
@@ -485,11 +534,22 @@ impl Cadenza {
                 })
             });
         self.repair.stop.store(false, Ordering::Release);
+        let acoustid_key = settings
+            .fingerprints
+            .then(|| self.ai().secrets().get(ACOUSTID_KEY))
+            .flatten()
+            .filter(|k| !k.trim().is_empty());
+        let per_album = MB_REQUESTS_PER_ALBUM
+            + if acoustid_key.is_some() {
+                acoustid::SONGS_PER_ALBUM as u64
+            } else {
+                0
+            };
         let total = todo.len();
         let mut status = IdentifyStatus {
             running: true,
             total,
-            eta_secs: total as u64 * MB_REQUESTS_PER_ALBUM * MB_GAP.as_secs().max(1),
+            eta_secs: total as u64 * per_album * MB_GAP.as_secs().max(1),
             ..IdentifyStatus::default()
         };
         self.repair_progress(&status);
@@ -499,8 +559,20 @@ impl Cadenza {
             }
             let (albums, _, _) = self.read_albums(&[*id])?;
             let mut found = Vec::new();
+            let by_sound = match (albums.first(), acoustid_key.as_deref()) {
+                (Some(album), Some(key)) => {
+                    match self.releases_by_sound(album, key, fetch.as_ref()) {
+                        Ok(ids) => ids,
+                        Err(e) => {
+                            status.error = Some(e);
+                            break;
+                        }
+                    }
+                }
+                _ => Vec::new(),
+            };
             if let Some(album) = albums.first() {
-                match musicbrainz::identify(album, fetch.as_ref(), MB_CANDIDATES) {
+                match musicbrainz::identify_with(album, fetch.as_ref(), MB_CANDIDATES, &by_sound) {
                     Ok(Verdict::Match { release, .. }) => {
                         if let Some(f) = musicbrainz::propose_styled(
                             album,
@@ -796,4 +868,61 @@ fn picture_hash(img: &image::DynamicImage) -> artwork::Pic {
         height: img.height(),
         hash: artwork::dhash(&grey),
     }
+}
+
+/// A song's Chromaprint fingerprint (its first two minutes, as `fpcalc` does) in AcoustID's
+/// text form, and its length in whole seconds.
+pub(crate) fn fingerprint(path: &std::path::Path) -> std::result::Result<(String, u64), String> {
+    use cadenza_decode::{Chunk, SampleFormat};
+    use rusty_chromaprint::{Configuration, FingerprintCompressor, Fingerprinter};
+    let mut dec = cadenza_decode::open(path).map_err(|e| e.to_string())?;
+    let spec = dec.spec().clone();
+    let channels = u32::from(spec.channels.max(1));
+    if matches!(spec.format, SampleFormat::Dsd) {
+        return Err("DSD isn't fingerprinted".into());
+    }
+    let config = Configuration::preset_test2();
+    let mut fp = Fingerprinter::new(&config);
+    fp.start(spec.sample_rate, channels)
+        .map_err(|e| format!("{e:?}"))?;
+    let limit = u64::from(acoustid::SECONDS) * u64::from(spec.sample_rate);
+    let mut frames = 0u64;
+    let mut buf: Vec<i16> = Vec::new();
+    while let Some(chunk) = dec.next_chunk().map_err(|e| e.to_string())? {
+        buf.clear();
+        match (chunk, spec.format) {
+            (Chunk::Int(s), SampleFormat::Int(bits)) => {
+                let bits = u32::from(bits.clamp(1, 32));
+                buf.extend(s.iter().map(|&v| {
+                    if bits > 16 {
+                        (v >> (bits - 16)) as i16
+                    } else {
+                        (v << (16 - bits)) as i16
+                    }
+                }));
+            }
+            (Chunk::Float(s), _) => {
+                buf.extend(s.iter().map(|&v| (v.clamp(-1.0, 1.0) * 32767.0) as i16));
+            }
+            _ => return Err("unsupported samples".into()),
+        }
+        let n = (buf.len() / channels as usize) as u64;
+        let keep = n.min(limit.saturating_sub(frames));
+        fp.consume(&buf[..(keep as usize) * channels as usize]);
+        frames += keep;
+        if frames >= limit {
+            break;
+        }
+    }
+    fp.finish();
+    let print = fp.fingerprint();
+    if print.is_empty() {
+        return Err("too short to fingerprint".into());
+    }
+    let compressed = FingerprintCompressor::from(&config).compress(print);
+    let secs = spec
+        .total_frames
+        .map(|f| f / u64::from(spec.sample_rate.max(1)))
+        .unwrap_or(frames / u64::from(spec.sample_rate.max(1)));
+    Ok((acoustid::encode(&compressed), secs))
 }

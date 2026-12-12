@@ -766,3 +766,171 @@ fn new_albums_land_in_the_inbox() {
     assert!(app.repair_inbox().unwrap().albums.is_empty());
     assert!(app.repair_review_inbox().is_err());
 }
+
+/// MusicBrainz that finds nothing by search, and AcoustID that knows the release.
+struct SoundOnly {
+    mb: FakeMb,
+    asked: Mutex<Vec<String>>,
+}
+
+impl cadenza_api::RepairFetch for SoundOnly {
+    fn get(&self, url: &str) -> Result<(u16, String), String> {
+        self.asked.lock().unwrap().push(url.to_owned());
+        if url.starts_with("https://api.acoustid.org/v2/lookup?") {
+            return Ok((
+                200,
+                r#"{"status":"ok","results":[{"id":"aaaaaaaa-0000-4000-8000-000000000001","score":0.95,
+                    "recordings":[{"id":"r0","releases":[{"id":"55555555-5555-4555-8555-555555555555"}]}]}]}"#
+                    .to_owned(),
+            ));
+        }
+        if url.contains("/release?query=") {
+            return Ok((200, r#"{"releases":[]}"#.to_owned()));
+        }
+        self.mb.get(url)
+    }
+}
+
+/// A generated song: 15 s of 16-bit mono WAV, a melody of sine tones unique to `seed`.
+fn song_wav(path: &std::path::Path, seed: u32) {
+    let rate = 22_050u32;
+    let n = rate * 15;
+    let mut data = Vec::with_capacity(n as usize * 2);
+    for i in 0..n {
+        let t = f64::from(i) / f64::from(rate);
+        let note = (t * 2.0) as u32; // a new note every half second
+        let f = 220.0 * 2f64.powf(f64::from((note * (seed + 3) + seed * 5) % 24) / 12.0);
+        let env = 1.0 - (t * 2.0).fract() * 0.6;
+        let v = (t * f * std::f64::consts::TAU).sin() * 0.4 * env
+            + (t * f * 1.5 * std::f64::consts::TAU).sin() * 0.2 * env;
+        data.extend_from_slice(&((v * 32767.0) as i16).to_le_bytes());
+    }
+    let mut wav = Vec::new();
+    wav.extend_from_slice(b"RIFF");
+    wav.extend_from_slice(&(36 + data.len() as u32).to_le_bytes());
+    wav.extend_from_slice(b"WAVEfmt ");
+    wav.extend_from_slice(&16u32.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes());
+    wav.extend_from_slice(&1u16.to_le_bytes());
+    wav.extend_from_slice(&rate.to_le_bytes());
+    wav.extend_from_slice(&(rate * 2).to_le_bytes());
+    wav.extend_from_slice(&2u16.to_le_bytes());
+    wav.extend_from_slice(&16u16.to_le_bytes());
+    wav.extend_from_slice(b"data");
+    wav.extend_from_slice(&(data.len() as u32).to_le_bytes());
+    wav.extend_from_slice(&data);
+    std::fs::write(path, wav).unwrap();
+}
+
+#[test]
+fn fingerprints_identify_through_acoustid() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    // Three untagged songs in a folder: nothing to search MusicBrainz with.
+    let music = tmp.path().join("music");
+    std::fs::create_dir_all(music.join("Unknown")).unwrap();
+    for i in 1..=3 {
+        song_wav(&music.join(format!("Unknown/track{i}.wav")), i);
+    }
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    app.add_root(&music).unwrap();
+    wait("first scan", || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, ApiEvent::ScanFinished { .. }))
+    });
+    let report = app.repair_scan(None).unwrap();
+    assert_eq!(report.albums, 1, "{report:#?}");
+    let album_id = *report.album_titles.keys().next().unwrap();
+    let detail = app.album(album_id).unwrap();
+    assert_eq!(detail.tracks.len(), 3);
+    let id = "55555555-5555-4555-8555-555555555555";
+    let fetch = Arc::new(SoundOnly {
+        mb: FakeMb {
+            releases: vec![(id.into(), release_for(&detail, id, "GB"))],
+            asked: Mutex::new(Vec::new()),
+        },
+        asked: Mutex::new(Vec::new()),
+    });
+    app.replace_repair_fetch(fetch.clone());
+    app.replace_ai(Ai::new(
+        &tmp.path().join("ai"),
+        AiSettings::default(),
+        Box::new(MemoryStore::default()),
+        Box::new(Replay::new()),
+    ));
+    let mut settings = app.repair_settings();
+    settings.online = true;
+    settings.fingerprints = true;
+    app.set_repair_settings(settings).unwrap();
+
+    // No key: no fingerprints are sent, and the empty search finds nothing.
+    assert!(!app.has_acoustid_key());
+    let r = app.repair_identify(report.made_at).unwrap();
+    assert!(
+        !r.findings
+            .iter()
+            .any(|f| f.check == RepairCheck::Identified)
+    );
+    assert!(
+        !fetch
+            .asked
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|u| u.contains("acoustid"))
+    );
+
+    app.set_acoustid_key(Some("test-client")).unwrap();
+    assert!(app.has_acoustid_key());
+    let report = app.repair_scan(None).unwrap();
+    let r = app.repair_identify(report.made_at).unwrap();
+    let found = r
+        .findings
+        .iter()
+        .find(|f| f.check == RepairCheck::Identified)
+        .unwrap_or_else(|| {
+            panic!(
+                "{:?} {:?}",
+                app.repair_status(),
+                fetch.asked.lock().unwrap()
+            )
+        });
+    assert_eq!(found.confidence, RepairConfidence::High, "{found:#?}");
+    let asked = fetch.asked.lock().unwrap().clone();
+    let lookups: Vec<&String> = asked.iter().filter(|u| u.contains("acoustid")).collect();
+    assert!(!lookups.is_empty() && lookups.len() <= 3, "{lookups:?}");
+    for u in &lookups {
+        // Only the key, the duration and the fingerprint: no names.
+        assert!(
+            u.contains("client=test-client")
+                && u.contains("duration=")
+                && u.contains("fingerprint=AQ")
+        );
+        assert!(!u.contains("track1") && !u.contains("Unknown"), "{u}");
+    }
+    // The same song gives the same fingerprint.
+    let first = lookups[0].clone();
+    let report = app.repair_scan(None).unwrap();
+    app.repair_identify(report.made_at).unwrap();
+    assert!(
+        fetch
+            .asked
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|u| **u == first)
+            .count()
+            >= 2
+    );
+}

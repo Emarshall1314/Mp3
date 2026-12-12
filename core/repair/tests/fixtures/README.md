@@ -11,3 +11,6 @@ The releases, ids and labels below are invented.
 in each provider's documented response format (Anthropic, Gemini, OpenAI). They check that an
 answer from any format is read the same way, including an abstention and an index outside the
 candidate list.
+
+`synthetic-acoustid-*.json` are AcoustID v2 lookup answers in the documented format
+(`meta=recordings+releaseids`), including an error answer.

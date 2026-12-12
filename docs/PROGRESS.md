@@ -668,8 +668,14 @@ with AI → Repair without AI → Repair with AI.
       Library Repair. Tested against synthetic MusicBrainz answers (this environment can't reach
       musicbrainz.org) and end to end through apply. Found on the way: the tag writer follows
       Picard, so the recording id is written as `musicbrainz_trackid`.
-- [ ] AcoustID (Chromaprint fingerprints on the device) and Cover Art Archive artwork. Blocked
-      here like MusicBrainz; AcoustID also needs a client key.
+- [x] AcoustID: opt-in under the MusicBrainz switch. Three songs an album (first, middle,
+      last) are fingerprinted on the device with Chromaprint (rusty-chromaprint, MIT; the first
+      two minutes, as `fpcalc` does) and looked up on AcoustID with only the key, fingerprint
+      and length. Releases most of those songs are on join the MusicBrainz candidates, and a
+      fingerprint match stands in for name evidence (track count and lengths must still fit),
+      so an untagged album can be matched. The AcoustID key is kept in the keychain. Tested
+      with synthetic AcoustID answers and end to end with generated songs (api.acoustid.org is
+      unreachable here, and recording real answers needs a key).
 
 **Step 5, Repair with AI — built; recorded responses pending.**
 - [x] Close calls: when several MusicBrainz releases fit about as well, the Repair AI (if one is

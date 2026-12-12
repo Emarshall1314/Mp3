@@ -236,6 +236,17 @@ fn repair_apply(app: App<'_>, made_at: u64, findings: Vec<usize>) -> Res<i64> {
     app.repair_apply(made_at, &findings).map_err(e)
 }
 
+#[tauri::command]
+fn set_acoustid_key(app: App<'_>, key: Option<String>) -> Res<bool> {
+    app.set_acoustid_key(key.as_deref()).map_err(e)?;
+    Ok(app.has_acoustid_key())
+}
+
+#[tauri::command]
+fn has_acoustid_key(app: App<'_>) -> bool {
+    app.has_acoustid_key()
+}
+
 #[tauri::command(async)]
 fn repair_inbox(app: App<'_>) -> Res<cadenza_api::RepairInbox> {
     app.repair_inbox().map_err(e)
@@ -1105,6 +1116,8 @@ pub fn run() {
             repair_identify,
             repair_tidy,
             repair_inbox,
+            set_acoustid_key,
+            has_acoustid_key,
             repair_review_inbox,
             repair_stop,
             repair_status,

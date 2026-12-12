@@ -148,6 +148,15 @@ export function RepairView() {
   const toast = useStore((s) => s.showToast);
   const [status, setStatus] = useState<IdentifyStatus | null>(null);
   const [inbox, setInbox] = useState<RepairInbox | null>(null);
+  const [hasKey, setHasKey] = useState(false);
+  const [keyDraft, setKeyDraft] = useState('');
+
+  useEffect(() => {
+    void api
+      .hasAcoustidKey()
+      .then(setHasKey)
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     void api
@@ -314,6 +323,60 @@ export function RepairView() {
             A clear match proposes its titles, artists, dates, label and ids; when several releases
             fit, it says so and changes nothing.
           </p>
+          {settings.online && (
+            <>
+              <label className="check-row">
+                <input
+                  type="checkbox"
+                  checked={settings.fingerprints}
+                  onChange={(e) => saveSettings({ ...settings, fingerprints: e.target.checked })}
+                />
+                <span>Also identify songs by their sound (AcoustID)</span>
+              </label>
+              {settings.fingerprints && (
+                <>
+                  <p className="muted small">
+                    Fingerprints three songs an album here (from their first two minutes) and sends
+                    each fingerprint and song length to api.acoustid.org; audio never leaves the
+                    device. Helps with albums whose tags are too poor to search for. Needs an
+                    AcoustID application key (free from acoustid.org), kept in the keychain.
+                  </p>
+                  <label className="field-row">
+                    <span>AcoustID key {hasKey ? '(saved)' : ''}</span>
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      value={keyDraft}
+                      placeholder={hasKey ? 'Enter a new key to replace it' : 'Paste the key'}
+                      onChange={(e) => setKeyDraft(e.target.value)}
+                    />
+                    <button
+                      className="pill"
+                      disabled={!keyDraft.trim()}
+                      onClick={() =>
+                        void attempt(api.setAcoustidKey(keyDraft.trim())).then((ok) => {
+                          if (ok !== undefined) setHasKey(ok);
+                          setKeyDraft('');
+                        })
+                      }
+                    >
+                      Save
+                    </button>
+                    {hasKey && (
+                      <button
+                        className="pill"
+                        onClick={() =>
+                          void attempt(api.setAcoustidKey(null)).then(() => setHasKey(false))
+                        }
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </label>
+                </>
+              )}
+            </>
+          )}
           {settings.online && (
             <label className="field-row">
               <span>Contact (optional)</span>

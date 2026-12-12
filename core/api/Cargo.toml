@@ -8,6 +8,7 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
+rusty-chromaprint = "0.3"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp"] }
 cadenza-ai = { path = "../ai" }
 cadenza-decode = { path = "../decode" }

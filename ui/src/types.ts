@@ -980,6 +980,8 @@ export interface RepairSettings {
   autoApply: boolean;
   online: boolean;
   contact: string;
+  /** Identify songs by their sound: fingerprints looked up on AcoustID (needs a key). */
+  fingerprints: boolean;
   /** Check new albums after each scan; those with findings wait in the inbox. */
   checkImports: boolean;
 }

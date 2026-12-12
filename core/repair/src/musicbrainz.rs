@@ -312,6 +312,13 @@ pub fn pair<'a>(
 
 /// How well a release (looked up, with tracks) fits an album's files, 0–1.
 pub fn score(album: &Album, release: &Release) -> f64 {
+    score_with(album, release, false)
+}
+
+/// As [`score`]. `fingerprinted`: AcoustID put most of the sampled songs on this release, which
+/// identifies the recordings, so it stands in for the name evidence (titles, album title,
+/// artist). The track count and durations must still fit.
+pub fn score_with(album: &Album, release: &Release, fingerprinted: bool) -> f64 {
     if album.tracks.is_empty() {
         return 0.0;
     }
@@ -349,7 +356,13 @@ pub fn score(album: &Album, release: &Release) -> f64 {
         .get("albumartist")
         .or_else(|| first.get("artist"))
         .map_or(0.5, |a| similar(&credit_text(&release.artist_credit), a));
-    0.25 * count + 0.30 * (durations / n) + 0.20 * (titles / n) + 0.15 * album_title + 0.10 * artist
+    let names = 0.20 * (titles / n) + 0.15 * album_title + 0.10 * artist;
+    let names = if fingerprinted {
+        names.max(0.45)
+    } else {
+        names
+    };
+    0.25 * count + 0.30 * (durations / n) + names
 }
 
 /// The verdict on an album's candidates (each looked up, with tracks).
@@ -368,10 +381,15 @@ pub enum Verdict {
 }
 
 pub fn decide(album: &Album, candidates: Vec<Release>) -> Verdict {
+    decide_with(album, candidates, &[])
+}
+
+/// As [`decide`], with the releases AcoustID fingerprints point to.
+pub fn decide_with(album: &Album, candidates: Vec<Release>, fingerprinted: &[String]) -> Verdict {
     let mut scored: Vec<(Release, f64)> = candidates
         .into_iter()
         .map(|r| {
-            let s = score(album, &r);
+            let s = score_with(album, &r, fingerprinted.contains(&r.id));
             (r, s)
         })
         .collect();
@@ -560,22 +578,39 @@ pub fn identify(
     fetch: &dyn Fetch,
     max_candidates: usize,
 ) -> Result<Verdict, String> {
-    let Some(url) = search_url(album) else {
-        return Ok(Verdict::None);
-    };
-    let (status, body) = fetch.get(&url)?;
-    if status != 200 {
-        return Err(format!("MusicBrainz answered {status}"));
+    identify_with(album, fetch, max_candidates, &[])
+}
+
+/// As [`identify`], with release ids found another way (AcoustID fingerprints) looked up first,
+/// so an album with tags too poor to search for can still be matched. They are scored like any
+/// other candidate.
+pub fn identify_with(
+    album: &Album,
+    fetch: &dyn Fetch,
+    max_candidates: usize,
+    also: &[String],
+) -> Result<Verdict, String> {
+    let mut ids: Vec<String> = also.to_vec();
+    if let Some(url) = search_url(album) {
+        let (status, body) = fetch.get(&url)?;
+        if status != 200 {
+            return Err(format!("MusicBrainz answered {status}"));
+        }
+        let mut found = parse_search(&body)?;
+        found.retain(|r| r.score.unwrap_or(100) >= 50);
+        found.truncate(max_candidates);
+        for r in found {
+            if !ids.contains(&r.id) {
+                ids.push(r.id);
+            }
+        }
     }
-    let mut found = parse_search(&body)?;
-    found.retain(|r| r.score.unwrap_or(100) >= 50);
-    found.truncate(max_candidates);
     let mut full = Vec::new();
-    for r in found {
-        let (status, body) = fetch.get(&lookup_url(&r.id))?;
+    for id in ids {
+        let (status, body) = fetch.get(&lookup_url(&id))?;
         if status == 200 {
             full.push(parse_release(&body)?);
         }
     }
-    Ok(decide(album, full))
+    Ok(decide_with(album, full, also))
 }

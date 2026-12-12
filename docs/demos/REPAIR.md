@@ -92,3 +92,13 @@ Use a **copy** of some music the first time.
 3. Tick **Sort "The Beatles" as "Beatles, The"**: songs without sort names get them (likely).
 4. Tick **Title case** and add "iPhone" to **Keep these words as written**, then **Tidy Text
    with AI** on an album with lower-case words in its titles.
+
+### AcoustID
+
+1. Get an application key at acoustid.org (free). In Library Repair, with MusicBrainz on, tick
+   **Also identify songs by their sound**, paste the key, **Save**: it shows "(saved)", never
+   the key.
+2. Strip the tags from a copy of an album MusicBrainz knows (or use one with poor tags) and
+   **Look Up on MusicBrainz**: it should match from the songs' sound alone. Settings → AI →
+   Request log doesn't show these (they aren't AI requests); nothing but fingerprints and
+   lengths is sent.

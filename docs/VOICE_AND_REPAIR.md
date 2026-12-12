@@ -204,7 +204,7 @@ On demand for a selection or the whole library; optionally on new imports, which
 |---|---|---|
 | Voice, AI path | The chosen AI provider (cloud only in Cloud mode) | The transcript text, whether something is playing (yes/no), and up to 8 candidate names (kind, name, artist). No audio, no history, no file paths |
 | Voice, history requests | Nothing extra | The model returns a query (days ago, colour); the app runs it against the local database |
-| Repair, identify | AcoustID (`api.acoustid.org`) | Per track: the Chromaprint fingerprint and the duration. The app's AcoustID client key |
+| Repair, identify (opt-in) | AcoustID (`api.acoustid.org`) | For three songs an album: the Chromaprint fingerprint (first two minutes) and the duration. The AcoustID key the owner saved |
 | Repair, identify | MusicBrainz (`musicbrainz.org`) | Search terms from one album's tags (album, artist, track count) and release ids; a user agent naming the app |
 | Repair, artwork | Cover Art Archive (`coverartarchive.org`) | The MusicBrainz release id |
 | Repair, AI | The chosen AI provider | One album at a time: tags, file names (not paths), durations, folder name, and the candidate releases' track lists |

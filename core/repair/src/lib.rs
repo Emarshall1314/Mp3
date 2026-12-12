@@ -2,6 +2,7 @@
 //! with its source and a confidence. This crate decides; the API crate reads the files, runs
 //! the online lookups and applies chosen changes as one undoable edit batch.
 
+pub mod acoustid;
 pub mod ai;
 pub mod artwork;
 pub mod checks;
