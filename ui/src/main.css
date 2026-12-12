@@ -6106,3 +6106,91 @@ kbd {
   margin: 0 calc(-1 * var(--space-4));
   pointer-events: none;
 }
+
+/* Choosing: the choices take the whole screen, big enough to read at a glance. */
+.assistant[data-choosing] .assistant-scrim {
+  background: color-mix(in srgb, var(--color-bg) 94%, transparent);
+}
+
+.assistant[data-choosing] .assistant-panel {
+  top: 0;
+  padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+}
+
+.assistant[data-choosing] .assistant-words {
+  font-size: 34px;
+}
+
+.assistant[data-choosing] .assistant-choices {
+  flex: 1;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  align-self: stretch;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Each choice gets an equal share of the screen's height (scrolling only past six). */
+.assistant[data-choosing] .assistant-choices li {
+  flex: 1 1 0;
+  min-height: 96px;
+  max-height: 200px;
+  display: flex;
+}
+
+.assistant[data-choosing] .assistant-choices button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-4);
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-l);
+}
+
+.assistant-choices b {
+  display: none;
+}
+
+.assistant[data-choosing] .assistant-choices b {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  font-size: 24px;
+  color: #fff;
+  background: var(--color-accent);
+}
+
+.assistant[data-choosing] .assistant-choices span {
+  overflow: hidden;
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.assistant[data-choosing] .assistant-choices small {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 19px;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.assistant[data-choosing] .assistant-choices :is(span, small) {
+  min-width: 0;
+}
+
+.assistant[data-choosing] .assistant-waves {
+  height: 100px;
+  flex: none;
+}

@@ -103,7 +103,12 @@ export function Assistant() {
   const status =
     options.length > 0 ? 'Which one?' : phase === 'listening' && !heard ? 'Listening…' : '';
   return (
-    <div className="assistant" role="dialog" aria-label="Voice">
+    <div
+      className="assistant"
+      role="dialog"
+      aria-label="Voice"
+      data-choosing={options.length > 0 || undefined}
+    >
       <button className="assistant-scrim" aria-label="Stop" onClick={stopVoice} />
       <div className="assistant-panel">
         <button className="assistant-close icon-button" aria-label="Close" onClick={stopVoice}>
@@ -114,9 +119,10 @@ export function Assistant() {
         </p>
         {options.length > 0 && (
           <ul className="assistant-choices">
-            {options.slice(0, 6).map((c) => (
+            {options.slice(0, 6).map((c, i) => (
               <li key={`${c.kind}:${c.id}`}>
                 <button onClick={() => tapChoice(c)}>
+                  <b aria-hidden>{i + 1}</b>
                   <span>{c.label}</span>
                   <small>
                     {[KINDS[c.kind], ...(c.detail ?? '').split(' · ').slice(0, 2)]

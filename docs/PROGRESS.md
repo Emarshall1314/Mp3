@@ -773,7 +773,7 @@ with AI → Repair without AI → Repair with AI.
       requests close at once with a brief spoken reply ("Got it", "Volume 40%", "Sorry, I didn't
       catch that") through Android's own text-to-speech. When a name could mean several things it
       asks "Which one: the album, or the song?" aloud and listens for the answer ("the album",
-      "the second one", "the Amy Winehouse one"); the choices also show as chips to tap.
+      "the second one", "the Amy Winehouse one"); the choices fill the screen, large and numbered, to read at a glance or tap.
       Listening ends 0.35 s after the recogniser hears the end of speech, or 0.9 s after the words
       stop changing, rather than at the recogniser's own (seconds-long) silence timeout. Tests:
       `ui/src/voice/choose.test.ts`.
