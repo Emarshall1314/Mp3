@@ -117,6 +117,7 @@ export function VoiceSettings() {
               pill beside the microphone shows it’s on; tap the pill to turn it off. The first time,
               it downloads a 40 MB speech model (Vosk, from alphacephei.com).
             </p>
+            <AssistantButton />
           </>
         )}
       </div>
@@ -199,5 +200,40 @@ export function VoiceSettings() {
         </button>
       </div>
     </>
+  );
+}
+
+/** Holding the power button to talk to Cadenza: whether it's set up, and where to set it. */
+function AssistantButton() {
+  const [held, setHeld] = useState<boolean | null>(null);
+  useEffect(() => {
+    const check = () => void api.assistantStatus().then(setHeld, () => setHeld(null));
+    check();
+    // Re-checked on coming back from Android's settings.
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, []);
+  return (
+    <div className="field-note">
+      <div className="check-row">
+        <span>
+          Hold the power button to talk:{' '}
+          {held ? <strong>✓ Cadenza is the phone’s assistant</strong> : 'not set up'}
+        </span>
+      </div>
+      <p className="muted small">
+        Choose Cadenza as the <em>Digital assistant app</em> in Android’s default apps. On a
+        Samsung, then set Settings → Advanced features → Side button → Press and hold to{' '}
+        <em>Digital assistant</em> (instead of Bixby); older One UI versions only offer Bixby or the
+        power menu there. Holding the button then opens Cadenza listening.
+      </p>
+      <button className="text-button" onClick={() => void attempt(api.openAssistantSettings())}>
+        {held ? 'Change in Android settings' : 'Set up in Android settings'}
+      </button>
+    </div>
   );
 }

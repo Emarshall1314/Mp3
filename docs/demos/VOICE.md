@@ -18,6 +18,10 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
    music", "play something upbeat", "play music to study to": each plays about an hour (open
    the queue: a couple of songs per album, many artists, no artist twice in a row), not every
    song that fits. "Play the song Rock n Roll" still plays the song.
+   - Hold the power button instead: Settings → Voice → "Set up in Android settings", choose
+     Cadenza as the Digital assistant app, and (Samsung) Settings → Advanced features → Side
+     button → Press and hold → Digital assistant. Back in Cadenza the setting shows "✓ Cadenza
+     is the phone's assistant". Close Cadenza, hold the power button: it opens listening.
    - For fully offline recognition the phone needs its offline language pack (Settings → System →
      Languages → On-device speech, or Google app → Settings → Voice → Offline speech recognition).
      Without one, Android may send the audio to Google; the error says so if it can't.

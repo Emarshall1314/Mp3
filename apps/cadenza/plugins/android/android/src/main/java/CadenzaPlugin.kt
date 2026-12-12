@@ -58,6 +58,8 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7301)
         }
         PlaybackService.watch(activity.applicationContext)
+        // Opened by holding the power button (Cadenza as the digital assistant).
+        noteAssist(activity.intent)
         // Android drops multicast packets unless an app holds this lock, and mDNS (finding the
         // other devices to sync with) is multicast. Held while the app runs.
         val wifi = activity.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
@@ -321,6 +323,61 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
     fun wakeResume(invoke: Invoke) {
         activity.runOnUiThread { wake.resume() }
         invoke.resolve()
+    }
+
+    /** Set when the phone's assistant button opened Cadenza; the app takes it once. */
+    private var assistPending = false
+
+    private fun noteAssist(intent: Intent?) {
+        if (intent?.getBooleanExtra(AssistActivity.EXTRA_ASSIST, false) != true) return
+        intent.removeExtra(AssistActivity.EXTRA_ASSIST)
+        assistPending = true
+        trigger("assist", JSObject())
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        noteAssist(intent)
+    }
+
+    /** Whether the assistant button opened Cadenza since last asked (then forgets it). */
+    @Command
+    fun takeAssist(invoke: Invoke) {
+        activity.runOnUiThread {
+            val pending = assistPending
+            assistPending = false
+            invoke.resolve(JSObject().put("pending", pending))
+        }
+    }
+
+    /** Whether Cadenza is the phone's digital assistant (Android 10+; false when unknown). */
+    @Command
+    fun assistantStatus(invoke: Invoke) {
+        val held = if (Build.VERSION.SDK_INT >= 29) {
+            activity.getSystemService(android.app.role.RoleManager::class.java)
+                ?.isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT) == true
+        } else {
+            false
+        }
+        invoke.resolve(JSObject().put("held", held))
+    }
+
+    /**
+     * Opens Android's default-apps settings, where "Digital assistant app" is chosen (the
+     * assistant role can't be granted from inside an app).
+     */
+    @Command
+    fun openAssistantSettings(invoke: Invoke) {
+        val tries = listOf(
+            Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS),
+            Intent(Settings.ACTION_VOICE_INPUT_SETTINGS),
+            Intent(Settings.ACTION_SETTINGS),
+        )
+        val opened = tries.any { i ->
+            runCatching {
+                activity.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.isSuccess
+        }
+        invoke.resolve(JSObject().put("opened", opened))
     }
 
     // Only while Cadenza is on screen.

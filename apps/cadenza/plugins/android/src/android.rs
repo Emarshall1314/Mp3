@@ -77,6 +77,32 @@ impl<R: Runtime> Storage<R> {
         Ok(())
     }
 
+    /// Whether the phone's assistant button (hold the power button) opened Cadenza since last
+    /// asked; asking clears it.
+    pub fn take_assist(&self) -> Result<bool, PluginInvokeError> {
+        #[derive(serde::Deserialize)]
+        struct Out {
+            pending: bool,
+        }
+        Ok(self.0.run_mobile_plugin::<Out>("takeAssist", ())?.pending)
+    }
+
+    /// Whether Cadenza is the phone's digital assistant app.
+    pub fn assistant_status(&self) -> Result<bool, PluginInvokeError> {
+        #[derive(serde::Deserialize)]
+        struct Out {
+            held: bool,
+        }
+        Ok(self.0.run_mobile_plugin::<Out>("assistantStatus", ())?.held)
+    }
+
+    /// Opens Android's default-apps settings, where the digital assistant app is chosen.
+    pub fn open_assistant_settings(&self) -> Result<(), PluginInvokeError> {
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("openAssistantSettings", ())?;
+        Ok(())
+    }
+
     /// Says a short reply with the system's text-to-speech; returns once it has been said.
     pub fn speak(&self, text: &str) -> Result<(), PluginInvokeError> {
         #[derive(serde::Serialize)]

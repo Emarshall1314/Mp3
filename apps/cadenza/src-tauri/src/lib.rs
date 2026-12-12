@@ -959,6 +959,49 @@ fn voice_wake(handle: AppHandle, on: bool) -> Res<()> {
     }
 }
 
+/// Android: whether holding the power button (Cadenza as the digital assistant) opened the
+/// app since last asked. Always false elsewhere.
+#[tauri::command(async)]
+fn voice_take_assist(handle: AppHandle) -> Res<bool> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).take_assist().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(false)
+    }
+}
+
+/// Android: whether Cadenza is the phone's digital assistant app.
+#[tauri::command(async)]
+fn assistant_status(handle: AppHandle) -> Res<bool> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).assistant_status().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(false)
+    }
+}
+
+/// Android: opens the settings page where the digital assistant app is chosen.
+#[tauri::command(async)]
+fn open_assistant_settings(handle: AppHandle) -> Res<()> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).open_assistant_settings().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(())
+    }
+}
+
 /// Android: listens for the wake word again after a command.
 #[tauri::command(async)]
 fn voice_wake_resume(handle: AppHandle) -> Res<()> {
@@ -1207,6 +1250,9 @@ pub fn run() {
             voice_stop_speaking,
             voice_wake,
             voice_wake_resume,
+            voice_take_assist,
+            assistant_status,
+            open_assistant_settings,
             voice_pick,
             voice_settings,
             set_voice_settings,

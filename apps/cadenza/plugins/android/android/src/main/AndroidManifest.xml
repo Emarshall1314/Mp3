@@ -31,6 +31,24 @@
     </queries>
 
     <application>
+        <!-- The phone's digital assistant (hold the power button): when chosen in Settings →
+             Apps → Default apps, this opens Cadenza listening. -->
+        <activity
+            android:name="app.cadenza.android.AssistActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VOICE_COMMAND" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <service
             android:name="app.cadenza.android.PlaybackService"
             android:exported="false"

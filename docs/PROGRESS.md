@@ -831,6 +831,12 @@ with AI → Repair without AI → Repair with AI.
       it was still talking, and the phone reported a long list finished after 8 seconds while
       still reading it; now any answer or tap stops speech, and a reply isn't counted finished
       while the phone is still speaking it.
+- [x] Hold the power button to talk (Android). Cadenza registers as a digital assistant app
+      (`AssistActivity`, the `ASSIST` and `VOICE_COMMAND` intents); chosen in Android's default
+      apps, holding the power button (or the assistant gesture) opens Cadenza already listening,
+      from a cold start too. Voice settings show whether it's set up and open the right page.
+      Samsung phones also need Side button → Press and hold → Digital assistant, which older One
+      UI versions don't offer (only Bixby or the power menu).
 
 ### Next
 1. **Owner tests**:

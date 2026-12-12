@@ -333,6 +333,11 @@ export const api = {
   /// Android: the on-device wake word on or off (asks for the microphone first).
   voiceWake: (on: boolean) => invoke<null>('voice_wake', { on }),
   voiceWakeResume: () => invoke<null>('voice_wake_resume'),
+  /** Android: whether holding the power button opened Cadenza (asking clears it). */
+  voiceTakeAssist: () => invoke<boolean>('voice_take_assist'),
+  /** Android: whether Cadenza is the phone's digital assistant app. */
+  assistantStatus: () => invoke<boolean>('assistant_status'),
+  openAssistantSettings: () => invoke<null>('open_assistant_settings'),
   /// Android: to the background (back from Home); nothing elsewhere.
   toBackground: () => invoke<null>('to_background'),
 };
