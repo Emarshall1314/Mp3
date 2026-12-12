@@ -16,8 +16,8 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
 2. Say **"play Kind of Blue"** (any album you have). The waves vanish, it plays, and a voice says
    "Got it". Nothing is left on screen. (On the desktop, typed commands still show a toast with
    **Undo**.) Mumble or stay quiet: "Sorry, I didn't catch that".
-3. Names that are hard to say: try an artist with accents or symbols (Björk, Sigur Rós, AC/DC,
-   Ke$ha, P!nk), "play led zeppelin four", "play the album nineteen eighty four". They should
+3. Names that are hard to say: try an artist with accents, symbols or digits (Björk, Sigur Rós,
+   AC/DC, Ke$ha, P!nk, 2Pac), "play led zeppelin four", "play the album nineteen eighty four". They should
    find the right thing.
 4. A name that is two things, e.g. **"play Back in Black"**: it asks aloud "Which one: the album,
    or the song?" and listens. Say **"the album"** ("the second one", "the Amy Winehouse one" and

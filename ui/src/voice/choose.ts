@@ -130,14 +130,18 @@ export function askWhich(options: VoiceChoice[]): string {
   return `Which one: ${list}?`;
 }
 
+const ACKS = ['Got it.', 'Sure.', 'OK.', 'You got it.'];
 let ackTurn = 0;
 
-/// What to say once a command has run: a brief "Got it" when it simply worked, otherwise the
-/// thing worth hearing ("Volume 40%", "Nothing is playing").
+/// What to say once a command has run, the way a person would: "Here's Kind of Blue" when
+/// something starts playing, a brief "Got it" when it simply worked, otherwise the thing worth
+/// hearing ("Volume 40%", "Nothing is playing").
 export function reply(done: Done): string {
+  const playing = /^Playing (.+)$/.exec(done.say);
+  if (done.undo && playing?.[1] && playing[1].length < 60) return `Here’s ${playing[1]}.`;
   if (done.undo && !/^volume|^muted/i.test(done.say)) {
     ackTurn += 1;
-    return ackTurn % 2 ? 'Got it' : 'OK';
+    return ACKS[ackTurn % ACKS.length] ?? 'OK.';
   }
-  return done.say || 'OK';
+  return done.say || 'OK.';
 }

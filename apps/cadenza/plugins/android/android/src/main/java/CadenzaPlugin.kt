@@ -116,6 +116,7 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         if (tts != null) return
         tts = TextToSpeech(activity.applicationContext) { status ->
             ttsReady = status == TextToSpeech.SUCCESS
+            if (ttsReady) tts?.let(::chooseVoice)
         }.apply {
             setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) {}
@@ -125,6 +126,30 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
                 override fun onStop(id: String?, interrupted: Boolean) = settle(id)
             })
         }
+    }
+
+    /**
+     * The most natural installed voice for the phone's language: the highest quality, on the
+     * device (no waiting on the network), the phone's own accent first. A touch quicker than the
+     * default rate, as people speak.
+     */
+    private fun chooseVoice(engine: TextToSpeech) {
+        val here = java.util.Locale.getDefault()
+        val best = runCatching { engine.voices }.getOrNull().orEmpty()
+            .filter {
+                it.locale.language == here.language &&
+                    !it.isNetworkConnectionRequired &&
+                    !it.features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+            }
+            .sortedWith(
+                compareByDescending<android.speech.tts.Voice> { it.locale.country == here.country }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.latency }
+            )
+            .firstOrNull()
+        if (best != null) engine.voice = best
+        engine.setSpeechRate(1.06f)
+        engine.setPitch(1.0f)
     }
 
     private fun settle(id: String?) {
@@ -236,6 +261,13 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             )
         }
         activity.runOnUiThread { startListening(invoke) }
+    }
+
+    /** Stops a reply mid-sentence (a choice was tapped); its `speak` resolves. */
+    @Command
+    fun stopSpeaking(invoke: Invoke) {
+        tts?.stop()
+        invoke.resolve()
     }
 
     /** Ends listening now (the button was released); the result arrives on `listen`. */

@@ -48,9 +48,18 @@ function Waves() {
     const draw = () => {
       const p = useVoice.getState().phase;
       // Voice moves the waves; thinking and speaking keep a gentle breathing motion.
+      // Many recognisers (on-device ones especially) report no microphone level: then the
+      // waves follow the words arriving instead, lively while they keep coming.
+      const now = performance.now();
+      const live =
+        now - micLevel.at < 400
+          ? micLevel.current
+          : now - micLevel.wordsAt < 700
+            ? 0.45 + 0.4 * Math.abs(Math.sin(t * 0.21) * Math.sin(t * 0.13 + 1))
+            : 0.06 + 0.05 * Math.abs(Math.sin(t * 0.05));
       const target =
         p === 'listening'
-          ? 0.12 + micLevel.current * 0.88
+          ? 0.1 + live * 0.9
           : p === 'thinking'
             ? 0.18
             : p === 'speaking'

@@ -88,6 +88,13 @@ impl<R: Runtime> Storage<R> {
         Ok(())
     }
 
+    /// Stops a reply mid-sentence.
+    pub fn stop_speaking(&self) -> Result<(), PluginInvokeError> {
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("stopSpeaking", ())?;
+        Ok(())
+    }
+
     /// Ends listening early; the result still arrives on `listen`.
     pub fn stop_listening(&self) -> Result<(), PluginInvokeError> {
         self.0

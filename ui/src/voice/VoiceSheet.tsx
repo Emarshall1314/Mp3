@@ -55,7 +55,7 @@ function speak(text: string) {
 }
 
 /** How loud the microphone is now (0–1), for the waves; read every frame, not a React state. */
-export const micLevel = { current: 0 };
+export const micLevel = { current: 0, at: 0, wordsAt: 0 };
 
 /** Says a reply aloud and resolves once it has been said (Android's own speech there). */
 export async function say(text: string): Promise<void> {
@@ -161,13 +161,15 @@ async function hearOnce(): Promise<{ text: string | null; error?: string | null 
   const subs: { unregister: () => Promise<void> }[] = [];
   try {
     subs.push(
-      await addPluginListener<{ text: string }>('cadenza-android', 'voicePartial', (p) =>
-        useVoice.setState({ heard: p.text }),
-      ),
+      await addPluginListener<{ text: string }>('cadenza-android', 'voicePartial', (p) => {
+        micLevel.wordsAt = performance.now();
+        useVoice.setState({ heard: p.text });
+      }),
     );
     subs.push(
       await addPluginListener<{ level: number }>('cadenza-android', 'voiceLevel', (p) => {
         micLevel.current = p.level;
+        micLevel.at = performance.now();
       }),
     );
   } catch {
@@ -189,6 +191,8 @@ let tapped: VoiceChoice | null = null;
 
 export function tapChoice(c: VoiceChoice) {
   tapped = c;
+  // Counts at once, whether it's still asking or already listening.
+  void api.stopSpeaking().catch(() => undefined);
   void api.stopListening().catch(() => undefined);
 }
 
@@ -204,6 +208,7 @@ export async function listen() {
     return;
   }
   conversing = true;
+  tapped = null;
   useVoice.setState({ open: true, phase: 'listening', heard: '', message: '', result: null });
   const unduck = await duck().catch(() => async () => undefined);
   let restored = false;
@@ -219,10 +224,11 @@ export async function listen() {
   let retries = 0;
   try {
     for (;;) {
-      tapped = null;
-      const heard = await hearOnce();
+      const early = tapped as VoiceChoice | null;
+      const heard = early ? { text: null } : await hearOnce();
       if (cancelled()) return;
       const tap = tapped as VoiceChoice | null;
+      tapped = null;
       const text = tap ? tap.label : heard.text?.trim();
       if (!text) {
         close();
@@ -264,8 +270,11 @@ export async function listen() {
       if (o.kind === 'choose') {
         choosing = result;
         retries = 0;
+        tapped = null;
         useVoice.setState({ phase: 'speaking', result });
-        await say(askWhich(o.options));
+        // Short, so you can answer straight away; the choices are on screen.
+        const ask = askWhich(o.options);
+        await say(ask.length <= 48 ? ask : 'Which one?');
         if (cancelled()) return;
         continue;
       }

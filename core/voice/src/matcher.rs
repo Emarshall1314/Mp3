@@ -77,7 +77,10 @@ fn similarity(q: &Form, c: &Form) -> f64 {
     } else if q.phonetic == c.phonetic {
         0.97
     } else {
-        strsim::jaro_winkler(&q.phonetic, &c.phonetic) * 0.93 - gap
+        // Sound keys are short ("deep" is "tp"), so a key that is only part of another
+        // ("tupac" is "tpk") isn't a near miss: scale by how much of the longer one it covers.
+        let (a, b) = (q.phonetic.len() as f64, c.phonetic.len() as f64);
+        strsim::jaro_winkler(&q.phonetic, &c.phonetic) * 0.93 * (a.min(b) / a.max(b)) - gap
     };
     let found = qw
         .iter()
@@ -287,6 +290,24 @@ mod tests {
         let m = i.find("live", Some("band b"), &[Kind::Album], 5);
         assert_eq!(m[0].entry.id, "5");
         assert!(decisive(&m), "{m:?}");
+    }
+
+    #[test]
+    fn names_with_digits_and_short_sound_alikes() {
+        let i = Index::new(vec![
+            e(Kind::Artist, "2pac", "2Pac", None),
+            e(Kind::Artist, "diabolic", "Diabolic", None),
+            e(Kind::Track, "1", "Feedback", Some("Kanye West")),
+            e(Kind::Track, "2", "Deep", Some("Nickelback")),
+            e(Kind::Track, "3", "Tobey", Some("Eminem")),
+            e(Kind::Artist, "b2k", "B2K", None),
+        ]);
+        for q in ["tupac", "2pac", "two pac", "2 pac"] {
+            assert_eq!(best(&i, q), "2pac", "{q}");
+        }
+        // A short name that merely shares sounds with the start of another isn't offered.
+        let m = i.find("tupac", None, &[], 5);
+        assert_eq!(m.len(), 1, "{m:?}");
     }
 
     #[test]

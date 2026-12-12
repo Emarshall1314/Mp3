@@ -44,7 +44,10 @@ describe('asking', () => {
   });
   it('replies briefly when it simply worked', () => {
     const undo = async () => undefined;
-    expect(['Got it', 'OK']).toContain(reply({ say: 'Playing Back In Black', undo }));
+    expect(reply({ say: 'Playing Back In Black by AC/DC', undo })).toBe(
+      'Here’s Back In Black by AC/DC.',
+    );
+    expect(['Got it.', 'Sure.', 'OK.', 'You got it.']).toContain(reply({ say: 'Paused', undo }));
     expect(reply({ say: 'Nothing is playing' })).toBe('Nothing is playing');
     expect(reply({ say: 'Volume 40%', undo })).toBe('Volume 40%');
   });

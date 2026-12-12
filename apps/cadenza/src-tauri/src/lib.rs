@@ -913,6 +913,20 @@ fn voice_speak(handle: AppHandle, text: String) -> Res<()> {
     }
 }
 
+/// Android: stops a spoken reply mid-sentence.
+#[tauri::command(async)]
+fn voice_stop_speaking(handle: AppHandle) -> Res<()> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).stop_speaking().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(())
+    }
+}
+
 /// Android: ends listening early (push-to-talk released).
 #[tauri::command(async)]
 fn voice_stop_listening(handle: AppHandle) -> Res<()> {
@@ -1190,6 +1204,7 @@ pub fn run() {
             voice_listen,
             voice_stop_listening,
             voice_speak,
+            voice_stop_speaking,
             voice_wake,
             voice_wake_resume,
             voice_pick,

@@ -208,7 +208,24 @@ fn phonetic_word(w: &str) -> String {
     if w.chars().all(|c| c.is_ascii_digit()) {
         return w.to_owned();
     }
-    let s: Vec<char> = w.chars().filter(char::is_ascii_alphabetic).collect();
+    // Digits inside a word are said as words: "2pac" sounds like "tupac", "b2k" like "bitwok".
+    let mut spoken = String::with_capacity(w.len() + 8);
+    for c in w.chars() {
+        match c {
+            '0' => spoken.push('o'),
+            '1' => spoken.push_str("wan"),
+            '2' => spoken.push_str("tu"),
+            '3' => spoken.push_str("thre"),
+            '4' => spoken.push_str("for"),
+            '5' => spoken.push_str("faif"),
+            '6' => spoken.push_str("siks"),
+            '7' => spoken.push_str("sefen"),
+            '8' => spoken.push_str("eit"),
+            '9' => spoken.push_str("nain"),
+            c => spoken.push(c),
+        }
+    }
+    let s: Vec<char> = spoken.chars().filter(char::is_ascii_alphabetic).collect();
     let mut out = String::new();
     let mut i = 0;
     let at = |i: usize| s.get(i).copied().unwrap_or(' ');

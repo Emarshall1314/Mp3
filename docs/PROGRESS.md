@@ -777,6 +777,14 @@ with AI → Repair without AI → Repair with AI.
       Listening ends 0.35 s after the recogniser hears the end of speech, or 0.9 s after the words
       stop changing, rather than at the recogniser's own (seconds-long) silence timeout. Tests:
       `ui/src/voice/choose.test.ts`.
+- [x] Voice, from the owner's first try: "play 2pac" (heard as "Tupac") offered Diabolic, Deep,
+      Tobey… Digits inside names now sound as words ("2pac" is "tupac"), and a short sound key
+      that is only part of another no longer counts as close. The waves follow the words arriving
+      when the recogniser reports no microphone level (on-device ones don't). The spoken question
+      is short ("Which one?") when the full one would be long, so you can answer at once, and a
+      tap counts even mid-sentence. Replies sound more like a person ("Here's Kind of Blue by
+      Miles Davis.", "Sure.") in the best installed on-device voice. Test:
+      `names_with_digits_and_short_sound_alikes`.
 
 ### Next
 1. **Owner tests**:
