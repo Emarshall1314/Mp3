@@ -259,6 +259,32 @@ fn openai(p: &ProviderSettings, key: Option<&str>, ask: &Ask) -> HttpRequest {
     }
 }
 
+/// Whether an OpenAI-style server refused to be told which tool to call. Some do (DeepSeek in
+/// its thinking mode takes only "auto" or "none").
+pub fn tool_choice_refused(status: u16, body: &str) -> bool {
+    (400..500).contains(&status) && status != 401 && status != 403 && status != 429 && {
+        let b = body.to_ascii_lowercase();
+        b.contains("tool_choice") || b.contains("tool choice")
+    }
+}
+
+/// The same request, letting the model choose to call the tool (the system prompt still asks it
+/// to).
+pub fn with_auto_tool_choice(req: &HttpRequest) -> HttpRequest {
+    let mut r = req.clone();
+    r.body["tool_choice"] = json!("auto");
+    r
+}
+
+/// A JSON object in a text answer, bare or in a ``` fence: what a model that wasn't forced to
+/// call the tool sometimes writes instead.
+fn json_in_text(text: &str) -> Option<Value> {
+    let start = text.find('{')?;
+    let end = text.rfind('}')?;
+    let v: Value = serde_json::from_str(text.get(start..=end)?).ok()?;
+    v.is_object().then_some(v)
+}
+
 fn parse_openai(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
     let usage = Usage {
         input: v
@@ -310,7 +336,10 @@ fn parse_openai(v: &Value, tool: &str) -> Result<(Value, Usage), ParseError> {
         return Err(ParseError::Truncated);
     }
     let text = message.get("content").and_then(Value::as_str).unwrap_or("");
-    Err(ParseError::NoStructuredAnswer(text.to_owned()))
+    match json_in_text(text) {
+        Some(value) => Ok((value, usage)),
+        None => Err(ParseError::NoStructuredAnswer(text.to_owned())),
+    }
 }
 
 fn gemini(p: &ProviderSettings, key: Option<&str>, ask: &Ask) -> HttpRequest {

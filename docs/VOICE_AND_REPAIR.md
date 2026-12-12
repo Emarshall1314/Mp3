@@ -60,7 +60,10 @@ Status per step is in `docs/PROGRESS.md`; what to click is in `docs/demos/VOICE.
   computer's address; Cloud: a service, its key and a model), then which features use it. The
   answers become the per-feature modes above: No AI and unticked features are Off, the first two
   places are Local only, Cloud is Cloud allowed. The log, What Leaves This Device and every number
-  sit under Advanced.
+  sit under Advanced. A status line says "AI is on" or lists what's still needed.
+- **OpenAI-compatible quirks**: a cloud OpenAI-compatible service needs its address (DeepSeek is
+  listed by name with it filled in). If a server refuses the forced tool choice, the request is
+  retried once with `tool_choice: "auto"`, and a JSON object in the text answer is accepted.
 - **Providers**: one adapter interface (`adapters::build` / `adapters::parse`) over Anthropic
   (Messages API), OpenAI (chat completions), Google Gemini (generateContent), any
   OpenAI-compatible server, and Ollama (its OpenAI-compatible endpoint). LM Studio is

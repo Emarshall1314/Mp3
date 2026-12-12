@@ -8,6 +8,8 @@ import {
   readSetup,
   startingProvider,
   writeSetup,
+  cloudOf,
+  missing,
   type Setup,
   type Where,
 } from '../ai/setup';
@@ -64,7 +66,8 @@ const PLACES: { id: Where; name: string; what: string }[] = [
 function routeText(r: AiRoute): string {
   if (r.kind === 'none') return r.reason;
   const where = r.local ? 'on your network' : 'in the cloud';
-  return `Ready: ${NAMES[r.settings.kind]} (${r.settings.model}) ${where}.`;
+  const name = r.local ? NAMES[r.settings.kind] : cloudOf(r.settings).name.replace(/ \(.*\)$/, '');
+  return `Uses ${name} (${r.settings.model}) ${where}.`;
 }
 
 function money(usd: number): string {
@@ -125,6 +128,7 @@ function KeyField({
       className="field-row"
       onSubmit={(e) => {
         e.preventDefault();
+        if (!draft.trim()) return;
         void attempt(api.setAiKey(kind, draft)).then((o) => {
           if (o) update(o);
           setDraft('');
@@ -139,6 +143,7 @@ function KeyField({
         placeholder={has ? 'Stored' : 'Paste a key'}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
+        onBlur={(e) => e.currentTarget.form?.requestSubmit()}
       />
       {draft ? (
         <button className="pill" type="submit">
@@ -183,20 +188,28 @@ function ModelFields({
     onChange({ kind, model, base_url });
   };
   if (where === 'cloud') {
-    const cloud = CLOUDS.find((c) => c.kind === value.kind);
+    const cloud = cloudOf(value);
+    const pickCloud = (id: string) => {
+      const c = CLOUDS.find((x) => x.id === id) ?? cloud;
+      onChange({
+        kind: c.kind,
+        model: c.model ?? suggested(c.kind) ?? '',
+        base_url: c.base_url ?? null,
+      });
+    };
     return (
       <>
         <label className="field-row">
           <span>Service</span>
-          <select value={value.kind} onChange={(e) => pick(e.target.value as AiProvider)}>
+          <select value={cloud.id} onChange={(e) => pickCloud(e.target.value)}>
             {CLOUDS.map((c) => (
-              <option key={c.kind} value={c.kind}>
+              <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
           </select>
         </label>
-        {cloud?.needsUrl && (
+        {cloud.needsUrl && (
           <label className="field-row">
             <span>Address</span>
             <input
@@ -211,7 +224,7 @@ function ModelFields({
           <span>Model</span>
           <input
             value={value.model}
-            placeholder={suggested(value.kind) ?? 'model name'}
+            placeholder={cloud.model ?? suggested(value.kind) ?? 'model name'}
             onChange={(e) => onChange({ ...value, model: e.target.value })}
           />
         </label>
@@ -278,7 +291,7 @@ function Check({ feature, target }: { feature: AiFeature; target: ProviderSettin
             .finally(() => setChecking(false));
         }}
       >
-        {checking ? 'Checking…' : 'Check this model'}
+        {checking ? 'Testing…' : 'Test it'}
       </button>
       {report && (
         <div className="ai-report">
@@ -521,9 +534,30 @@ export function AiSettings() {
               </label>
             ))}
           </fieldset>
-          <p className="muted small" role="status">
-            {ready ? routeText(ready) : used[0] ? routeText(route(used[0].id)) : ''}
-          </p>
+          {(() => {
+            const need = missing(setup.where, setup.provider, overview.keys);
+            if (used.length === 0)
+              return (
+                <p className="ai-status" role="status">
+                  Tick at least one feature to use AI.
+                </p>
+              );
+            if (need.length > 0 || !ready)
+              return (
+                <p className="ai-status" role="status">
+                  <strong>AI isn’t on yet.</strong>{' '}
+                  {need.length > 0
+                    ? `Still needed: ${need.join(', ')}.`
+                    : routeText(route(used[0]?.id ?? 'voice'))}
+                </p>
+              );
+            return (
+              <p className="ai-status on" role="status">
+                <strong>✓ AI is on</strong> for {used.map((f) => f.name).join(' and ')}.{' '}
+                {routeText(ready)} There’s nothing else to switch on; test it below.
+              </p>
+            );
+          })()}
           {ready?.kind === 'provider' && used[0] && (
             <Check
               key={JSON.stringify(ready.settings)}

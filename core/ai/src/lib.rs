@@ -317,9 +317,22 @@ impl Ai {
             error: None,
             cached: false,
         };
+        let timeout = Duration::from_secs(cfg.timeout_secs);
+        let openai_style = !matches!(
+            settings.kind,
+            ProviderKind::Anthropic | ProviderKind::Gemini
+        );
         let result = self
             .transport
-            .post(&req, Duration::from_secs(cfg.timeout_secs))
+            .post(&req, timeout)
+            .and_then(|(status, body)| {
+                if openai_style && adapters::tool_choice_refused(status, &body) {
+                    self.transport
+                        .post(&adapters::with_auto_tool_choice(&req), timeout)
+                } else {
+                    Ok((status, body))
+                }
+            })
             .map_err(AiError::Network)
             .and_then(|(status, body)| {
                 adapters::parse(settings.kind, status, &body, &ask.tool.name)

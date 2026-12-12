@@ -48,3 +48,22 @@ describe('AI setup answers', () => {
     expect(hostOf('10.0.0.2:11434')).toBe('10.0.0.2');
   });
 });
+
+describe('cloud services', () => {
+  it('knows DeepSeek by its address and lists what is missing', async () => {
+    const { cloudOf, missing } = await import('./setup');
+    const ds = {
+      kind: 'open-ai-compatible' as const,
+      model: 'deepseek-flash',
+      base_url: 'https://api.deepseek.com',
+    };
+    expect(cloudOf(ds).id).toBe('deepseek');
+    expect(cloudOf({ ...ds, base_url: null }).id).toBe('other');
+    expect(cloudOf({ kind: 'anthropic', model: 'm' }).id).toBe('anthropic');
+    expect(missing('cloud', ds, [])).toEqual(['an API key (paste it, then press Save)']);
+    expect(missing('cloud', ds, ['open-ai-compatible'])).toEqual([]);
+    expect(missing('cloud', { ...ds, base_url: null, model: ' ' }, ['open-ai-compatible'])).toEqual(
+      ['the service’s address', 'a model name'],
+    );
+  });
+});

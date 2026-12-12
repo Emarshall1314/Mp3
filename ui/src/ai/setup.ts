@@ -18,13 +18,56 @@ export const SERVERS: { kind: AiProvider; name: string; port: number }[] = [
   { kind: 'open-ai-compatible', name: 'LM Studio or another OpenAI-compatible server', port: 1234 },
 ];
 
-/// Cloud services.
-export const CLOUDS: { kind: AiProvider; name: string; needsUrl: boolean }[] = [
-  { kind: 'anthropic', name: 'Anthropic (Claude)', needsUrl: false },
-  { kind: 'open-ai', name: 'OpenAI', needsUrl: false },
-  { kind: 'gemini', name: 'Google Gemini', needsUrl: false },
-  { kind: 'open-ai-compatible', name: 'Another service (OpenAI-compatible)', needsUrl: true },
+/// Cloud services. DeepSeek is an OpenAI-compatible service with its address and model known.
+export interface Cloud {
+  id: string;
+  kind: AiProvider;
+  name: string;
+  needsUrl: boolean;
+  base_url?: string;
+  model?: string;
+}
+
+export const CLOUDS: Cloud[] = [
+  { id: 'anthropic', kind: 'anthropic', name: 'Anthropic (Claude)', needsUrl: false },
+  { id: 'open-ai', kind: 'open-ai', name: 'OpenAI', needsUrl: false },
+  { id: 'gemini', kind: 'gemini', name: 'Google Gemini', needsUrl: false },
+  {
+    id: 'deepseek',
+    kind: 'open-ai-compatible',
+    name: 'DeepSeek',
+    needsUrl: false,
+    base_url: 'https://api.deepseek.com',
+    model: 'deepseek-flash',
+  },
+  {
+    id: 'other',
+    kind: 'open-ai-compatible',
+    name: 'Another service (OpenAI-compatible)',
+    needsUrl: true,
+  },
 ];
+
+/// Which of `CLOUDS` a provider is.
+const OTHER: Cloud = CLOUDS.find((c) => c.id === 'other') as Cloud;
+
+export function cloudOf(p: ProviderSettings): Cloud {
+  const known = CLOUDS.find((c) => c.base_url && hostOf(c.base_url) === hostOf(p.base_url));
+  if (p.kind === 'open-ai-compatible') return known ?? OTHER;
+  return CLOUDS.find((c) => c.kind === p.kind) ?? OTHER;
+}
+
+/// What still has to be filled in before AI can run, in words; empty when nothing is missing.
+export function missing(where: Where, p: ProviderSettings, keys: AiProvider[]): string[] {
+  const out: string[] = [];
+  if (where === 'cloud') {
+    if (cloudOf(p).needsUrl && !p.base_url?.trim()) out.push('the service’s address');
+    if (!keys.includes(p.kind)) out.push('an API key (paste it, then press Save)');
+  }
+  if (where === 'network' && !p.base_url?.trim()) out.push('the computer’s address');
+  if (!p.model.trim()) out.push('a model name');
+  return out;
+}
 
 export function hostOf(url: string | null | undefined): string {
   if (!url) return '';

@@ -178,3 +178,61 @@ fn budget_cap_and_bad_answers() {
     assert_eq!(ai.log().iter().filter(|e| !e.ok).count(), 3);
     let _ = std::fs::remove_dir_all(&d);
 }
+
+/// An OpenAI-compatible service like DeepSeek: needs its address in the cloud, and when it
+/// refuses a forced tool call the request is sent again letting the model choose.
+#[test]
+fn openai_compatible_service_without_forced_tool_choice() {
+    let d = dir("compatible");
+    let replay = Replay::new();
+    let secrets = MemoryStore::default();
+    secrets.set("openai-compatible", "k").unwrap();
+    let service = |base_url: Option<&str>| AiSettings {
+        voice: FeatureAi {
+            mode: Mode::Cloud,
+            cloud: Some(ProviderSettings {
+                kind: ProviderKind::OpenAiCompatible,
+                model: "deepseek-flash".to_owned(),
+                base_url: base_url.map(str::to_owned),
+            }),
+            local: None,
+        },
+        config: json!({"monthly_budget_usd": 100.0}),
+        ..AiSettings::default()
+    };
+    let ai = Ai::new(
+        &d,
+        service(None),
+        Box::new(secrets),
+        Box::new(replay.clone()),
+    );
+    let err = ai
+        .ask(Feature::Voice, &ask("play"), "t", false)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("address"), "{err}");
+    assert!(replay.sent().is_empty());
+
+    ai.set_settings(service(Some("https://api.deepseek.com")));
+    replay.push(
+        400,
+        r#"{"error":{"message":"deepseek-flash does not support this tool_choice","type":"invalid_request_error"}}"#,
+    );
+    // Not forced, the model writes the JSON as text.
+    replay.push(
+        200,
+        json!({
+            "choices": [{"message": {"content": "```json\n{\"action\": \"play\"}\n```"}, "finish_reason": "stop"}],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 5},
+        })
+        .to_string(),
+    );
+    let answer = ai.ask(Feature::Voice, &ask("play"), "t", false).unwrap();
+    assert_eq!(answer.value, json!({"action": "play"}));
+    let sent = replay.sent();
+    assert_eq!(sent.len(), 2);
+    assert_eq!(sent[0].url, "https://api.deepseek.com/chat/completions");
+    assert_eq!(sent[0].body["tool_choice"]["function"]["name"], "command");
+    assert_eq!(sent[1].body["tool_choice"], "auto");
+    let _ = std::fs::remove_dir_all(&d);
+}

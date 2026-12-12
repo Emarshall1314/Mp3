@@ -195,6 +195,18 @@ impl FeatureAi {
                 None => local(),
             },
             Mode::Cloud => match &self.cloud {
+                // Without an address an OpenAI-compatible service would mean LM Studio on this
+                // computer: never what "cloud" meant.
+                Some(p)
+                    if p.kind == ProviderKind::OpenAiCompatible
+                        && p.base_url.as_deref().is_none_or(|b| b.trim().is_empty()) =>
+                {
+                    Route::None {
+                        reason:
+                            "Add the service's address (DeepSeek's is https://api.deepseek.com)"
+                                .to_owned(),
+                    }
+                }
                 Some(p) if !p.model.trim().is_empty() && (!p.needs_key() || has_key(p.kind)) => {
                     Route::Provider {
                         settings: p.clone(),

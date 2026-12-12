@@ -759,6 +759,13 @@ with AI → Repair without AI → Repair with AI.
       features use it. The log, what is sent and every number moved under Advanced. "On this
       device" means Ollama or LM Studio on the same computer; on phones it's greyed out with the
       reason, since no model ships inside the app. Tests: `ui/src/ai/setup.test.ts`.
+- [x] DeepSeek as a named cloud service (address `https://api.deepseek.com`, model
+      `deepseek-flash` filled in). An OpenAI-compatible cloud service without an address now says
+      so instead of quietly sending to LM Studio's local address. When a server refuses a forced
+      tool call (DeepSeek's thinking mode), the request is sent again with `tool_choice: "auto"`,
+      and JSON written as text is accepted. The page says plainly whether AI is on, or what is
+      still needed; a pasted key saves when you leave the field. Test:
+      `openai_compatible_service_without_forced_tool_choice`.
 
 ### Next
 1. **Owner tests**:
