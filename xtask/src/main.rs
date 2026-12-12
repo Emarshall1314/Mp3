@@ -7,6 +7,9 @@
 //!   test                                    Rust + UI tests (generates fixtures first if missing)
 //!   bench                                   performance budgets on a 200k-track library
 //!   ci                                      everything CI runs: fmt, clippy, lint, typecheck, tests
+//!   record-fixtures [--ai provider=model,...] [--mb "Album|Artist;..."|none] [--keys DATA_DIR]
+//!                                           record real AI, MusicBrainz answers for Repair and
+//!                                           Voice tests (needs the network and the AI keys)
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
@@ -18,7 +21,7 @@ fn main() -> ExitCode {
     let (cmd, rest) = match args.split_first() {
         Some((cmd, rest)) => (cmd.as_str(), rest),
         None => {
-            eprintln!("usage: cargo xtask <fixtures|test|bench|ci> [args]");
+            eprintln!("usage: cargo xtask <fixtures|test|bench|ci|record-fixtures> [args]");
             return ExitCode::from(2);
         }
     };
@@ -27,6 +30,7 @@ fn main() -> ExitCode {
         "test" => test(),
         "bench" => bench(),
         "ci" => ci(),
+        "record-fixtures" => record_fixtures(rest),
         other => Err(format!("unknown command `{other}`")),
     };
     match result {
@@ -187,4 +191,45 @@ fn ci() -> Result {
     // Regenerate from scratch so CI exercises the generator and its self-check every time.
     fixtures(&[])?;
     test()
+}
+
+/// Records real service answers into `core/repair/tests/fixtures/recorded-*.json` by running the
+/// ignored `record_fixtures` test with its settings in the environment (none are secrets: keys
+/// come from a Cadenza data folder's key store, or a network proxy that adds them).
+fn record_fixtures(args: &[String]) -> Result {
+    let value = |flag: &str| -> Result<Option<String>> {
+        match args.iter().position(|a| a == flag) {
+            Some(i) => Ok(Some(
+                args.get(i + 1)
+                    .ok_or(format!("{flag} needs a value"))?
+                    .clone(),
+            )),
+            None => Ok(None),
+        }
+    };
+    let mut cmd = Command::new("cargo");
+    cmd.args([
+        "test",
+        "-p",
+        "cadenza-api",
+        "--test",
+        "recorded",
+        "--",
+        "--ignored",
+        "--nocapture",
+        "record_fixtures",
+    ]);
+    if let Some(ai) = value("--ai")? {
+        cmd.env("CADENZA_RECORD_AI", ai);
+    }
+    if let Some(mb) = value("--mb")? {
+        cmd.env("CADENZA_RECORD_MB", mb);
+    }
+    if let Some(keys) = value("--keys")? {
+        cmd.env("CADENZA_KEYS_DIR", keys);
+    }
+    if let Some(contact) = value("--contact")? {
+        cmd.env("CADENZA_MB_CONTACT", contact);
+    }
+    run(&mut cmd)
 }

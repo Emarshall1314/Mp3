@@ -231,9 +231,17 @@ On demand for a selection or the whole library; optionally on new imports, which
 Tests never use the network. Responses are replayed from files: `recorded-*` were captured from
 the real service (with keys removed), `synthetic-*` are hand-written in the service's documented
 format until a recording exists. This environment blocks musicbrainz.org, api.acoustid.org and
-coverartarchive.org, and has no AI keys, so the first fixtures are synthetic; the recording
-script (`cargo run -p xtask -- record-fixtures`) replaces them when those hosts and keys are
-available.
+coverartarchive.org, and has no AI keys, so the first fixtures are synthetic.
+
+The recorder (built): `cargo xtask record-fixtures --ai anthropic=claude-opus-5-5,gemini=<model>
+--keys <Cadenza data folder>` runs every voice and repair capability probe against each provider
+and saves the answers as `recorded-ai-<provider>-<feature>.json`; it also searches MusicBrainz for
+a few well-known albums (`--mb "Album|Artist;…"`, one classical for composer relationships) and
+saves each looked-up release as `recorded-mb-release-<id>.json`. Keys are read from the data
+folder's key store (or added by a network proxy) and never written to a recording. The replay
+tests (`core/api/tests/recorded.rs`) run in CI: every recorded provider's answers must pass the
+same probes, and every recorded release must parse, match an album built from it with sloppy
+tags, and propose its own values.
 
 ## Test plans
 

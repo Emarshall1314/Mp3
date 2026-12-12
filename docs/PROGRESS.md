@@ -739,7 +739,10 @@ with AI → Repair without AI → Repair with AI.
       fuller name in the library, none if two could fit). A MusicBrainz match also brings the
       composer, composer sort name and work id from the performed work's relationships. Tests:
       `classical_conventions`, and the composer in `a_clear_match_proposes_sourced_values`.
-- [ ] Recorded AI and MusicBrainz responses (synthetic until keys and network allow).
+- [x] The recorder, `cargo xtask record-fixtures`, and replay tests for whatever it records
+      (`core/api/tests/recorded.rs`).
+- [ ] Recordings themselves: needs musicbrainz.org allowed and AI keys (Anthropic plus one
+      other provider) in this environment, or the recorder run on the owner's computer.
 
 ### Next
 1. **Owner tests**:
