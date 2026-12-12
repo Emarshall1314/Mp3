@@ -79,6 +79,9 @@ pub fn scan(albums: &[Album], style: &Style) -> Vec<Finding> {
         mojibake,
         spaces,
         title_numbers,
+        version_info,
+        years,
+        sort_names,
         album_artist,
         compilation,
         track_numbers,
@@ -233,6 +236,112 @@ fn title_numbers(a: &Album, _style: &Style, out: &mut Vec<Finding>) {
             Source::FileName,
             "Titles start with a number the file name also starts with; no track number tag".into(),
             likely,
+        ));
+    }
+}
+
+fn version_info(a: &Album, style: &Style, out: &mut Vec<Finding>) {
+    let mut changes = Vec::new();
+    for t in &a.tracks {
+        let Some(title) = t.get("title") else {
+            continue;
+        };
+        let subtitle = t.get("subtitle").map(str::to_owned);
+        let split = text::split_version(title);
+        if style.version_in_title {
+            if let Some(sub) =
+                subtitle.filter(|s| text::is_version(s) && !title.contains(s.as_str()))
+            {
+                // From its own field into the title.
+                changes.push(change(t, "title", vec![format!("{title} ({sub})")]));
+                changes.push(change(t, "subtitle", vec![]));
+            } else if let Some((base, v)) = split.filter(|_| !title.ends_with([')', ']'])) {
+                // "Song - Live" → "Song (Live)".
+                changes.push(change(
+                    t,
+                    "title",
+                    vec![format!("{base} ({})", v.join(", "))],
+                ));
+            }
+        } else if let Some((base, v)) = split {
+            let v = v.join(", ");
+            if subtitle.as_deref().is_some_and(|s| s != v) {
+                continue; // Something else is there already; leave both.
+            }
+            changes.push(change(t, "title", vec![base]));
+            changes.push(change(t, "subtitle", vec![v]));
+        }
+    }
+    if !changes.is_empty() {
+        let reason = if style.version_in_title {
+            "Your style guide puts version info in the title, in brackets"
+        } else {
+            "Your style guide puts version info (remaster, live, demo…) in its own field"
+        };
+        out.push(finding(
+            a,
+            Check::VersionInfo,
+            Confidence::Medium,
+            Source::StyleGuide,
+            reason.to_owned(),
+            changes,
+        ));
+    }
+}
+
+fn years(a: &Album, style: &Style, out: &mut Vec<Finding>) {
+    if !style.original_year {
+        return;
+    }
+    let year = |s: &str| s.get(..4).map(str::to_owned);
+    let mut changes = Vec::new();
+    for t in &a.tracks {
+        let (Some(date), Some(orig)) = (t.get("date"), t.get("originaldate")) else {
+            continue;
+        };
+        if year(date) != year(orig)
+            && year(orig).is_some_and(|y| y.chars().all(|c| c.is_ascii_digit()))
+        {
+            changes.push(change(t, "date", vec![orig.to_owned()]));
+        }
+    }
+    if !changes.is_empty() {
+        out.push(finding(
+            a,
+            Check::OriginalYear,
+            Confidence::High,
+            Source::Tag {
+                field: "originaldate".into(),
+            },
+            "Your style guide wants the original year; the files' original date says so".into(),
+            changes,
+        ));
+    }
+}
+
+fn sort_names(a: &Album, style: &Style, out: &mut Vec<Finding>) {
+    if !style.sort_the {
+        return;
+    }
+    let mut changes = Vec::new();
+    for t in &a.tracks {
+        for (field, sort) in [("artist", "artistsort"), ("albumartist", "albumartistsort")] {
+            if t.get(sort).is_some() {
+                continue;
+            }
+            if let Some(name) = t.get(field).and_then(text::sort_name) {
+                changes.push(change(t, sort, vec![name]));
+            }
+        }
+    }
+    if !changes.is_empty() {
+        out.push(finding(
+            a,
+            Check::SortName,
+            Confidence::Medium,
+            Source::StyleGuide,
+            "No sort name; your style guide sorts “The …” under the next word".into(),
+            changes,
         ));
     }
 }

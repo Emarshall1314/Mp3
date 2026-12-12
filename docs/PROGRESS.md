@@ -705,6 +705,14 @@ with AI → Repair without AI → Repair with AI.
       scan; those with findings wait under **Needs Review** on the Library Repair page, and a
       toast says how many. Turning it on doesn't put the existing library in the inbox.
       **Review N New Albums** makes a report of just those. Tested end to end.
+- [x] More of the style guide: version info in the title (brackets; "Song - Live" becomes
+      "Song (Live)") or in its own field (`subtitle`, newly readable and writable in every tag
+      format, as Picard maps it); the original year instead of the edition's (from the files'
+      original date, sure, or from MusicBrainz's first release date on a match); sort names
+      with "The" moved to the end; title case with words kept as written, or as released, for
+      the AI tidy-up. Answer-key test for these choices ("01 - Village Green (Remastered 2018)
+      [Bonus]" becomes title "Village Green", version "Remastered 2018, Bonus").
+- [ ] Classical conventions (work, movement, composer) in the style guide.
 - [ ] Recorded AI and MusicBrainz responses (synthetic until keys and network allow).
 
 ### Next

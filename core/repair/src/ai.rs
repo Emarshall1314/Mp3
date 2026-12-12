@@ -251,7 +251,7 @@ pub fn probes(cfg: &AiConfig) -> Vec<Probe> {
                         value: "Gamma".to_owned(),
                     },
                 ],
-                false,
+                &crate::Style::default(),
                 cfg,
             ),
             expect: |v| {
@@ -285,8 +285,10 @@ answer in prose.\n\
 Rules:\n\
 - Change only capitalisation, spacing, punctuation, and the form of featured credits (write \
 \"feat.\"). Never add, remove, translate or correct words; never add version info.\n\
-- Use title case as releases usually print it (small words like of, the, a, and, in lower case \
-unless first), but keep names the way the artist writes them (AC/DC, will.i.am, iPhone).\n\
+- `capitalisation` \"title case\": capitalise as releases usually print it (small words like \
+of, the, a, and, in lower case unless first). \"as released\": only fix text that is all \
+capitals or all lower case; leave deliberate styling alone. Either way keep names the way the \
+artist writes them (AC/DC, will.i.am), and every word in `keep_as_written` exactly as given.\n\
 - A featured artist belongs in the artist field as \"Main feat. Guest\", unless `featured` says \
 \"title\": then the title gets \" (feat. Guest)\" and the artist is the main artist.\n\
 - Return only items you change, by their index. Return an empty list if nothing needs it.";
@@ -322,11 +324,18 @@ pub struct TidyItem {
 }
 
 /// Whether an album has text worth asking about.
-pub fn wants_tidy(album: &Album) -> bool {
+/// With title case chosen, a title with a long word in lower case also counts.
+pub fn wants_tidy(album: &Album, style: &crate::Style) -> bool {
     album.tracks.iter().any(|t| {
-        TIDY_FIELDS
-            .iter()
-            .any(|f| t.get(f).is_some_and(crate::text::looks_untidy))
+        TIDY_FIELDS.iter().any(|f| {
+            t.get(f).is_some_and(|v| {
+                crate::text::looks_untidy(v)
+                    || (style.title_case
+                        && *f != "artist"
+                        && *f != "albumartist"
+                        && crate::text::not_title_case(v, &style.case_exceptions))
+            })
+        })
     })
 }
 
@@ -349,7 +358,7 @@ pub fn tidy_items(album: &Album) -> Vec<TidyItem> {
 }
 
 /// `featured_in_title`: the style guide puts featured artists in the title.
-pub fn tidy_request(items: &[TidyItem], featured_in_title: bool, cfg: &AiConfig) -> Ask {
+pub fn tidy_request(items: &[TidyItem], style: &crate::Style, cfg: &AiConfig) -> Ask {
     let list: Vec<Value> = items
         .iter()
         .enumerate()
@@ -358,7 +367,9 @@ pub fn tidy_request(items: &[TidyItem], featured_in_title: bool, cfg: &AiConfig)
     Ask {
         system: TIDY_SYSTEM.to_owned(),
         user: json!({
-            "featured": if featured_in_title { "title" } else { "artist" },
+            "featured": if style.featured_in_title { "title" } else { "artist" },
+            "capitalisation": if style.title_case { "title case" } else { "as released" },
+            "keep_as_written": style.case_exceptions,
             "items": list,
         })
         .to_string(),

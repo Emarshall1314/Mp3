@@ -32,6 +32,9 @@ const CHECK_NAMES: Record<RepairCheck, string> = {
   differentArtwork: 'Different cover online',
   identified: 'Matched online',
   textCleanup: 'Text tidy-up',
+  versionInfo: 'Version info',
+  originalYear: 'Original year',
+  sortName: 'Sort name',
 };
 
 const CONFIDENCE: Record<RepairConfidence, string> = {

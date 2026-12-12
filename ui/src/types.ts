@@ -903,7 +903,10 @@ export type RepairCheck =
   | 'smallArtwork'
   | 'differentArtwork'
   | 'identified'
-  | 'textCleanup';
+  | 'textCleanup'
+  | 'versionInfo'
+  | 'originalYear'
+  | 'sortName';
 
 export type RepairSource =
   | { kind: 'tag'; field: string }
@@ -965,6 +968,11 @@ export interface RepairStyle {
   minArtworkPx: number;
   preferThe: boolean;
   featuredInTitle: boolean;
+  versionInTitle: boolean;
+  originalYear: boolean;
+  sortThe: boolean;
+  titleCase: boolean;
+  caseExceptions: string[];
 }
 
 export interface RepairSettings {

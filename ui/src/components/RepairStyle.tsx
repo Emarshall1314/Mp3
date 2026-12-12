@@ -32,6 +32,7 @@ export function StyleGuide({
   const [map, setMap] = useState(genreMapText(style.genreMap));
   const [va, setVa] = useState(style.variousArtists);
   const [px, setPx] = useState(String(style.minArtworkPx));
+  const [exceptions, setExceptions] = useState(style.caseExceptions.join(', '));
   const check = (key: keyof RepairStyle, label: string) => (
     <label className="check-row">
       <input
@@ -63,6 +64,22 @@ export function StyleGuide({
           {check('joinSplitAlbums', 'Join albums split only by a different year')}
           {check('preferThe', 'Prefer “The Beatles” over “Beatles” when both are common')}
           {check('featuredInTitle', 'Featured artists in the title (“Song (feat. X)”)')}
+          {check(
+            'versionInTitle',
+            'Version info in the title (“Song (Remastered 2011)”); off: in its own field',
+          )}
+          {check('originalYear', 'The year is the original release’s, not this edition’s')}
+          {check('sortThe', 'Sort “The Beatles” as “Beatles, The” where no sort name is set')}
+          {check('titleCase', 'Title case when tidying text (off: as released)')}
+          <label className="field-row">
+            <span>Keep these words as written</span>
+            <input
+              value={exceptions}
+              placeholder="AC/DC, iPhone, will.i.am"
+              onChange={(e) => setExceptions(e.target.value)}
+              onBlur={() => onChange({ ...style, caseExceptions: parseGenres(exceptions) })}
+            />
+          </label>
           <label className="field-row">
             <span>Flag covers smaller than (pixels)</span>
             <input

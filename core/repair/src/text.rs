@@ -228,8 +228,114 @@ pub fn looks_untidy(s: &str) -> bool {
         })
 }
 
+/// Words that mark version info rather than part of a song's name.
+const VERSION_WORDS: &[&str] = &[
+    "remaster",
+    "remastered",
+    "live",
+    "demo",
+    "bonus",
+    "mono",
+    "stereo",
+    "edit",
+    "version",
+    "mix",
+    "remix",
+    "acoustic",
+    "instrumental",
+    "take",
+    "single",
+    "unplugged",
+    "outtake",
+];
+
+pub fn is_version(s: &str) -> bool {
+    let lower = s.to_lowercase();
+    !lower.contains("feat")
+        && lower
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|w| VERSION_WORDS.contains(&w))
+}
+
+/// A title's trailing version info: "Song (Remastered 2011) [Bonus]" → ("Song",
+/// ["Remastered 2011", "Bonus"]); also "Song - Live". `None` when there is none.
+pub fn split_version(title: &str) -> Option<(String, Vec<String>)> {
+    let mut rest = title.trim_end().to_owned();
+    let mut found = Vec::new();
+    loop {
+        let close = rest.chars().last();
+        let open = match close {
+            Some(')') => '(',
+            Some(']') => '[',
+            _ => break,
+        };
+        let Some(at) = rest.rfind(open) else { break };
+        let inner = rest[at + 1..rest.len() - 1].trim().to_owned();
+        if at == 0 || !is_version(&inner) {
+            break;
+        }
+        found.insert(0, inner);
+        rest = rest[..at].trim_end().to_owned();
+    }
+    if found.is_empty()
+        && let Some((head, tail)) = rest.rsplit_once(" - ")
+        && !head.trim().is_empty()
+        && is_version(tail)
+        && tail.split_whitespace().count() <= 4
+    {
+        found.push(tail.trim().to_owned());
+        rest = head.trim_end().to_owned();
+    }
+    (!found.is_empty() && !rest.is_empty()).then_some((rest, found))
+}
+
+/// "The Beatles" → "Beatles, The"; `None` for names without a leading "The" (and "The The").
+pub fn sort_name(name: &str) -> Option<String> {
+    let rest = name.strip_prefix("The ")?.trim();
+    (!rest.is_empty() && !rest.eq_ignore_ascii_case("the")).then(|| format!("{rest}, The"))
+}
+
+/// Whether a title has a word of four letters or more starting in lower case (other than words
+/// in `keep`): not title case.
+pub fn not_title_case(s: &str, keep: &[String]) -> bool {
+    s.split_whitespace().skip(1).any(|w| {
+        let word = w.trim_matches(|c: char| !c.is_alphanumeric());
+        word.chars().filter(|c| c.is_alphabetic()).count() >= 4
+            && word.chars().next().is_some_and(char::is_lowercase)
+            && !matches!(word, "from" | "with" | "into" | "onto" | "upon" | "over")
+            && !keep.iter().any(|k| k == word)
+    })
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn version_info_and_sort_names() {
+        use super::{sort_name, split_version};
+        assert_eq!(
+            split_version("Song (Remastered 2011) [Bonus]"),
+            Some((
+                "Song".into(),
+                vec!["Remastered 2011".into(), "Bonus".into()]
+            ))
+        );
+        assert_eq!(
+            split_version("Song - Live"),
+            Some(("Song".into(), vec!["Live".into()]))
+        );
+        assert_eq!(split_version("Live Forever"), None);
+        assert_eq!(split_version("Neon (feat. Delta)"), None);
+        assert_eq!(split_version("Love (Part 2)"), None);
+        assert_eq!(split_version("(Live)"), None);
+        assert_eq!(split_version("Up - Down"), None);
+        assert_eq!(sort_name("The Beatles").as_deref(), Some("Beatles, The"));
+        assert_eq!(sort_name("The The"), None);
+        assert_eq!(sort_name("Theory"), None);
+        assert!(super::not_title_case("Song of the year", &[]));
+        assert!(!super::not_title_case("Song of the Year", &[]));
+        assert!(!super::not_title_case("Ode to iPhone", &["iPhone".into()]));
+        assert!(!super::not_title_case("Back from the Dead", &[]));
+    }
     #[test]
     fn tidy_helpers() {
         assert_eq!(

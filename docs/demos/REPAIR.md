@@ -80,3 +80,15 @@ Use a **copy** of some music the first time.
    opens Library Repair with it under **Needs Review**.
 3. **Review 1 New Album**: a report of just that album. Albums that were already in the library
    never show up there.
+
+### More style guide choices
+
+1. In **Style Guide**, untick **Version info in the title**. A song titled
+   "01 - Song (Remastered 2011) [Bonus]" gets title "Song" and version "Remastered 2011, Bonus"
+   on the next check (the track number goes too). Ticked again, "Song - Live" becomes
+   "Song (Live)".
+2. Tick **The year is the original release's**: songs whose original date differs from their
+   date get the original year (sure). A MusicBrainz match proposes the first release date.
+3. Tick **Sort "The Beatles" as "Beatles, The"**: songs without sort names get them (likely).
+4. Tick **Title case** and add "iPhone" to **Keep these words as written**, then **Tidy Text
+   with AI** on an album with lower-case words in its titles.

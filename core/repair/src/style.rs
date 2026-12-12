@@ -23,6 +23,18 @@ pub struct Style {
     pub prefer_the: bool,
     /// Featured artists in the title ("Song (feat. X)") instead of the artist field.
     pub featured_in_title: bool,
+    /// Version info ("Remastered 2011", "Live", "Demo") in the title, in brackets; otherwise
+    /// in its own field (`subtitle`).
+    pub version_in_title: bool,
+    /// The year field holds the original release's year, not this edition's.
+    pub original_year: bool,
+    /// Fill missing sort names with "The" moved to the end ("Beatles, The").
+    pub sort_the: bool,
+    /// Title case (with `case_exceptions` kept as written) rather than as released, for the AI
+    /// tidy-up.
+    pub title_case: bool,
+    /// Words kept exactly as written whatever the capitalisation rule ("AC/DC", "iPhone").
+    pub case_exceptions: Vec<String>,
 }
 
 impl Default for Style {
@@ -36,6 +48,11 @@ impl Default for Style {
             min_artwork_px: 500,
             prefer_the: true,
             featured_in_title: false,
+            version_in_title: true,
+            original_year: false,
+            sort_the: false,
+            title_case: false,
+            case_exceptions: Vec::new(),
         }
     }
 }

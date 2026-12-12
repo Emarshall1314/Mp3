@@ -436,7 +436,8 @@ impl Cadenza {
             )
             .ok()?;
         let (i, confidence, why) = repair_ai::choice(&answer.value, &scores)?;
-        let mut f = musicbrainz::propose(album, &releases[i], confidence)?;
+        let original = self.settings().repair.style.original_year;
+        let mut f = musicbrainz::propose_styled(album, &releases[i], confidence, original)?;
         f.reason = format!(
             "AI chose between {} close releases: {why}. {}",
             releases.len(),
@@ -501,7 +502,12 @@ impl Cadenza {
             if let Some(album) = albums.first() {
                 match musicbrainz::identify(album, fetch.as_ref(), MB_CANDIDATES) {
                     Ok(Verdict::Match { release, .. }) => {
-                        if let Some(f) = musicbrainz::propose(album, &release, Confidence::High) {
+                        if let Some(f) = musicbrainz::propose_styled(
+                            album,
+                            &release,
+                            Confidence::High,
+                            settings.style.original_year,
+                        ) {
                             found.push(f);
                         }
                         status.matched += 1;
@@ -607,7 +613,7 @@ impl Cadenza {
             .repair_report()
             .filter(|r| r.made_at == made_at)
             .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
-        let featured_in_title = self.settings().repair.style.featured_in_title;
+        let style = self.settings().repair.style;
         let todo: Vec<i64> = report
             .album_titles
             .keys()
@@ -621,9 +627,9 @@ impl Cadenza {
             }
             let (albums, _, _) = self.read_albums(&[id])?;
             let mut found = Vec::new();
-            if let Some(album) = albums.first().filter(|a| repair_ai::wants_tidy(a)) {
+            if let Some(album) = albums.first().filter(|a| repair_ai::wants_tidy(a, &style)) {
                 let items = repair_ai::tidy_items(album);
-                let ask = repair_ai::tidy_request(&items, featured_in_title, &ai.config());
+                let ask = repair_ai::tidy_request(&items, &style, &ai.config());
                 let answer = ai
                     .ask(
                         Feature::Repair,

@@ -406,6 +406,17 @@ pub fn decide(album: &Album, candidates: Vec<Release>) -> Verdict {
 /// The changes a matched release supports. Only values the release states; a field the release
 /// doesn't give is left alone. `confidence` comes from how the release was chosen.
 pub fn propose(album: &Album, release: &Release, confidence: Confidence) -> Option<Finding> {
+    propose_styled(album, release, confidence, false)
+}
+
+/// As [`propose`]; with `original_year` the year field gets the release group's first release
+/// date (the original's) where MusicBrainz gives one.
+pub fn propose_styled(
+    album: &Album,
+    release: &Release,
+    confidence: Confidence,
+    original_year: bool,
+) -> Option<Finding> {
     let source = Source::MusicBrainz {
         release: release.id.clone(),
     };
@@ -463,7 +474,19 @@ pub fn propose(album: &Album, release: &Release, confidence: Confidence) -> Opti
             set(t, "discnumber", Some(disc.to_string()));
             set(t, "disctotal", Some(discs.to_string()));
         }
-        set(t, "date", release.date.clone());
+        let first = release
+            .release_group
+            .as_ref()
+            .and_then(|g| g.first_release_date.clone());
+        set(
+            t,
+            "date",
+            if original_year {
+                first.clone().or_else(|| release.date.clone())
+            } else {
+                release.date.clone()
+            },
+        );
         set(
             t,
             "originaldate",

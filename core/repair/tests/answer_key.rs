@@ -543,3 +543,84 @@ fn flags_without_changes() {
         "{findings:#?}"
     );
 }
+
+/// The style guide's choices: version info in its own field, original years, sort names.
+#[test]
+fn style_guide_choices() {
+    let albums = vec![album(
+        30,
+        "The Kinks - Village Green",
+        &[
+            T {
+                file: "01.flac",
+                tags: &[
+                    ("title", "01 - Village Green (Remastered 2018) [Bonus]"),
+                    ("artist", "The Kinks"),
+                    ("albumartist", "The Kinks"),
+                    ("album", "Village Green"),
+                    ("tracknumber", "1"),
+                    ("tracktotal", "2"),
+                    ("date", "2018-11-23"),
+                    ("originaldate", "1968-11-22"),
+                ],
+                art: COVER,
+            },
+            T {
+                file: "02.flac",
+                tags: &[
+                    ("title", "Picture Book - Mono"),
+                    ("artist", "The Kinks"),
+                    ("albumartist", "The Kinks"),
+                    ("artistsort", "Kinks, The"),
+                    ("albumartistsort", "Kinks, The"),
+                    ("album", "Village Green"),
+                    ("tracknumber", "2"),
+                    ("tracktotal", "2"),
+                    ("date", "2018-11-23"),
+                    ("originaldate", "1968-11-22"),
+                ],
+                art: COVER,
+            },
+        ],
+    )];
+    let style = Style {
+        version_in_title: false,
+        original_year: true,
+        sort_the: true,
+        ..Style::default()
+    };
+    let findings = scan(&albums, &style);
+    let expected = key(&[
+        (3000, "title", "Village Green"),
+        (3000, "subtitle", "Remastered 2018, Bonus"),
+        (3001, "title", "Picture Book"),
+        (3001, "subtitle", "Mono"),
+        (3000, "date", "1968-11-22"),
+        (3001, "date", "1968-11-22"),
+        (3000, "artistsort", "Kinks, The"),
+        (3000, "albumartistsort", "Kinks, The"),
+    ]);
+    assert_eq!(
+        proposed(&findings, Confidence::Medium),
+        expected,
+        "{findings:#?}"
+    );
+
+    // The default puts version info in the title: the dash form gets brackets.
+    let findings = scan(&albums, &Style::default());
+    let titles: Vec<_> = proposed(&findings, Confidence::Medium)
+        .into_iter()
+        .filter(|(_, f, _)| f == "title")
+        .collect();
+    assert_eq!(
+        titles,
+        vec![
+            (
+                3000,
+                "title".to_owned(),
+                "Village Green (Remastered 2018) [Bonus]".to_owned()
+            ),
+            (3001, "title".to_owned(), "Picture Book (Mono)".to_owned()),
+        ]
+    );
+}

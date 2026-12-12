@@ -8,6 +8,7 @@
 /// Every canonical field Cadenza interprets. Order is the display order in the tag editor.
 pub const FIELDS: &[&str] = &[
     "title",
+    "subtitle",
     "artist",
     "artists",
     "album",
@@ -111,6 +112,7 @@ pub const VORBIS: &[(&str, &str)] = &[
     ("DISCSUBTITLE", "discsubtitle"),
     ("COMPILATION", "compilation"),
     ("GROUPING", "grouping"),
+    ("SUBTITLE", "subtitle"),
     ("WORK", "work"),
     ("MOVEMENTNAME", "movementname"),
     ("MOVEMENT", "movement"),
@@ -210,6 +212,7 @@ pub const MP4_ATOMS: &[(&str, &str)] = &[
 
 /// MP4 freeform (`----:com.apple.iTunes:NAME`) names, matched case-insensitively.
 pub const MP4_FREEFORM: &[(&str, &str)] = &[
+    ("SUBTITLE", "subtitle"),
     ("ARTISTS", "artists"),
     ("LYRICIST", "lyricist"),
     ("CONDUCTOR", "conductor"),
@@ -263,6 +266,7 @@ pub const ID3_TEXT: &[(&str, &str)] = &[
     ("TSST", "discsubtitle"),
     ("TCMP", "compilation"),
     ("TIT1", "grouping"),
+    ("TIT3", "subtitle"),
     ("GRP1", "grouping"),
     ("MVNM", "movementname"),
     ("TBPM", "bpm"),

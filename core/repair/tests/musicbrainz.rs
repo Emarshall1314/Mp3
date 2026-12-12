@@ -203,3 +203,23 @@ fn nothing_alike_is_no_match() {
     .unwrap();
     assert_eq!(musicbrainz::decide(&album, vec![r2]), Verdict::None);
 }
+
+#[test]
+fn a_reissue_gets_the_original_year_when_the_style_guide_says() {
+    let album = night_drive();
+    let mut reissue = musicbrainz::parse_release(
+        &std::fs::read_to_string("tests/fixtures/synthetic-mb-release-11111111.json").unwrap(),
+    )
+    .unwrap();
+    reissue.date = Some("2015-05-05".into());
+    let date = |original: bool| {
+        musicbrainz::propose_styled(&album, &reissue, Confidence::High, original)
+            .unwrap()
+            .changes
+            .iter()
+            .find(|c| c.track_id == 1 && c.field == "date")
+            .map(|c| c.after[0].clone())
+    };
+    assert_eq!(date(false).as_deref(), Some("2015-05-05"));
+    assert_eq!(date(true).as_deref(), Some("2010-03-01"));
+}

@@ -219,12 +219,12 @@ fn tidy(kind: ProviderKind, fixture: &str) -> (Option<cadenza_repair::Finding>, 
     );
     let (svc, dir) = service(kind, &replay, fixture);
     let album = untidy();
-    assert!(ai::wants_tidy(&album));
+    assert!(ai::wants_tidy(&album, &cadenza_repair::Style::default()));
     let items = ai::tidy_items(&album);
     let answer = svc
         .ask(
             Feature::Repair,
-            &ai::tidy_request(&items, false, &svc.config()),
+            &ai::tidy_request(&items, &cadenza_repair::Style::default(), &svc.config()),
             &ai::tidy_summary(items.len()),
             false,
         )
@@ -283,5 +283,5 @@ fn tidy_text_is_left_alone() {
         t.fields.insert("title".into(), vec!["Night Drive".into()]);
         t.fields.insert("album".into(), vec!["Night Drive".into()]);
     }
-    assert!(!ai::wants_tidy(&album));
+    assert!(!ai::wants_tidy(&album, &cadenza_repair::Style::default()));
 }

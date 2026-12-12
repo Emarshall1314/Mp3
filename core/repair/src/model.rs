@@ -135,6 +135,12 @@ pub enum Check {
     Identified,
     /// Spacing, capitalisation or the form of "feat." (same words).
     TextCleanup,
+    /// Version info ("Remastered 2011", "Live") where the style guide doesn't want it.
+    VersionInfo,
+    /// The year field holds this edition's year where the style guide wants the original's.
+    OriginalYear,
+    /// A missing sort name ("Beatles, The").
+    SortName,
 }
 
 /// One field's new value on one file.
