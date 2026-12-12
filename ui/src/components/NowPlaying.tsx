@@ -2,13 +2,20 @@ import { VoiceButton } from '../voice/VoiceSheet';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import {
   ChevronDown,
+  Ellipsis,
   ListMusic,
   MessageSquareQuote,
   Pause,
   Play,
+  Repeat,
+  Repeat1,
+  Shuffle,
   SkipBack,
   SkipForward,
 } from 'lucide-react';
+import { trackMenu } from '../actions';
+import type { MenuItem } from '../store';
+import type { TrackRow } from '../types';
 import { api } from '../api';
 import { usePhone } from '../hooks/usePhone';
 import { useCurrentTrack } from '../hooks/useCurrentTrack';
@@ -75,6 +82,11 @@ export function NowPlaying() {
   useSheetGestures(dialog, open && phone, close);
 
   if (!open) return null;
+  const repeat = player?.repeat ?? 'off';
+  const nextRepeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off';
+  const menuAt = (x: number, y: number) => {
+    if (track) useStore.getState().openMenu(x, y, nowPlayingMenu(track, close));
+  };
   // The last song's colours stay until the new song's arrive, then fade across (no flash of
   // the fallback colours in between).
   const found = palette?.colors ?? [];
@@ -142,16 +154,47 @@ export function NowPlaying() {
 
       <div className={`np-body ${panel && style !== 'minimal' ? 'with-panel' : ''}`}>
         <div className="np-main">
-          <div className={`np-art ${playing ? 'playing' : 'paused'}`}>
+          <div
+            className={`np-art ${playing ? 'playing' : 'paused'}`}
+            // Holding the artwork (or right-clicking it): go to the album or artist, and the rest.
+            onContextMenu={(e) => {
+              e.preventDefault();
+              menuAt(e.clientX, e.clientY);
+            }}
+          >
             <Artwork hash={hash} size={1024} alt={track ? `${track.album} artwork` : ''} />
           </div>
-          <div className="np-info">
-            <h1>{track?.title ?? 'Not Playing'}</h1>
-            <p>{track ? [track.artist, track.album].filter(Boolean).join(' — ') : ''}</p>
+          <div className="np-info-row">
+            <div className="np-info">
+              <h1>{track?.title ?? 'Not Playing'}</h1>
+              <p>{track ? [track.artist, track.album].filter(Boolean).join(' — ') : ''}</p>
+            </div>
+            <button
+              className={`icon-button${glass}`}
+              aria-label="More"
+              title="More"
+              disabled={!track}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                menuAt(r.left, r.bottom + 4);
+              }}
+            >
+              <Ellipsis size={20} />
+            </button>
           </div>
           {style === 'visualizer' && <Visualizer color="#ffffff" />}
           <Scrubber />
           <div className="np-transport">
+            <button
+              className={`icon-button np-mode ${player?.shuffle ? 'active' : ''}`}
+              aria-pressed={player?.shuffle ?? false}
+              aria-label="Shuffle"
+              title="Shuffle"
+              disabled={!track}
+              onClick={() => void attempt(api.setShuffle(!player?.shuffle))}
+            >
+              <Shuffle size={22} />
+            </button>
             <button
               className="icon-button"
               aria-label="Previous"
@@ -181,6 +224,18 @@ export function NowPlaying() {
             >
               <SkipForward size={28} fill="currentColor" />
             </button>
+            <button
+              className={`icon-button np-mode ${repeat !== 'off' ? 'active' : ''}`}
+              aria-pressed={repeat !== 'off'}
+              aria-label={
+                repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat off'
+              }
+              title={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
+              disabled={!track}
+              onClick={() => void attempt(api.setRepeat(nextRepeat))}
+            >
+              {repeat === 'one' ? <Repeat1 size={22} /> : <Repeat size={22} />}
+            </button>
           </div>
           {style !== 'minimal' && phone && toggles}
         </div>
@@ -192,6 +247,30 @@ export function NowPlaying() {
       </div>
     </div>
   );
+}
+
+/// The song's menu from Now Playing, going-to first: Now Playing closes on the way there.
+function nowPlayingMenu(t: TrackRow, close: () => void): MenuItem[] {
+  const go = (label: string, run: () => void): MenuItem => ({
+    label,
+    run: () => {
+      close();
+      run();
+    },
+  });
+  const navigate = useStore.getState().navigate;
+  const items: MenuItem[] = [];
+  if (t.albumId !== null) {
+    const id = t.albumId;
+    items.push(go(`Go to Album: ${t.album}`, () => navigate({ name: 'album', id })));
+  }
+  // The album's artist, and the song's own when it differs and is one name (not "A, B & C").
+  const solo = t.artist && !/,|&| feat\.? | ft\.? | x /i.test(t.artist) ? t.artist : null;
+  const artists = [...new Set([t.albumartist, solo].filter((a): a is string => !!a))];
+  for (const a of artists)
+    items.push(go(`Go to Artist: ${a}`, () => navigate({ name: 'artist', artist: a })));
+  const rest = trackMenu(t).filter((i) => !i.label.startsWith('Go to'));
+  return [...items, ...rest];
 }
 
 /// Now Playing on a phone follows the finger: dragged down it slides away (closing), swiped right

@@ -790,6 +790,12 @@ with AI → Repair without AI → Repair with AI.
       "play", "the", "by" and the like, and a bare "play" with music on asks "What would you like
       to hear?". The choices are read out while it already listens, so an answer counts mid-list
       (the question's own words coming back through the microphone are ignored: `isEcho`).
+- [x] Now Playing has shuffle (left of previous) and repeat (right of next; off → all → one, with
+      the "1" icon for one), dimmed until switched on. A "…" button beside the title, and holding
+      (or right-clicking) the artwork, open the song's menu led by *Go to Album* and *Go to
+      Artist* (the album artist, plus the song's own artist when it's a different single name),
+      followed by the usual song actions; choosing one closes Now Playing first. Menus taller than
+      the screen now stay on it and scroll (they were measured mid pop-in animation, at 94%).
 
 ### Next
 1. **Owner tests**:

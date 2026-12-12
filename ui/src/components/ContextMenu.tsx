@@ -7,7 +7,9 @@ export function ContextMenu() {
   const menu = useStore((s) => s.menu);
   const close = useStore((s) => s.closeMenu);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  // Where this menu was placed; a placement for an earlier menu doesn't count.
+  const [placed, setPos] = useState<{ for: unknown; x: number; y: number } | null>(null);
+  const pos = placed && placed.for === menu ? placed : null;
   // Where focus was when the menu opened; it goes back there when the menu closes.
   const opener = useRef<Element | null>(null);
 
@@ -20,10 +22,13 @@ export function ContextMenu() {
     }
     if (!ref.current) return;
     opener.current ??= document.activeElement;
-    const r = ref.current.getBoundingClientRect();
+    // The layout size, not the on-screen rect: the pop-in animation starts the menu scaled
+    // down, which would let a tall menu hang off the bottom of a phone.
+    const { offsetWidth: w, offsetHeight: h } = ref.current;
     setPos({
-      x: Math.min(menu.x, window.innerWidth - r.width - 8),
-      y: Math.min(menu.y, window.innerHeight - r.height - 8),
+      for: menu,
+      x: Math.max(8, Math.min(menu.x, window.innerWidth - w - 8)),
+      y: Math.max(8, Math.min(menu.y, window.innerHeight - h - 8)),
     });
     ref.current.querySelector('button')?.focus();
   }, [menu]);
@@ -94,8 +99,9 @@ export function ContextMenu() {
       className="context-menu"
       role="menu"
       style={{
-        left: pos?.x ?? menu.x,
-        top: pos?.y ?? menu.y,
+        // Measured at the corner first, where nothing squeezes it, then placed.
+        left: pos?.x ?? 0,
+        top: pos?.y ?? 0,
         visibility: pos ? 'visible' : 'hidden',
       }}
     >

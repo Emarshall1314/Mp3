@@ -35,6 +35,13 @@ Android approach. Takes about 45 minutes, mostly waiting.
    - Stop ends playback and the notification goes away.
    - Tapping the notification opens Cadenza.
 
+## 3b. Now Playing controls
+1. Open Now Playing. Tap shuffle (far left of the controls): it brightens and the queue is
+   shuffled. Tap repeat (far right) three times: all, one (shows a "1"), off.
+2. Hold the artwork: a menu opens with *Go to Album* and *Go to Artist*. Choose either; Now
+   Playing closes and that page opens. The "…" beside the title opens the same menu.
+3. The whole menu is on screen; if it's taller than the screen, it scrolls.
+
 ## 4. Headphones and Bluetooth (criterion 3)
 1. Wired headset: one press pauses or plays. Two presses skip, if your headset supports it.
 2. Bluetooth headphones or a car: play/pause, next and previous work.

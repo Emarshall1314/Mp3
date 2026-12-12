@@ -1182,6 +1182,10 @@ input[type='range']::-webkit-slider-thumb {
   position: fixed;
   z-index: 100;
   min-width: 190px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-1);
   border-radius: var(--radius-m);
   background: var(--color-surface-glass);
@@ -1747,6 +1751,36 @@ input[type='range']::-webkit-slider-thumb {
   display: flex;
   align-items: center;
   gap: 40px;
+}
+
+/* Title and artist with the "More" button beside them. */
+.np-info-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(calc(52vh * var(--np-art-scale, 1)), calc(480px * var(--np-art-scale, 1)), 80%);
+}
+
+.np-info-row .np-info {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
+.np-info-row .np-info :is(h1, p) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Shuffle and repeat: quiet until switched on. */
+.np-transport .np-mode {
+  opacity: 0.55;
+}
+
+.np-transport .np-mode.active {
+  opacity: 1;
+  color: var(--color-accent);
 }
 
 .np-panel {
@@ -4203,6 +4237,20 @@ kbd {
 .app[data-phone] .np-transport .np-play {
   width: 84px;
   height: 84px;
+}
+
+.app[data-phone] .np-transport .np-mode {
+  width: 44px;
+  height: 44px;
+}
+
+.app[data-phone] .np-info-row {
+  width: var(--np-width);
+  margin-top: var(--space-3);
+}
+
+.app[data-phone] .np-info-row .np-info {
+  margin-top: 0;
 }
 
 .app[data-phone] .np-panel-toggles {
