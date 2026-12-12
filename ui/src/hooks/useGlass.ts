@@ -2,7 +2,7 @@
 // follows how the phone is tilted, and a glow where a finger presses the glass.
 
 import { type RefObject, useEffect } from 'react';
-import { useLook } from './useAppearance';
+import { fullGlass, useLook } from './useAppearance';
 import { lensFilter } from '../theme/liquid';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
@@ -17,6 +17,11 @@ export function useLiquid(): boolean {
   );
 }
 
+/// Whether the costly glass effects are on (see `fullGlass`).
+export function useFullGlass(): boolean {
+  return useLook((s) => fullGlass(s.appearance));
+}
+
 function reducedMotion(): boolean {
   return (
     document.documentElement.hasAttribute('data-reduce-motion') || matchMedia(motionQuery).matches
@@ -25,7 +30,9 @@ function reducedMotion(): boolean {
 
 /// Gives the element a lens filter fitted to its size and corner radius, as `--lens`, which the
 /// liquid glass styles put in its `backdrop-filter` (Chromium only; nothing happens elsewhere).
-export function useLens(ref: RefObject<HTMLElement | null>, on: boolean) {
+export function useLens(ref: RefObject<HTMLElement | null>, wanted: boolean) {
+  const full = useFullGlass();
+  const on = wanted && full;
   useEffect(() => {
     const el = ref.current;
     if (!el || !on) return;

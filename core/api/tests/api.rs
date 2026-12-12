@@ -172,6 +172,7 @@ fn appearance_is_saved_across_restarts() {
         reduce_motion: true,
         reduce_transparency: false,
         look: serde_json::json!({ "lightTheme": "paper", "density": "compact" }),
+        full_glass: Some(false),
     };
     app.set_appearance(chosen.clone()).unwrap();
     assert_eq!(app.settings().appearance, chosen);

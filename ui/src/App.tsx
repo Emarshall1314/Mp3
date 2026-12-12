@@ -35,7 +35,7 @@ import { isTabTop, PhoneTabBar } from './components/PhoneTabBar';
 import { usePhone } from './hooks/usePhone';
 import { useLongPress } from './hooks/useLongPress';
 import type { TabId } from './theme/layout';
-import { useGlassLight, useGlassTouch, useLiquid } from './hooks/useGlass';
+import { useFullGlass, useGlassLight, useGlassTouch, useLiquid } from './hooks/useGlass';
 import { useSwipeBack } from './hooks/useSwipeBack';
 import { dockAfterScroll, START } from './hooks/dockScroll';
 import { useDockPhysics } from './hooks/useDockPhysics';
@@ -228,7 +228,9 @@ function PhoneApp() {
   const liquid = useLiquid();
   const playing = useStore((s) => s.player?.trackId != null);
   const searching = liquid && tabs.includes('search') && route.name === 'search';
-  useGlassLight(liquid);
+  // The tilt-following light restyles the page many times a second: only with full glass.
+  const full = useFullGlass();
+  useGlassLight(liquid && full);
   useGlassTouch(liquid);
   const collapsed = useCollapseOnScroll(liquid, route);
   const app = useRef<HTMLDivElement>(null);
@@ -376,7 +378,8 @@ export function App() {
   const phone = usePhone();
   // Desktop glass: rims lit from the pointer (the phone shell does its own, from the tilt).
   const liquid = useLiquid();
-  useGlassLight(liquid && !phone);
+  const fullGlass = useFullGlass();
+  useGlassLight(liquid && !phone && fullGlass);
   const back = useStore((s) => s.back.length > 0);
   const forward = useStore((s) => s.forward.length > 0);
   const dockPosition = useLook((s) => s.look.layout.dock.position);

@@ -61,6 +61,9 @@ interface Store {
 
   player: PlayerState | null;
   setPlayer: (p: PlayerState) => void;
+  /// The playing position, kept apart from `player`: it changes four times a second, and only
+  /// what shows it (progress bars, lyrics) should redraw that often.
+  position: { trackId: number | null; ms: number };
   setPosition: (trackId: number, positionMs: number) => void;
 
   scan: ScanStatus;
@@ -169,10 +172,10 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   player: null,
-  setPlayer: (p) => set({ player: p }),
+  setPlayer: (p) => set({ player: p, position: { trackId: p.trackId, ms: p.positionMs } }),
+  position: { trackId: null, ms: 0 },
   setPosition: (trackId, positionMs) => {
-    const p = get().player;
-    if (p && p.trackId === trackId) set({ player: { ...p, positionMs } });
+    if (get().player?.trackId === trackId) set({ position: { trackId, ms: positionMs } });
   },
 
   scan: { running: false, progress: null, lastReport: null },

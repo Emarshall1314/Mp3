@@ -1654,6 +1654,11 @@ input[type='range']::-webkit-slider-thumb {
   animation-delay: -22s;
 }
 
+/* Drifting under a 90px blur re-blurs the whole screen every frame: only with full effects. */
+:root:not([data-full-effects]) .np-blob {
+  animation: none;
+}
+
 @keyframes np-drift {
   50% {
     transform: translate(12%, 8%) scale(1.15);
@@ -3558,8 +3563,11 @@ kbd {
   position: absolute;
   left: 0;
   bottom: 0;
+  width: 100%;
   height: 2px;
   background: var(--color-accent);
+  transform-origin: left center;
+  transition: transform 250ms linear;
 }
 
 .phone-search {

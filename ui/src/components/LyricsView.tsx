@@ -7,7 +7,7 @@ import type { Lyrics } from '../types';
 /// line to jump there.
 export function LyricsView({ trackId }: { trackId: number | null }) {
   const [state, setState] = useState<{ id: number; lyrics: Lyrics | null } | null>(null);
-  const position = usePosition();
+  const position = usePosition(100);
   const list = useRef<HTMLOListElement>(null);
 
   useEffect(() => {

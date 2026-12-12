@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { save as saveDialog } from '@tauri-apps/plugin-dialog';
 import { Copy, Download, Pencil, Plus, Trash2, Upload } from 'lucide-react';
 import { api, isAndroid } from '../api';
-import { changeAppearance, reloadThemes, useLook } from '../hooks/useAppearance';
+import { changeAppearance, fullGlass, reloadThemes, useLook } from '../hooks/useAppearance';
 import { attempt, useStore } from '../store';
 import {
   ACCENT_PRESETS,
@@ -359,6 +359,15 @@ export function AppearanceSettings() {
             onChange={(e) => change({ reduceTransparency: e.target.checked })}
           />
           Reduce transparency (solid sidebar, player bar and menus)
+        </label>
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={fullGlass(appearance)}
+            onChange={(e) => change({ fullGlass: e.target.checked })}
+          />
+          Full effects: glass bends what’s behind it and catches the light as you tilt, and Now
+          Playing’s colours drift (slower on many phones; off by default there)
         </label>
         <label className="check-row">
           <input

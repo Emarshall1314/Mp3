@@ -14,7 +14,6 @@ export function PhonePlayer({ liquid }: { liquid: boolean }) {
   const track = useCurrentTrack();
   const player = useStore((s) => s.player);
   const style = useLook((s) => s.look.layout.miniPlayer);
-  const position = usePosition();
   const from = useRef<number | null>(null);
   const self = useRef<HTMLDivElement>(null);
   useLens(self, liquid && !!track && !!player);
@@ -32,7 +31,6 @@ export function PhonePlayer({ liquid }: { liquid: boolean }) {
       el.style.transition = '';
     }, 450);
   };
-  const progress = player.durationMs ? Math.min(1, position / player.durationMs) : 0;
   return (
     <div
       ref={self}
@@ -97,7 +95,22 @@ export function PhonePlayer({ liquid }: { liquid: boolean }) {
           <SkipForward size={20} />
         </button>
       )}
-      <span className="phone-player-progress" style={{ width: `${progress * 100}%` }} aria-hidden />
+      <MiniProgress />
     </div>
+  );
+}
+
+/// The thin progress line: on its own so only it redraws as the song plays, by transform (no
+/// layout), easing between the position events.
+function MiniProgress() {
+  const position = usePosition();
+  const durationMs = useStore((s) => s.player?.durationMs ?? 0);
+  const progress = durationMs ? Math.min(1, position / durationMs) : 0;
+  return (
+    <span
+      className="phone-player-progress"
+      style={{ transform: `scaleX(${progress})` }}
+      aria-hidden
+    />
   );
 }

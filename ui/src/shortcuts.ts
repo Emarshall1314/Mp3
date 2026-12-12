@@ -18,8 +18,8 @@ const SEEK_MS = 10_000;
 const VOLUME_STEP = 0.05;
 
 function seekBy(ms: number) {
-  const p = useStore.getState().player;
-  if (p?.trackId != null) void attempt(api.seek(Math.max(0, p.positionMs + ms)));
+  const { player: p, position } = useStore.getState();
+  if (p?.trackId != null) void attempt(api.seek(Math.max(0, position.ms + ms)));
 }
 
 function volumeBy(step: number) {

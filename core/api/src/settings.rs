@@ -67,6 +67,10 @@ pub struct Appearance {
     pub theme: Theme,
     pub reduce_motion: bool,
     pub reduce_transparency: bool,
+    /// Liquid glass's costly parts: the lens that bends what's behind panels and the light that
+    /// follows the phone's tilt. Unset: on for desktops, off for phones (they slow mid-range
+    /// phones down).
+    pub full_glass: Option<bool>,
     /// The rest of the look and layout (themes chosen, accent, background, density, layout,
     /// shortcuts...), owned by the UI, which fills in defaults. Stored as given.
     pub look: serde_json::Value,

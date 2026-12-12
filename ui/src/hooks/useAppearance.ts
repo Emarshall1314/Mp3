@@ -114,11 +114,18 @@ function apply() {
   };
   flag('data-reduce-motion', a.reduceMotion || matchMedia(motionQuery).matches);
   flag('data-reduce-transparency', reduceTransparency);
-  const refraction = attrs['data-panels'] === 'liquid' && refracts;
+  const refraction = attrs['data-panels'] === 'liquid' && refracts && fullGlass(a);
   if (refraction) ensureLiquidFilter();
   flag('data-refraction', refraction);
+  flag('data-full-effects', fullGlass(a));
   if (s.scheme !== theme.scheme || s.theme !== theme)
     useLook.setState({ scheme: theme.scheme, theme });
+}
+
+/// Whether liquid glass gets its costly parts (lens, tilt light): the owner's choice, else on for
+/// desktops and off for phones.
+export function fullGlass(a: Appearance): boolean {
+  return a.fullGlass ?? !isAndroid;
 }
 
 /// Shows an appearance at once (before or without saving it).

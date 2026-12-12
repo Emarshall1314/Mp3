@@ -501,6 +501,8 @@ export interface Appearance {
   theme: Theme;
   reduceMotion: boolean;
   reduceTransparency: boolean;
+  /** Glass lens and tilt light; null: on for desktops, off for phones. */
+  fullGlass?: boolean | null;
   /// The look settings (theme/look.ts `Look`); normalised by the UI.
   look: unknown;
 }

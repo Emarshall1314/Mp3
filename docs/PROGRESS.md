@@ -747,6 +747,15 @@ with AI → Repair without AI → Repair with AI.
 - [ ] Recorded AI answers: need AI keys (Anthropic plus one other provider) here, or the
       recorder run on the owner's computer.
 
+### Phone speed and the AI settings page (2026-12-12, owner's report: "CHUGGING on my A54")
+- [x] Playback position no longer redraws the app: the 250 ms position events update only a
+      small `position` slice of the store; only the progress bars, lyrics and seek shortcuts read
+      it. The 60-per-second position timer is gone (lyrics tick at 100 ms; everything else uses
+      the engine's own events).
+- [x] "Full effects" in Appearance (refraction lens, tilt light, Now Playing's drifting colours),
+      on by default on desktops and off by default on phones. The liquid glass look itself stays.
+- [ ] The AI settings page as three questions (use AI? where? which model?).
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

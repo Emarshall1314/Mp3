@@ -37,6 +37,7 @@ describe('shortcuts', () => {
         positionMs: 30_000,
         volume: 0.5,
       } as never,
+      position: { trackId: 1, ms: 30_000 },
     });
   });
 
