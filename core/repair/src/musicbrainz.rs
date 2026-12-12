@@ -83,6 +83,56 @@ pub struct Recording {
     pub title: String,
     #[serde(default)]
     pub length: Option<u64>,
+    /// With `recording-level-rels+work-rels`: the works performed.
+    #[serde(default)]
+    pub relations: Vec<Relation>,
+}
+
+/// A relationship: a recording's to the work it performs, or a work's to its composer.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Relation {
+    #[serde(rename = "type", default)]
+    pub kind: String,
+    #[serde(default)]
+    pub work: Option<Work>,
+    #[serde(default)]
+    pub artist: Option<ArtistRef>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Work {
+    pub id: String,
+    #[serde(default)]
+    pub title: String,
+    /// With `work-level-rels+artist-rels`: its composer, lyricist…
+    #[serde(default)]
+    pub relations: Vec<Relation>,
+}
+
+impl Recording {
+    /// The works this recording performs.
+    pub fn works(&self) -> impl Iterator<Item = &Work> {
+        self.relations
+            .iter()
+            .filter(|r| r.kind == "performance")
+            .filter_map(|r| r.work.as_ref())
+    }
+
+    /// The composers of those works, each once, in order.
+    pub fn composers(&self) -> Vec<&ArtistRef> {
+        let mut out: Vec<&ArtistRef> = Vec::new();
+        for w in self.works() {
+            for r in &w.relations {
+                if r.kind == "composer"
+                    && let Some(a) = &r.artist
+                    && !out.iter().any(|o| o.id == a.id)
+                {
+                    out.push(a);
+                }
+            }
+        }
+        out
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -230,7 +280,7 @@ pub fn search_url(album: &Album) -> Option<String> {
 
 pub fn lookup_url(release_id: &str) -> String {
     format!(
-        "{BASE}/release/{}?inc=recordings+artist-credits+labels+release-groups&fmt=json",
+        "{BASE}/release/{}?inc=recordings+artist-credits+labels+release-groups+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json",
         encode(release_id)
     )
 }
@@ -466,6 +516,8 @@ pub fn propose_styled(
         });
     };
     let mut unmatched = Vec::new();
+    // Many-valued fields (composers), joined to `changes` after.
+    let mut lists: Vec<Change> = Vec::new();
     for (t, m) in pair(album, release) {
         let Some((disc, m)) = m else {
             unmatched.push(t.id);
@@ -522,6 +574,42 @@ pub fn propose_styled(
             "musicbrainz_releasegroupid",
             release.release_group.as_ref().map(|g| g.id.clone()),
         );
+        // Classical: who wrote it, from the performed work's composer relationship.
+        if let Some(r) = &m.recording {
+            let composers = r.composers();
+            let mut many = |field: &str, values: Vec<String>| {
+                if values.is_empty() || t.values(field) == values {
+                    return;
+                }
+                lists.push(Change {
+                    track_id: t.id,
+                    field: field.to_owned(),
+                    before: t.values(field),
+                    after: values,
+                });
+            };
+            many(
+                "composer",
+                composers.iter().map(|a| a.name.clone()).collect(),
+            );
+            many(
+                "composersort",
+                composers
+                    .iter()
+                    .map(|a| {
+                        if a.sort_name.is_empty() {
+                            a.name.clone()
+                        } else {
+                            a.sort_name.clone()
+                        }
+                    })
+                    .collect(),
+            );
+            many(
+                "musicbrainz_workid",
+                r.works().map(|w| w.id.clone()).collect(),
+            );
+        }
         // Picard's convention, which the tag writer follows: MUSICBRAINZ_TRACKID holds the
         // recording id (the release track id has no field of its own here).
         set(
@@ -538,6 +626,14 @@ pub fn propose_styled(
                 .and_then(|c| c.artist.as_ref())
                 .map(|a| a.id.clone()),
         );
+    }
+    // Together with the song's other changes, for one finding per song in order.
+    for l in lists {
+        let at = changes
+            .iter()
+            .rposition(|c| c.track_id == l.track_id)
+            .map_or(changes.len(), |i| i + 1);
+        changes.insert(at, l);
     }
     if changes.is_empty() {
         return None;

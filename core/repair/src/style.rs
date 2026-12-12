@@ -35,6 +35,15 @@ pub struct Style {
     pub title_case: bool,
     /// Words kept exactly as written whatever the capitalisation rule ("AC/DC", "iPhone").
     pub case_exceptions: Vec<String>,
+    /// Classical: fill the work, movement number and movement name from titles like
+    /// "Symphony No. 5: I. Allegro con brio".
+    pub classical_works: bool,
+    /// Classical: once the work is in its own field, the title holds only the movement
+    /// ("I. Allegro con brio"); otherwise "Work: Movement".
+    pub movement_titles: bool,
+    /// Classical: one spelling per composer ("Beethoven" → "Ludwig van Beethoven" where the
+    /// fuller name is in the library).
+    pub full_composer_names: bool,
 }
 
 impl Default for Style {
@@ -53,6 +62,9 @@ impl Default for Style {
             sort_the: false,
             title_case: false,
             case_exceptions: Vec::new(),
+            classical_works: true,
+            movement_titles: false,
+            full_composer_names: true,
         }
     }
 }

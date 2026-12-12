@@ -71,6 +71,18 @@ export function StyleGuide({
           {check('originalYear', 'The year is the original release’s, not this edition’s')}
           {check('sortThe', 'Sort “The Beatles” as “Beatles, The” where no sort name is set')}
           {check('titleCase', 'Title case when tidying text (off: as released)')}
+          {check(
+            'classicalWorks',
+            'Classical: work and movement into their own fields from “Work: I. Movement” titles',
+          )}
+          {check(
+            'movementTitles',
+            'Classical: titles hold only the movement (“I. Allegro”); off: “Work: Movement”',
+          )}
+          {check(
+            'fullComposerNames',
+            'Classical: one spelling per composer (“Beethoven” → “Ludwig van Beethoven”)',
+          )}
           <label className="field-row">
             <span>Keep these words as written</span>
             <input

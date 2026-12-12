@@ -24,7 +24,10 @@
   "label-info": [
     {
       "catalog-number": "FIX001",
-      "label": { "id": "bbbbbbbb-0000-4000-8000-000000000001", "name": "Fixture Records" }
+      "label": {
+        "id": "bbbbbbbb-0000-4000-8000-000000000001",
+        "name": "Fixture Records"
+      }
     }
   ],
   "media": [
@@ -53,7 +56,51 @@
           "recording": {
             "id": "r1111111-0000-4000-8000-000000000001",
             "title": "Night Drive",
-            "length": 201000
+            "length": 201000,
+            "relations": [
+              {
+                "type": "performance",
+                "target-type": "work",
+                "direction": "forward",
+                "work": {
+                  "id": "w1111111-0000-4000-8000-000000000001",
+                  "title": "Night Drive",
+                  "type": "Song",
+                  "relations": [
+                    {
+                      "type": "composer",
+                      "target-type": "artist",
+                      "direction": "backward",
+                      "artist": {
+                        "id": "cccccccc-0000-4000-8000-000000000001",
+                        "name": "Dana Example",
+                        "sort-name": "Example, Dana"
+                      }
+                    },
+                    {
+                      "type": "lyricist",
+                      "target-type": "artist",
+                      "direction": "backward",
+                      "artist": {
+                        "id": "cccccccc-0000-4000-8000-000000000002",
+                        "name": "Lee Lyric",
+                        "sort-name": "Lyric, Lee"
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "producer",
+                "target-type": "artist",
+                "direction": "backward",
+                "artist": {
+                  "id": "cccccccc-0000-4000-8000-000000000003",
+                  "name": "Pat Producer",
+                  "sort-name": "Producer, Pat"
+                }
+              }
+            ]
           }
         },
         {

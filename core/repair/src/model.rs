@@ -141,6 +141,10 @@ pub enum Check {
     OriginalYear,
     /// A missing sort name ("Beatles, The").
     SortName,
+    /// Classical: work and movement only in the title.
+    WorkMovement,
+    /// One composer spelled two ways ("Beethoven" / "Ludwig van Beethoven").
+    ComposerVariant,
 }
 
 /// One field's new value on one file.

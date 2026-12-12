@@ -731,7 +731,12 @@ with AI → Repair without AI → Repair with AI.
       with "The" moved to the end; title case with words kept as written, or as released, for
       the AI tidy-up. Answer-key test for these choices ("01 - Village Green (Remastered 2018)
       [Bonus]" becomes title "Village Green", version "Remastered 2018, Bonus").
-- [ ] Classical conventions (work, movement, composer) in the style guide.
+- [x] Classical conventions in the style guide: "Work: I. Movement" titles fill work, movement
+      and movement name (only where two songs on the album share the work; never a lone colon
+      title); optional movement-only titles; one spelling per composer ("Beethoven" → the one
+      fuller name in the library, none if two could fit). A MusicBrainz match also brings the
+      composer, composer sort name and work id from the performed work's relationships. Tests:
+      `classical_conventions`, and the composer in `a_clear_match_proposes_sourced_values`.
 - [ ] Recorded AI and MusicBrainz responses (synthetic until keys and network allow).
 
 ### Next

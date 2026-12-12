@@ -35,6 +35,8 @@ const CHECK_NAMES: Record<RepairCheck, string> = {
   versionInfo: 'Version info',
   originalYear: 'Original year',
   sortName: 'Sort name',
+  workMovement: 'Work and movement',
+  composerVariant: 'Composer spelling',
 };
 
 const CONFIDENCE: Record<RepairConfidence, string> = {

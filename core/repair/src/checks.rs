@@ -80,6 +80,7 @@ pub fn scan(albums: &[Album], style: &Style) -> Vec<Finding> {
         spaces,
         title_numbers,
         version_info,
+        works,
         years,
         sort_names,
         album_artist,
@@ -101,6 +102,11 @@ pub fn scan(albums: &[Album], style: &Style) -> Vec<Finding> {
     let from = out.len();
     artist_variants(&work, style, &mut out);
     apply(&mut work, &out[from..]);
+    if style.full_composer_names {
+        let from = out.len();
+        composer_variants(&work, &mut out);
+        apply(&mut work, &out[from..]);
+    }
     if style.join_split_albums {
         split_albums(&work, &mut out);
     }
@@ -284,6 +290,62 @@ fn version_info(a: &Album, style: &Style, out: &mut Vec<Finding>) {
             Confidence::Medium,
             Source::StyleGuide,
             reason.to_owned(),
+            changes,
+        ));
+    }
+}
+
+/// Classical titles "Work: I. Movement": the work and movement into their own fields, and the
+/// title as the style guide wants it. Only where two or more songs on the album share a work,
+/// so a pop song with a colon and a number isn't taken for a movement.
+fn works(a: &Album, style: &Style, out: &mut Vec<Finding>) {
+    if !style.classical_works {
+        return;
+    }
+    let parts: Vec<_> = a
+        .tracks
+        .iter()
+        .map(|t| t.get("title").and_then(text::split_movement))
+        .collect();
+    let mut per_work: BTreeMap<&str, usize> = BTreeMap::new();
+    for (w, ..) in parts.iter().flatten() {
+        *per_work.entry(w.as_str()).or_default() += 1;
+    }
+    let mut changes = Vec::new();
+    for (t, p) in a.tracks.iter().zip(&parts) {
+        let Some((work, n, name, movement)) = p else {
+            continue;
+        };
+        if per_work.get(work.as_str()).copied().unwrap_or(0) < 2 {
+            continue;
+        }
+        // Fill what's missing; a different value already there is the owner's.
+        let mut fill = |field: &str, v: String| match t.get(field) {
+            None => changes.push(change(t, field, vec![v])),
+            Some(old) if old == v => {}
+            Some(_) => {}
+        };
+        fill("work", work.clone());
+        fill("movement", n.to_string());
+        fill("movementname", name.clone());
+        if style.movement_titles {
+            changes.push(change(t, "title", vec![movement.clone()]));
+        }
+    }
+    if !changes.is_empty() {
+        let reason = if style.movement_titles {
+            "Work and movement in their own fields; your style guide titles songs by movement"
+        } else {
+            "Work and movement only in the title; into their own fields"
+        };
+        out.push(finding(
+            a,
+            Check::WorkMovement,
+            Confidence::Medium,
+            Source::Tag {
+                field: "title".into(),
+            },
+            reason.into(),
             changes,
         ));
     }
@@ -899,6 +961,62 @@ fn split_albums(albums: &[Album], out: &mut Vec<Finding>) {
                     changes,
                 ));
             }
+        }
+    }
+}
+
+/// A composer named by surname alone ("Beethoven") where the library has exactly one fuller
+/// name ending the same way ("Ludwig van Beethoven"). Two candidates (Johann Strauss I and II
+/// both as "… Strauss") leave it alone.
+fn composer_variants(albums: &[Album], out: &mut Vec<Finding>) {
+    let mut names: BTreeSet<&str> = BTreeSet::new();
+    for t in albums.iter().flat_map(|a| a.tracks.iter()) {
+        if let Some(c) = t.fields.get("composer") {
+            names.extend(
+                c.iter()
+                    .map(String::as_str)
+                    .filter(|s| !s.trim().is_empty()),
+            );
+        }
+    }
+    let fuller = |short: &str| -> Option<&str> {
+        let mut found = names.iter().filter(|f| text::shorter_name_of(short, f));
+        let one = found.next()?;
+        found.next().is_none().then_some(*one)
+    };
+    for a in albums {
+        let mut changes = Vec::new();
+        let mut why = BTreeSet::new();
+        for t in &a.tracks {
+            let Some(values) = t.fields.get("composer") else {
+                continue;
+            };
+            let fixed: Vec<String> = values
+                .iter()
+                .map(|v| match fuller(v) {
+                    Some(f) => {
+                        why.insert(format!("“{v}” → “{f}”"));
+                        f.to_owned()
+                    }
+                    None => v.clone(),
+                })
+                .collect();
+            if &fixed != values {
+                changes.push(change(t, "composer", fixed));
+            }
+        }
+        if !changes.is_empty() {
+            out.push(finding(
+                a,
+                Check::ComposerVariant,
+                Confidence::Medium,
+                Source::Library,
+                format!(
+                    "The composer's full name as written elsewhere in the library: {}",
+                    why.into_iter().collect::<Vec<_>>().join(", ")
+                ),
+                changes,
+            ));
         }
     }
 }

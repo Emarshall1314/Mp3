@@ -624,3 +624,101 @@ fn style_guide_choices() {
         ]
     );
 }
+
+#[test]
+fn classical_conventions() {
+    let t = |file, title, composer, n| T {
+        file,
+        tags: Box::leak(Box::new([
+            ("title", title),
+            ("artist", "Berliner Philharmoniker"),
+            ("albumartist", "Berliner Philharmoniker"),
+            ("album", "Symphonies 5 & 7"),
+            ("composer", composer),
+            ("tracknumber", n),
+            ("tracktotal", "3"),
+        ])),
+        art: COVER,
+    };
+    let albums = vec![
+        album(
+            40,
+            "Beethoven - Symphonies 5 & 7",
+            &[
+                t(
+                    "01.flac",
+                    "Symphony No. 5 in C minor, Op. 67: I. Allegro con brio",
+                    "Beethoven",
+                    "1",
+                ),
+                t(
+                    "02.flac",
+                    "Symphony No. 5 in C minor, Op. 67: II. Andante con moto",
+                    "Beethoven",
+                    "2",
+                ),
+                // A lone movement of another work: not enough to be sure, left alone.
+                t(
+                    "03.flac",
+                    "Egmont, Op. 84: 1. Overture",
+                    "Ludwig van Beethoven",
+                    "3",
+                ),
+            ],
+        ),
+        // A pop album with a colon and a number: never a movement.
+        album(
+            41,
+            "Band - Songs",
+            &[T {
+                file: "01.flac",
+                tags: &[
+                    ("title", "Interlude: 1. Night"),
+                    ("artist", "Band"),
+                    ("albumartist", "Band"),
+                    ("album", "Songs"),
+                    ("tracknumber", "1"),
+                    ("tracktotal", "1"),
+                ],
+                art: COVER,
+            }],
+        ),
+    ];
+    let work = "Symphony No. 5 in C minor, Op. 67";
+    let full = "Ludwig van Beethoven";
+    let findings = scan(&albums, &Style::default());
+    let expected = key(&[
+        (4000, "work", work),
+        (4000, "movement", "1"),
+        (4000, "movementname", "Allegro con brio"),
+        (4001, "work", work),
+        (4001, "movement", "2"),
+        (4001, "movementname", "Andante con moto"),
+        (4000, "composer", full),
+        (4001, "composer", full),
+    ]);
+    assert_eq!(
+        proposed(&findings, Confidence::Low),
+        expected,
+        "{findings:#?}"
+    );
+    assert!(findings.iter().all(|f| f.confidence < Confidence::High));
+
+    // Titles by movement; composers left as they are.
+    let style = Style {
+        movement_titles: true,
+        full_composer_names: false,
+        ..Style::default()
+    };
+    let got = proposed(&scan(&albums, &style), Confidence::Low);
+    assert!(got.contains(&(4000, "title".into(), "I. Allegro con brio".into())));
+    assert!(got.contains(&(4001, "title".into(), "II. Andante con moto".into())));
+    assert!(!got.iter().any(|(_, f, _)| f == "composer"));
+    // Off: nothing classical.
+    let style = Style {
+        classical_works: false,
+        full_composer_names: false,
+        ..Style::default()
+    };
+    assert!(proposed(&scan(&albums, &style), Confidence::Low).is_empty());
+}

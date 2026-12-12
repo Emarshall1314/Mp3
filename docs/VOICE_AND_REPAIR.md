@@ -198,6 +198,12 @@ featured artists in the artist field or the title; version info in its own field
 genre list with a mapping; original year or release year; classical work/movement/composer;
 fill a missing album artist; join albums split by inconsistent years.
 
+Classical (built): "Symphony No. 5…: I. Allegro con brio" titles fill WORK, MOVEMENT and
+MOVEMENTNAME when two or more songs on the album share the work (medium confidence, from the
+title tag); the title can then hold only the movement. A composer named by surname alone takes
+the library's one fuller spelling (medium). MusicBrainz lookups ask for recording → work →
+composer relationships, so a match grounds COMPOSER, COMPOSERSORT and MUSICBRAINZ_WORKID.
+
 ### When it runs
 On demand for a selection or the whole library; optionally on new imports, which land in a
 "Needs review" inbox.

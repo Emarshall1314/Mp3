@@ -307,6 +307,74 @@ pub fn not_title_case(s: &str, keep: &[String]) -> bool {
     })
 }
 
+/// A Roman numeral from I to XL as a number ("IV" → 4).
+fn roman(s: &str) -> Option<u32> {
+    let value = |c| match c {
+        'I' => Some(1),
+        'V' => Some(5),
+        'X' => Some(10),
+        'L' => Some(50),
+        _ => None,
+    };
+    let digits: Vec<u32> = s.chars().map(value).collect::<Option<_>>()?;
+    let mut total = 0i64;
+    for (i, &d) in digits.iter().enumerate() {
+        if digits.get(i + 1).is_some_and(|&n| n > d) {
+            total -= i64::from(d);
+        } else {
+            total += i64::from(d);
+        }
+    }
+    let n = u32::try_from(total).ok().filter(|n| (1..=40).contains(n))?;
+    // Only the standard spelling ("IIII" and "IIV" aren't numerals).
+    (to_roman(n) == s).then_some(n)
+}
+
+fn to_roman(mut n: u32) -> String {
+    let mut out = String::new();
+    for (v, r) in [
+        (40, "XL"),
+        (10, "X"),
+        (9, "IX"),
+        (5, "V"),
+        (4, "IV"),
+        (1, "I"),
+    ] {
+        while n >= v {
+            out.push_str(r);
+            n -= v;
+        }
+    }
+    out
+}
+
+/// A classical title's parts: "Symphony No. 5 in C minor, Op. 67: I. Allegro con brio" →
+/// (work, movement number, movement name, the movement as written). Only titles with a
+/// numbered movement after the last ": " count.
+pub fn split_movement(title: &str) -> Option<(String, u32, String, String)> {
+    let (work, rest) = title.rsplit_once(": ")?;
+    let work = work.trim();
+    let (num, name) = rest.trim().split_once(". ")?;
+    let n = roman(num).or_else(|| {
+        num.parse::<u32>()
+            .ok()
+            .filter(|n| (1..=40).contains(n) && num.len() <= 2)
+    })?;
+    let name = name.trim();
+    if work.is_empty() || name.is_empty() {
+        return None;
+    }
+    Some((work.to_owned(), n, name.to_owned(), rest.trim().to_owned()))
+}
+
+/// Whether `short` names the same person as `full` by its last words: "Beethoven" and
+/// "Ludwig van Beethoven", "J. S. Bach" isn't matched by "Bach" alone unless it ends the name.
+pub fn shorter_name_of(short: &str, full: &str) -> bool {
+    let s: Vec<String> = short.split_whitespace().map(str::to_lowercase).collect();
+    let f: Vec<String> = full.split_whitespace().map(str::to_lowercase).collect();
+    !s.is_empty() && s.len() < f.len() && f.ends_with(&s)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -408,5 +476,35 @@ mod tests {
             artist_key("Simon and Garfunkel")
         );
         assert_ne!(artist_key("The The"), artist_key("The"));
+    }
+
+    #[test]
+    fn movements() {
+        assert_eq!(
+            split_movement("Symphony No. 5 in C minor, Op. 67: I. Allegro con brio"),
+            Some((
+                "Symphony No. 5 in C minor, Op. 67".into(),
+                1,
+                "Allegro con brio".into(),
+                "I. Allegro con brio".into()
+            ))
+        );
+        assert_eq!(
+            split_movement("Goldberg Variations, BWV 988: 12. Variatio 11").map(|m| m.1),
+            Some(12)
+        );
+        assert_eq!(
+            split_movement("Piano Sonata No. 14: IV. Presto").map(|m| m.1),
+            Some(4)
+        );
+        // A colon alone isn't a movement.
+        assert_eq!(split_movement("Interlude: Night Drive"), None);
+        assert_eq!(split_movement("Mr. Brightside"), None);
+        assert_eq!(split_movement("Live: 1999. Tour"), None);
+        assert_eq!(split_movement("Work: IIII. Wrong"), None);
+        assert!(shorter_name_of("Beethoven", "Ludwig van Beethoven"));
+        assert!(!shorter_name_of("Ludwig van Beethoven", "Beethoven"));
+        assert!(!shorter_name_of("Bach", "Bach"));
+        assert!(!shorter_name_of("Strauss", "Strauss II"));
     }
 }

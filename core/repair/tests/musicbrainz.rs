@@ -128,6 +128,24 @@ fn a_clear_match_proposes_sourced_values() {
             .map(|c| c.after[0].clone())
     };
     assert_eq!(get(1, "albumartist").as_deref(), Some("Gamma"));
+    // The composer from the performed work (not the lyricist or producer); one song only has
+    // one in the fixture, so the others get none.
+    let all = |t: i64, field: &str| {
+        f.changes
+            .iter()
+            .find(|c| c.track_id == t && c.field == field)
+            .map(|c| c.after.clone())
+    };
+    assert_eq!(all(1, "composer"), Some(vec!["Dana Example".to_owned()]));
+    assert_eq!(
+        all(1, "composersort"),
+        Some(vec!["Example, Dana".to_owned()])
+    );
+    assert_eq!(
+        all(1, "musicbrainz_workid"),
+        Some(vec!["w1111111-0000-4000-8000-000000000001".to_owned()])
+    );
+    assert_eq!(all(2, "composer"), None);
     assert_eq!(get(2, "artist").as_deref(), Some("Gamma feat. Delta"));
     assert_eq!(get(1, "date").as_deref(), Some("2010-03-01"));
     assert_eq!(get(1, "label").as_deref(), Some("Fixture Records"));

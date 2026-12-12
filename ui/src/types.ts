@@ -907,7 +907,9 @@ export type RepairCheck =
   | 'textCleanup'
   | 'versionInfo'
   | 'originalYear'
-  | 'sortName';
+  | 'sortName'
+  | 'workMovement'
+  | 'composerVariant';
 
 export type RepairSource =
   | { kind: 'tag'; field: string }
@@ -972,6 +974,9 @@ export interface RepairStyle {
   versionInTitle: boolean;
   originalYear: boolean;
   sortThe: boolean;
+  classicalWorks: boolean;
+  movementTitles: boolean;
+  fullComposerNames: boolean;
   titleCase: boolean;
   caseExceptions: string[];
 }
