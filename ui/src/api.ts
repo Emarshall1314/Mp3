@@ -43,6 +43,10 @@ import type {
   Features,
   FeatureStatus,
   ImportReport,
+  MixInfo,
+  EditionDetail,
+  Exclusion,
+  MixSettings,
   SyncSettings,
   SyncStatus,
   TrackEdit,
@@ -138,6 +142,25 @@ export const api = {
   importHistory: (text: string) => invoke<ImportReport>('import_history', { text }),
   trackFeatures: (trackId: number) => invoke<Features | null>('track_features', { trackId }),
   featuresStatus: () => invoke<FeatureStatus>('features_status'),
+  mixes: () => invoke<MixInfo[]>('mixes'),
+  mixEdition: (id: number) => invoke<EditionDetail>('mix_edition', { id }),
+  /// A fresh edition now, or an on-demand one with parameters; its id.
+  makeMix: (mixId: string, params: Record<string, unknown> | null = null) =>
+    invoke<number>('make_mix', { mixId, params }),
+  pinEdition: (id: number, pinned: boolean) => invoke<null>('pin_edition', { id, pinned }),
+  saveEditionCopy: (id: number, name: string) =>
+    invoke<Playlist>('save_edition_copy', { id, name }),
+  removeFromEdition: (id: number, pos: number) => invoke<null>('remove_from_edition', { id, pos }),
+  neverInMix: (mixId: string, trackId: number, never: boolean) =>
+    invoke<null>('never_in_mix', { mixId, trackId, never }),
+  exclusions: () => invoke<Exclusion[]>('exclusions'),
+  setExclusion: (exclusion: Exclusion, on: boolean) =>
+    invoke<null>('set_exclusion', { exclusion, on }),
+  commonThreads: (trackId: number) => invoke<[string, string][]>('common_threads', { trackId }),
+  mixSettings: () => invoke<MixSettings>('mix_settings'),
+  setMixSettings: (mixes: MixSettings) => invoke<null>('set_mix_settings', { mixes }),
+  playEdition: (id: number, start = 0, shuffle = false) =>
+    played(invoke<null>('play_edition', { id, start, shuffle })),
   playAlbum: (albumId: number, start: number, shuffle = false) =>
     played(invoke<null>('play_album', { albumId, start, shuffle }), albumId),
   playSongs: (sort: SongSort, desc: boolean, index: number, shuffle = false) =>

@@ -7,16 +7,29 @@ export function Collage({
   size,
   title,
   tint,
+  wash,
 }: {
   art: string[];
   size: number;
   title?: string;
   /// Names a colour wash in main.css (`data-tint`); none for a plain darkening.
   tint?: string;
+  /// A CSS colour for the wash instead (a Colour Mix's colour).
+  wash?: string;
 }) {
   const four = art.length >= 4;
   return (
-    <div className="mix-cover" data-mix={tint} style={{ width: size, height: size }}>
+    <div
+      className="mix-cover"
+      data-mix={tint}
+      style={
+        {
+          width: size,
+          height: size,
+          ...(wash ? { '--mix-tint': `color-mix(in oklch, ${wash} 70%, transparent)` } : {}),
+        } as React.CSSProperties
+      }
+    >
       {four ? (
         art.slice(0, 4).map((a) => <Artwork key={a} hash={a} size={size / 2} alt="" />)
       ) : (

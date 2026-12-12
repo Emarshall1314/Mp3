@@ -566,6 +566,43 @@ Build order: data → engine → existing playlists onto the engine → the twel
   end to end on the fixtures (features filled, tags winning, listens' detail, history import).
 - Wherever the prompt says "rated", favourites stand in: ratings were removed (D50).
 
+**Step 2, the engine — done:**
+- `cadenza-mixes` holds the engine: the generator interface (id, name, description, parameters
+  with defaults, schedule, candidates with scores and one-line reasons, ordering, titles), seeded
+  editions per (mix, period), and the rules every mix shares: exclusions ("skip when shuffling",
+  never in mixes by song, artist, album or genre, "never in this mix" feedback, files that can't be
+  decoded), variety (no artist twice within four, at most three per artist and two per album),
+  25 tracks or 90 minutes, avoiding the last two editions, the 12-track minimum. Ordering helpers:
+  musical flow (tempo with half/double time, Camelot key distance, energy), album runs kept
+  together, an energy curve, a colour gradient, artist spacing.
+- Editions are stored in the library (migration 8, items by audio hash); each mix keeps its last
+  four plus pinned ones. A background thread makes due editions every ten minutes (time-of-day
+  mixes an hour before their window); generation reads one snapshot and never touches files.
+- Sync: editions, pins and "never in this mix" are ops; for each (mix, period) the edition made
+  first wins on every device. Offline, each device makes its own.
+- UI: **Your Mixes** on Home (cards with a mosaic, subtitle, when updated; time-based mixes during
+  their window), **Mixes** in the sidebar and Library (every mix by group, past editions, why a
+  mix is hidden or when it comes), the **mix page** (a reason beside each track; Play, Shuffle,
+  Refresh, Pin, Save a Copy, Tune; remove a track or "never suggest" it), a **Tune** sheet,
+  **Settings → Mixes** (each mix on or off, the time windows, what's kept out, importing listening
+  history), and on songs **Common Thread…**, **Never in Mixes**, **Skip When Shuffling** (which
+  shuffle now honours), and **Career Retrospective** on artist pages.
+
+**Step 3, the existing automated playlists — done:** Rediscover's mixes are generators now
+(Forgotten Favourites, Deep Cuts; its On This Day and time-of-day mixes are replaced by On This
+Day, Mornings and Late Night). Rediscover keeps Album of the Day and Still Unplayed.
+
+**Step 4, the twelve mixes — built, tested on synthetic history:** Common Thread (three a day),
+Career Retrospective, Colour Mix, Steady Tempo, Wind Down, Mornings, Late Night, On This Day, This
+Time Last Year, Rising, Fading, Comfort Rotation, Unfinished Business, The Backlog. Tested against
+a synthetic library with three years of listening across three devices and three time zones
+(selection and ordering rules of each; all mixes in well under the 20 s budget), end to end on
+the fixtures (editions made, pinned, refreshed, saved, feedback, exclusions, playing as a mix
+source) and between two paired devices (the first-made edition kept, pins syncing).
+- Known gaps: the fixture library is too small for most theme and tempo mixes, so those were
+  seen working only on the synthetic library; the phone layout shows the same pages, untested on
+  a phone.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

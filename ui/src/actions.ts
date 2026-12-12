@@ -34,8 +34,49 @@ export function trackMenu(t: TrackRow): MenuItem[] {
     label: t.favourite ? 'Remove from Favourites' : 'Add to Favourites',
     run: () => void setFavourite([t.id], !t.favourite),
   });
+  items.push({
+    label: 'Common Thread…',
+    run: () => void commonThreadMenu(t),
+  });
+  items.push({
+    label: 'Never in Mixes',
+    run: () =>
+      void attempt(
+        api.setExclusion({ kind: 'track', value: String(t.id), scope: 'mixes', label: '' }, true),
+      ).then(() => toast(`“${t.title}” won’t be in mixes (Settings, Mixes to undo)`)),
+  });
+  items.push({
+    label: 'Skip When Shuffling',
+    run: () =>
+      void attempt(
+        api.setExclusion({ kind: 'track', value: String(t.id), scope: 'shuffle', label: '' }, true),
+      ).then(() => toast(`“${t.title}” will be skipped when shuffling`)),
+  });
   items.push({ label: 'Move to Trash', run: () => void moveToTrash([t.id], `“${t.title}”`) });
   return items;
+}
+
+/// A song's Common Threads (its producer, year, key…), as a menu where it was opened; choosing
+/// one makes a mix around it.
+async function commonThreadMenu(t: TrackRow) {
+  const threads = await attempt(api.commonThreads(t.id));
+  const s = useStore.getState();
+  const at = s.menuAt ?? { x: 200, y: 200 };
+  if (!threads?.length) {
+    toast(`“${t.title}” shares nothing specific enough with enough other songs yet`);
+    return;
+  }
+  s.openMenu(
+    at.x,
+    at.y,
+    threads.map(([thread, title]) => ({
+      label: title,
+      run: () =>
+        void attempt(api.makeMix('common-thread', { thread })).then(
+          (id) => id !== undefined && nav()({ name: 'mix', id: 'common-thread', edition: id }),
+        ),
+    })),
+  );
 }
 
 export async function setFavourite(ids: number[], on: boolean) {

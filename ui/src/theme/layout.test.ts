@@ -23,7 +23,7 @@ describe('layout', () => {
       ],
     });
     // A layout saved before Playlists existed gets it, once, at the end.
-    expect(l.nav).toEqual(['songs', 'home', 'playlists']);
+    expect(l.nav).toEqual(['songs', 'home', 'playlists', 'mixes']);
     expect(normaliseLayout({ ...l, nav: ['songs', 'home'] }).nav).toEqual(['songs', 'home']);
     expect(l.sidebarWidth).toBe(400);
     expect(l.playerPosition).toBe('bottom');
@@ -83,7 +83,7 @@ describe('layout', () => {
 describe('Home shelves', () => {
   it('adds a new shelf at the top of a layout saved before it, once', () => {
     const old = normaliseLayout({ shelves: ['recentlyAdded', 'mostPlayed'] });
-    expect(old.shelves).toEqual(['rediscover', 'recentlyAdded', 'mostPlayed']);
+    expect(old.shelves).toEqual(['mixes', 'rediscover', 'recentlyAdded', 'mostPlayed']);
     // Hidden afterwards, it stays hidden.
     const hidden = normaliseLayout({ ...old, shelves: ['recentlyAdded'] });
     expect(hidden.shelves).toEqual(['recentlyAdded']);

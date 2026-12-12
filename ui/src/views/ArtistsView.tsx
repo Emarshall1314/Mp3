@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Play, Shuffle, X } from 'lucide-react';
+import { History, Play, Shuffle, X } from 'lucide-react';
 import { api } from '../api';
 import { attempt, useStore } from '../store';
 import type { ArtistPage, ArtistRow, ReleaseSection } from '../types';
@@ -126,6 +126,22 @@ function ArtistDetail({ name }: { name: string }) {
               onClick={() => void attempt(playAll(true))}
             >
               <Shuffle size={14} aria-hidden /> Shuffle
+            </button>
+            <button
+              className="pill"
+              disabled={!own.length}
+              title="This artist from first release to last, in a mix"
+              onClick={() =>
+                void attempt(api.makeMix('career-retrospective', { artist: name })).then(
+                  (id) =>
+                    id !== undefined &&
+                    useStore
+                      .getState()
+                      .navigate({ name: 'mix', id: 'career-retrospective', edition: id }),
+                )
+              }
+            >
+              <History size={14} aria-hidden /> Career Retrospective
             </button>
           </div>
         </div>

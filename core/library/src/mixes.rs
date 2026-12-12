@@ -594,6 +594,21 @@ impl Library {
         })
     }
 
+    /// Of `ids`, those marked "skip when shuffling".
+    pub fn skipped_when_shuffling(&self, ids: &[i64]) -> Result<HashSet<i64>> {
+        let ids = ids.to_vec();
+        self.db.read(move |c| {
+            let mut s = c.prepare(
+                "SELECT t.id FROM tracks t JOIN exclusions x
+                   ON x.kind = 'track' AND x.scope = 'shuffle' AND x.value = t.audio_hash",
+            )?;
+            let marked: HashSet<i64> = s
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            Ok(ids.into_iter().filter(|i| marked.contains(i)).collect())
+        })
+    }
+
     /// Editions made here and not yet sent to other devices.
     pub fn unsynced_editions(&self) -> Result<Vec<i64>> {
         self.db.read(|c| {

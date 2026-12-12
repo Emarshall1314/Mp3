@@ -4,7 +4,7 @@
 
 import type { SongSort } from '../types';
 
-export type NavId = 'home' | 'recent' | 'artists' | 'albums' | 'songs' | 'playlists';
+export type NavId = 'home' | 'recent' | 'artists' | 'albums' | 'songs' | 'playlists' | 'mixes';
 export type PlayerControl = 'shuffle' | 'repeat' | 'volume' | 'output' | 'miniPlayer' | 'queue';
 export type ColumnId =
   | 'title'
@@ -19,8 +19,9 @@ export type ColumnId =
   | 'plays'
   | 'time';
 export type Grouping = 'none' | 'album' | 'artist' | 'genre';
-export type ShelfId = 'rediscover' | 'recentlyPlayed' | 'recentlyAdded' | 'mostPlayed';
+export type ShelfId = 'mixes' | 'rediscover' | 'recentlyPlayed' | 'recentlyAdded' | 'mostPlayed';
 export const ALL_SHELVES: readonly ShelfId[] = [
+  'mixes',
   'rediscover',
   'recentlyPlayed',
   'recentlyAdded',
@@ -102,9 +103,11 @@ export const NAV_LABELS: Record<NavId, string> = {
   albums: 'Albums',
   songs: 'Songs',
   playlists: 'Playlists',
+  mixes: 'Mixes',
 };
 
 export const SHELF_LABELS: Record<ShelfId, string> = {
+  mixes: 'Your Mixes',
   rediscover: 'Rediscover',
   recentlyPlayed: 'Recently Played',
   recentlyAdded: 'Recently Added',
@@ -161,7 +164,7 @@ export const COLUMN_SPECS: Record<
   time: { label: 'Time', sort: 'duration', width: 60 },
 };
 
-const ALL_NAV: NavId[] = ['home', 'recent', 'artists', 'albums', 'songs', 'playlists'];
+const ALL_NAV: NavId[] = ['home', 'recent', 'artists', 'albums', 'songs', 'playlists', 'mixes'];
 /// The sidebar items there were before Playlists; a saved layout from then lists only these.
 const FIRST_NAV: NavId[] = ['home', 'recent', 'artists', 'albums', 'songs'];
 const ALL_CONTROLS: PlayerControl[] = [
@@ -187,7 +190,7 @@ export const DEFAULT_LAYOUT: Layout = {
   ).map((id) => col(id)),
   nowPlaying: 'artwork',
   dock: { position: 'right', size: 320, x: 80, y: 80, w: 340, h: 420 },
-  shelves: ['rediscover', 'recentlyPlayed', 'recentlyAdded', 'mostPlayed'],
+  shelves: ['mixes', 'rediscover', 'recentlyPlayed', 'recentlyAdded', 'mostPlayed'],
   knownShelves: [...ALL_SHELVES],
   grouping: 'none',
   tagEditorDocked: false,

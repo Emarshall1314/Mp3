@@ -63,16 +63,6 @@ export interface Home {
 }
 
 /// A Rediscover mix: songs picked for the day from the owner's library and listening.
-export interface Mix {
-  id: string;
-  title: string;
-  subtitle: string;
-  refresh: 'daily' | 'weekly';
-  trackIds: number[];
-  /// Up to four artworks from the mix, for its cover.
-  art: string[];
-}
-
 /// Where a letter of the A–Z index starts in a sorted list.
 export interface LetterStart {
   letter: string;
@@ -105,7 +95,6 @@ export interface Rediscover {
   albumOfTheDay: AlbumRow | null;
   /// Albums added a while ago and never played: a new set each week.
   unplayed: AlbumRow[];
-  mixes: Mix[];
 }
 
 export interface AlbumDetail {
@@ -246,6 +235,7 @@ export type ApiEvent =
   | { kind: 'libraryChanged' }
   | { kind: 'loudness'; status: LoudnessStatus }
   | { kind: 'features'; status: FeatureStatus }
+  | { kind: 'mixesChanged' }
   | { kind: 'editProgress'; status: EditStatus }
   | { kind: 'editFinished'; report: EditReport }
   | { kind: 'sync'; status: SyncStatus };
@@ -587,4 +577,83 @@ export interface ImportReport {
   matched: number;
   added: number;
   unmatched: string[];
+}
+
+export type MixGroup = 'theme' | 'tempoEnergy' | 'timeOfDay' | 'history' | 'rediscover';
+
+export type MixSchedule =
+  | { kind: 'daily'; hour: number }
+  | { kind: 'weekly'; weekday: number; hour: number }
+  | { kind: 'monthly' }
+  | { kind: 'window'; start: number; end: number; leadMin: number }
+  | { kind: 'onDemand' };
+
+export interface ParamDef {
+  key: string;
+  label: string;
+  kind:
+    | { type: 'number'; min: number; max: number; step: number }
+    | { type: 'bool' }
+    | { type: 'choice'; options: [string, string][] }
+    | { type: 'text' };
+  default: unknown;
+}
+
+export interface EditionSummary {
+  id: number;
+  mixId: string;
+  period: string;
+  title: string;
+  subtitle: string;
+  header: string | null;
+  tint: string | null;
+  topic: string | null;
+  stillLearning: boolean;
+  params: string;
+  art: string[];
+  durationMs: number;
+  trackCount: number;
+  /** Ms since the epoch. */
+  createdAt: number;
+  pinned: boolean;
+}
+
+export interface MixInfo {
+  id: string;
+  name: string;
+  description: string;
+  group: MixGroup;
+  enabled: boolean;
+  schedule: MixSchedule;
+  params: ParamDef[];
+  values: Record<string, unknown> | null;
+  onHome: boolean;
+  /** Newest first; the first is current. */
+  editions: EditionSummary[];
+  hidden: string | null;
+}
+
+export interface EditionTrack {
+  pos: number;
+  audioHash: string;
+  reason: string;
+  track: TrackRow | null;
+}
+
+export interface EditionDetail {
+  edition: EditionSummary;
+  tracks: EditionTrack[];
+}
+
+export interface Exclusion {
+  kind: 'track' | 'artist' | 'album' | 'genre';
+  value: string;
+  scope: 'mixes' | 'shuffle';
+  label: string;
+}
+
+export interface MixSettings {
+  disabled: string[];
+  config: Record<string, unknown> | null;
+  params: Record<string, Record<string, unknown>>;
 }

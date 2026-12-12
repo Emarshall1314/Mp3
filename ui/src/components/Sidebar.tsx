@@ -28,6 +28,7 @@ export const NAV_ICONS: Record<NavId, typeof Clock> = {
   albums: Disc3,
   songs: Music2,
   playlists: ListMusic,
+  mixes: Sparkles,
 };
 
 /// The sidebar's right edge: drag (or arrow keys) to resize, double-click to collapse.
@@ -135,7 +136,8 @@ export function Sidebar() {
             route.name === id ||
             (route.name === 'album' && id === 'albums') ||
             (route.name === 'artist' && id === 'artists') ||
-            (route.name === 'playlist' && id === 'playlists');
+            (route.name === 'playlist' && id === 'playlists') ||
+            (route.name === 'mix' && id === 'mixes');
           return (
             <li key={id}>
               <button

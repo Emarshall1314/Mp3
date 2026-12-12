@@ -161,6 +161,71 @@ fn play_tracks(
         .map_err(e)
 }
 
+#[tauri::command(async)]
+fn mixes(app: App<'_>) -> Res<Vec<cadenza_api::MixInfo>> {
+    app.mixes().map_err(e)
+}
+
+#[tauri::command(async)]
+fn mix_edition(app: App<'_>, id: i64) -> Res<cadenza_api::EditionDetail> {
+    app.mix_edition(id).map_err(e)
+}
+
+#[tauri::command(async)]
+fn make_mix(app: App<'_>, mix_id: String, params: Option<serde_json::Value>) -> Res<i64> {
+    app.make_mix(&mix_id, params).map_err(e)
+}
+
+#[tauri::command(async)]
+fn pin_edition(app: App<'_>, id: i64, pinned: bool) -> Res<()> {
+    app.pin_edition(id, pinned).map_err(e)
+}
+
+#[tauri::command(async)]
+fn save_edition_copy(app: App<'_>, id: i64, name: String) -> Res<Playlist> {
+    app.save_edition_copy(id, &name).map_err(e)
+}
+
+#[tauri::command(async)]
+fn remove_from_edition(app: App<'_>, id: i64, pos: i64) -> Res<()> {
+    app.remove_from_edition(id, pos).map_err(e)
+}
+
+#[tauri::command(async)]
+fn never_in_mix(app: App<'_>, mix_id: String, track_id: i64, never: bool) -> Res<()> {
+    app.never_in_mix(&mix_id, track_id, never).map_err(e)
+}
+
+#[tauri::command(async)]
+fn exclusions(app: App<'_>) -> Res<Vec<cadenza_api::Exclusion>> {
+    app.exclusions().map_err(e)
+}
+
+#[tauri::command(async)]
+fn set_exclusion(app: App<'_>, exclusion: cadenza_api::Exclusion, on: bool) -> Res<()> {
+    app.set_exclusion(exclusion, on).map_err(e)
+}
+
+#[tauri::command(async)]
+fn common_threads(app: App<'_>, track_id: i64) -> Res<Vec<(String, String)>> {
+    app.common_threads(track_id).map_err(e)
+}
+
+#[tauri::command]
+fn mix_settings(app: App<'_>) -> cadenza_api::MixSettings {
+    app.mix_settings()
+}
+
+#[tauri::command(async)]
+fn set_mix_settings(app: App<'_>, mixes: cadenza_api::MixSettings) -> Res<()> {
+    app.set_mix_settings(mixes).map_err(e)
+}
+
+#[tauri::command(async)]
+fn play_edition(app: App<'_>, id: i64, start: usize, shuffle: bool) -> Res<()> {
+    app.play_edition(id, start, shuffle).map_err(e)
+}
+
 #[tauri::command]
 fn set_utc_offset(app: App<'_>, minutes: i32) {
     app.set_utc_offset(minutes);
@@ -842,6 +907,19 @@ pub fn run() {
             delete_saved_search,
             play_tracks,
             set_utc_offset,
+            mixes,
+            mix_edition,
+            make_mix,
+            pin_edition,
+            save_edition_copy,
+            remove_from_edition,
+            never_in_mix,
+            exclusions,
+            set_exclusion,
+            common_threads,
+            mix_settings,
+            set_mix_settings,
+            play_edition,
             import_history,
             track_features,
             features_status,

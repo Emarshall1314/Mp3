@@ -7,6 +7,7 @@ import { EmptyLibrary } from './EmptyLibrary';
 import { useLook } from '../hooks/useAppearance';
 import { SHELF_LABELS } from '../theme/layout';
 import { RediscoverShelf } from './Rediscover';
+import { YourMixesShelf } from './Mixes';
 
 /// Home: shelves of what you've been listening to and what's new. Shelves without albums are
 /// left out rather than shown empty.
@@ -32,11 +33,13 @@ export function HomeView() {
       {shelves.map((id) =>
         id === 'rediscover' ? (
           <RediscoverShelf key={id} />
+        ) : id === 'mixes' ? (
+          <YourMixesShelf key={id} />
         ) : (
           <Shelf
             key={id}
             title={SHELF_LABELS[id]}
-            albums={home[id]}
+            albums={home[id as Exclude<typeof id, 'rediscover' | 'mixes'>]}
             more={id === 'recentlyAdded' ? { name: 'recent' } : undefined}
           />
         ),

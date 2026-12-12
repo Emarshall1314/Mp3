@@ -30,7 +30,7 @@ pub use cadenza_engine::{
 pub use cadenza_library::TrashItem;
 pub use cadenza_library::{
     AlbumDetail, AlbumRow, AlbumSort, ArtistPage, ArtistRow, Browse, BrowseItem, EditBatch,
-    EditChange, Home, LetterStart, LibraryStats, LyricLine, Lyrics, Mix, Playlist, PlaylistDetail,
+    EditChange, Home, LetterStart, LibraryStats, LyricLine, Lyrics, Playlist, PlaylistDetail,
     PlaylistItem, Rediscover, ReleaseSection, Root, SavedSearch, ScanPhase, ScanProgress,
     ScanReport, SearchResults, SongSort, StoredArt, TrackRow,
 };
@@ -526,6 +526,15 @@ impl Cadenza {
         } else {
             source
         });
+        // Shuffling leaves out songs marked "skip when shuffling".
+        let kept: Vec<i64>;
+        let ids = if shuffle {
+            let skip = self.library.skipped_when_shuffling(ids)?;
+            kept = ids.iter().copied().filter(|i| !skip.contains(i)).collect();
+            if kept.is_empty() { ids } else { &kept[..] }
+        } else {
+            ids
+        };
         let items = self.items(ids)?;
         if items.is_empty() {
             return Err(Error::Other("nothing playable".into()));

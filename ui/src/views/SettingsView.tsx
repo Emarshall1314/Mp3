@@ -9,10 +9,12 @@ import {
   LayoutTemplate,
   Palette,
   SlidersHorizontal,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { AppearanceSettings } from '../components/AppearanceSettings';
 import { LayoutSettings } from '../components/LayoutSettings';
+import { MixesSettings } from '../components/MixesSettings';
 import { GlobalShortcutSettings, ShortcutSettings } from '../components/ShortcutSettings';
 import { CustomCssSettings } from '../components/CustomCssSettings';
 import { api, isAndroid } from '../api';
@@ -32,6 +34,7 @@ interface Entry {
 const TITLES: Record<SettingsSection, string> = {
   appearance: 'Appearance',
   layout: 'Layout',
+  mixes: 'Mixes',
   shortcuts: 'Keyboard',
   css: 'Custom CSS',
   about: 'About',
@@ -52,6 +55,13 @@ function entries(): Entry[][] {
       icon: LayoutTemplate,
       tint: '#0a84ff',
       to: { name: 'settings', section: 'layout' },
+    },
+    {
+      label: 'Mixes',
+      detail: 'Which mixes, their times, what’s kept out, history',
+      icon: Sparkles,
+      tint: '#bf5af2',
+      to: { name: 'settings', section: 'mixes' },
     },
   ];
   if (!isAndroid)
@@ -127,6 +137,7 @@ export function SettingsView({ section }: { section?: SettingsSection }) {
         </header>
         {section === 'appearance' && <AppearanceSettings />}
         {section === 'layout' && <LayoutSettings />}
+        {section === 'mixes' && <MixesSettings />}
         {section === 'shortcuts' && (
           <>
             <ShortcutSettings />

@@ -25,7 +25,7 @@ import { SettingsView } from './views/SettingsView';
 import { SyncView } from './views/SyncView';
 import { TrashView } from './views/TrashView';
 import { LibraryView } from './views/LibraryView';
-import { MixView } from './views/Rediscover';
+import { MixPage, MixesView } from './views/Mixes';
 import { PlaylistsView, PlaylistView } from './views/PlaylistsView';
 import { TextPrompt } from './components/TextPrompt';
 import { PhonePlayer } from './components/PhonePlayer';
@@ -74,6 +74,9 @@ function useCoreEvents() {
           break;
         case 'libraryChanged':
           st.libraryChanged();
+          break;
+        case 'mixesChanged':
+          st.mixesChanged();
           break;
         case 'editProgress':
           st.setEdit(e.status);
@@ -149,7 +152,9 @@ function Page({ route }: { route: Route }) {
     case 'library':
       return <LibraryView />;
     case 'mix':
-      return <MixView id={route.id} />;
+      return <MixPage id={route.id} edition={route.edition} />;
+    case 'mixes':
+      return <MixesView />;
     case 'playlists':
       return <PlaylistsView />;
     case 'playlist':

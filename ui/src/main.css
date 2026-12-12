@@ -1232,6 +1232,7 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .settings-group {
+  flex: none;
   margin-bottom: var(--space-4);
   padding: var(--space-4);
   border-radius: var(--radius-m);
@@ -5003,6 +5004,8 @@ kbd {
  * rounded cards; switches instead of checkboxes; a bigger knob on sliders. Glass with liquid
  * glass on. Applies to Sound, Music Folders and Sync too, which open from here. */
 .settings-list {
+  /* Never squeezed by the scrolling page (it would clip its last rows). */
+  flex: none;
   list-style: none;
   margin: 0 var(--space-6) var(--space-5);
   padding: 0;
@@ -5485,4 +5488,125 @@ kbd {
   .app[data-phone] .now-playing-view :is(.np-info, .scrubber, .np-transport) {
     width: 100%;
   }
+}
+
+/* ---- Auto mixes (views/Mixes.tsx) ---- */
+.mix-cover[data-mix='theme'] {
+  --mix-tint: rgb(255 140 60 / 55%);
+}
+
+.mix-cover[data-mix='tempoEnergy'] {
+  --mix-tint: rgb(90 110 255 / 55%);
+}
+
+.mix-cover[data-mix='timeOfDay'] {
+  --mix-tint: rgb(200 80 220 / 55%);
+}
+
+.mix-cover[data-mix='history'] {
+  --mix-tint: rgb(40 190 150 / 55%);
+}
+
+.mix-cover[data-mix='rediscover'] {
+  --mix-tint: rgb(232 52 78 / 55%);
+}
+
+.mix-card .subtitle.small {
+  display: block;
+}
+
+.mix-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mix-entry {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-start;
+}
+
+.mix-entry .mix-card .subtitle {
+  display: none;
+}
+
+.mix-empty {
+  flex: none;
+  border-radius: var(--radius-m);
+  background: var(--color-hover);
+}
+
+.mix-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.mix-entry-text .title {
+  font-weight: 600;
+}
+
+.mix-past {
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-100);
+}
+
+.mix-past .link-button + .link-button::before {
+  content: ' · ';
+  color: var(--color-text-secondary);
+}
+
+.mix-tracks {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-6) var(--space-6);
+}
+
+.mix-track {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: var(--radius-s);
+}
+
+.mix-track.playing .title {
+  color: var(--color-accent);
+}
+
+.mix-track.absent {
+  opacity: 0.55;
+}
+
+.mix-track .playlist-play {
+  flex: 1;
+  min-width: 0;
+}
+
+.mix-reason {
+  font-style: italic;
+}
+
+.mix-learning {
+  color: var(--color-accent);
+}
+
+/* A Colour Mix's page takes its colour. */
+.mix-page[data-tinted] {
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--mix-page-tint) 28%, transparent),
+    transparent 420px
+  );
+}
+
+.tune-sheet {
+  max-width: 460px;
+}
+
+.tune-sheet .field-row span {
+  min-width: 150px;
 }

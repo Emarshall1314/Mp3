@@ -32,7 +32,7 @@ pub use lyrics::{LyricLine, Lyrics};
 pub use mixes::{EditionDetail, EditionSummary, EditionTrack, Exclusion, NewEdition};
 pub use pages::{ArtistPage, Browse, BrowseItem, Home, ReleaseSection};
 pub use playlists::{Playlist, PlaylistDetail, PlaylistItem};
-pub use rediscover::{Mix, Rediscover};
+pub use rediscover::Rediscover;
 pub use scan::{ScanPhase, ScanProgress, ScanReport};
 pub use shared::{Listen, PlayDetail, TRASH_DAYS, TrackFile, TrashItem, UnsyncedPlay};
 

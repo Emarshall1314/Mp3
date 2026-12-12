@@ -23,6 +23,7 @@ const ENTRIES: { label: string; route: Route; icon: typeof Clock }[] = [
   { label: 'Albums', route: { name: 'albums' }, icon: Disc3 },
   { label: 'Songs', route: { name: 'songs' }, icon: Music2 },
   { label: 'Playlists', route: { name: 'playlists' }, icon: ListMusic },
+  { label: 'Mixes', route: { name: 'mixes' }, icon: Sparkles },
 ];
 
 const MORE: { label: string; route: Route; icon: typeof Clock }[] = [

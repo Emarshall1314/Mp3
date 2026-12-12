@@ -567,7 +567,7 @@ fn trash_hides_a_song_and_restore_brings_it_back_with_its_history() {
 }
 
 #[test]
-fn rediscover_brings_back_old_favourites_and_unplayed_albums() {
+fn rediscover_brings_back_resting_and_unplayed_albums() {
     use cadenza_library::AlbumSort;
 
     let s = setup(&["library"]);
@@ -583,15 +583,14 @@ fn rediscover_brings_back_old_favourites_and_unplayed_albums() {
             played.push(t.id);
         }
     }
-    assert!(played.len() >= 6, "enough songs for a mix");
+    assert!(played.len() >= 6);
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64;
 
-    // Today: nothing is forgotten yet, and nothing has waited long enough to be "still unplayed".
+    // Today: nothing has waited long enough to be "still unplayed".
     let today = s.lib.rediscover(now, 0).unwrap();
-    assert!(today.mixes.iter().all(|m| m.id != "forgotten"));
     assert!(today.unplayed.is_empty());
     assert_eq!(
         today,
@@ -599,15 +598,9 @@ fn rediscover_brings_back_old_favourites_and_unplayed_albums() {
         "fixed for the day"
     );
 
-    // A hundred days on: the played songs are forgotten favourites; the other albums wait.
+    // A hundred days on: the never-played albums are still unplayed (Forgotten Favourites is a
+    // mix-engine generator now, tested there).
     let later = s.lib.rediscover(now + 100 * 86_400, 0).unwrap();
-    let forgotten = later
-        .mixes
-        .iter()
-        .find(|m| m.id == "forgotten")
-        .expect("a mix");
-    assert!(forgotten.track_ids.iter().all(|id| played.contains(id)));
-    assert!(!forgotten.art.is_empty());
     let first: Vec<i64> = albums.iter().take(4).map(|a| a.id).collect();
     assert!(!later.unplayed.is_empty());
     assert!(later.unplayed.iter().all(|a| !first.contains(&a.id)));

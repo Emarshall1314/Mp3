@@ -25,12 +25,13 @@ export type Route =
   | { name: 'sync' }
   | { name: 'trash' }
   | { name: 'library' }
-  | { name: 'mix'; id: string }
+  | { name: 'mix'; id: string; edition?: number }
+  | { name: 'mixes' }
   | { name: 'playlists' }
   | { name: 'playlist'; id: number };
 
 /// A page of Settings; none is the list of them.
-export type SettingsSection = 'appearance' | 'layout' | 'shortcuts' | 'css' | 'about';
+export type SettingsSection = 'appearance' | 'layout' | 'mixes' | 'shortcuts' | 'css' | 'about';
 
 export type DockTab = 'queue' | 'lyrics' | 'info' | 'signal' | 'tags';
 
@@ -65,6 +66,9 @@ interface Store {
   /// Bumped when the catalogue changes so views refetch.
   libraryVersion: number;
   libraryChanged: () => void;
+  /// Bumped when auto-mix editions change.
+  mixesVersion: number;
+  mixesChanged: () => void;
 
   /// The dock's open tab (queue, lyrics, info, signal path), or closed.
   dock: DockTab | null;
@@ -173,6 +177,8 @@ export const useStore = create<Store>((set, get) => ({
   setScan: (s) => set({ scan: { ...get().scan, ...s } }),
   libraryVersion: 0,
   libraryChanged: () => set({ libraryVersion: get().libraryVersion + 1 }),
+  mixesVersion: 0,
+  mixesChanged: () => set({ mixesVersion: get().mixesVersion + 1 }),
 
   dock: null,
   toggleDock: (tab) => set({ dock: get().dock === tab ? null : tab }),
