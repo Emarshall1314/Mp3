@@ -178,7 +178,8 @@ Defaults in brackets. Each is hidden (not published) while it lacks data or trac
   lyricist, conductor, orchestra (performer:orchestra), featured artist (artists after "feat."),
   label, release year, key, mood, a genre, release country, same title by different artists. A
   thread qualifies with 12–60 tracks, from ≥ 3 albums or ≥ 3 artists, covering < 2 % of the
-  library; album and album artist never count. Threads are scored by the owner's plays and
+  library; album and album artist never count. A thread spanning few albums gets looser per-album
+  and per-artist caps (enough to reach 12 tracks), since at two per album three albums make only six. Threads are scored by the owner's plays and
   favourites in them plus a seeded random part, with ≥ 30 % of chosen tracks rarely played; a thread
   isn't repeated within 30 days. Order: flow. Title: "Produced by …", "All from 1994", "All in D minor",
   "On Warp Records", "Composed by …", "Featuring …". On demand from a track's menu ("Common Thread" →
