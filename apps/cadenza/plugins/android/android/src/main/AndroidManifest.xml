@@ -31,6 +31,32 @@
     </queries>
 
     <application>
+        <!-- The phone's digital assistant, the standard way: a voice interaction service whose
+             session opens Cadenza listening over any app (see CadenzaVoiceService.kt). -->
+        <service
+            android:name="app.cadenza.android.CadenzaVoiceService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION">
+            <meta-data
+                android:name="android.voice_interaction"
+                android:resource="@xml/cadenza_voice_interaction" />
+            <intent-filter>
+                <action android:name="android.service.voice.VoiceInteractionService" />
+            </intent-filter>
+        </service>
+        <service
+            android:name="app.cadenza.android.CadenzaSessionService"
+            android:exported="true"
+            android:permission="android.permission.BIND_VOICE_INTERACTION" />
+        <!-- Required of an assistant; passes requests on to the phone's own recogniser. -->
+        <service
+            android:name="app.cadenza.android.CadenzaRecognitionService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
+
         <!-- The phone's digital assistant (hold the power button): when chosen in Settings →
              Apps → Default apps, this opens Cadenza listening. -->
         <activity

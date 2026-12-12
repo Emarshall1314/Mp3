@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cadenza as the phone's assistant (hold the power button). Android requires an assistant to
+     name a speech recognition service; Cadenza's passes requests on to the phone's own. -->
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:sessionService="app.cadenza.android.CadenzaSessionService"
+    android:recognitionService="app.cadenza.android.CadenzaRecognitionService"
+    android:supportsAssist="true"
+    android:supportsLaunchVoiceAssistFromKeyguard="false" />

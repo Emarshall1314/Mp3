@@ -840,6 +840,13 @@ with AI → Repair without AI → Repair with AI.
 - [x] …and it now starts listening when Cadenza was already open. Android only brought the
       running app to the front, without the request; the request is now also left for the plugin
       to take whenever Cadenza comes to the front.
+- [x] Still didn't listen, and did nothing over other apps (Calendar): Samsung's side button
+      expects a real assistant. Cadenza is now one the standard way, a voice interaction service
+      (`CadenzaVoiceService.kt`) whose session opens Cadenza listening over any app, like
+      Gemini. Android requires an assistant to name a speech recognition service too; Cadenza's
+      passes each request on to the phone's own recogniser unchanged, so other apps' voice
+      input keeps working. The app also takes a waiting request whenever it comes on screen.
+      Choose Cadenza again as the Digital assistant app after updating.
 
 ### Next
 1. **Owner tests**:

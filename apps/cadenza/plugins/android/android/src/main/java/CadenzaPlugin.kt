@@ -475,7 +475,20 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         val r = if (onDevice) {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)
         } else {
-            SpeechRecognizer.createSpeechRecognizer(activity)
+            // Straight to the phone's own recogniser: once Cadenza is the assistant, the default
+            // may be Cadenza's pass-through service, which would only hand it on again.
+            activity.packageManager
+                .queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)
+                .map { it.serviceInfo }
+                .filter { it.packageName != activity.packageName }
+                .maxByOrNull { it.packageName.startsWith("com.google") }
+                ?.let {
+                    SpeechRecognizer.createSpeechRecognizer(
+                        activity,
+                        android.content.ComponentName(it.packageName, it.name),
+                    )
+                }
+                ?: SpeechRecognizer.createSpeechRecognizer(activity)
         }
         recognizer = r
         var done = false

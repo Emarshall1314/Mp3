@@ -71,6 +71,10 @@ export async function initWake(listen: () => Promise<void>) {
   };
   await addPluginListener('cadenza-android', 'assist', () => void assist());
   void assist();
+  // And whenever Cadenza comes back on screen, in case the event came before the page woke.
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void assist();
+  });
   const settings = await api.voiceSettings();
   if (settings.wakeWord) {
     useWake.setState({ on: true });
