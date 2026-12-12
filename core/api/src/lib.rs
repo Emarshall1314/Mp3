@@ -59,7 +59,7 @@ pub use edit::{
 pub use features::FeatureStatus;
 pub use loudness::LoudnessStatus;
 pub use mixes::MixInfo;
-pub use repair::{IdentifyStatus, RepairReport, RepairSettings};
+pub use repair::{IdentifyStatus, InboxAlbum, RepairInbox, RepairReport, RepairSettings};
 pub use settings::{Appearance, MixSettings, Settings, Theme};
 pub use sync::{
     Handoff, NearbyDevice, PlaySource, SyncConflict, SyncDevice, SyncSettings, SyncStatus, Transfer,

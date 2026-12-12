@@ -672,3 +672,97 @@ fn covers_from_the_cover_art_archive() {
             .all(|t| t.pictures.iter().any(|p| p.width == 1200))
     });
 }
+
+#[test]
+fn new_albums_land_in_the_inbox() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    let count =
+        |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
+    let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
+    let edits = || count(&|e| matches!(e, ApiEvent::EditFinished { .. }));
+    app.add_root(&music).unwrap();
+    wait("first scan", || scans() >= 1);
+    let old: Vec<i64> = app
+        .repair_scan(None)
+        .unwrap()
+        .album_titles
+        .into_keys()
+        .collect();
+
+    // Off: nothing is checked.
+    assert!(app.repair_inbox().unwrap().albums.is_empty());
+    let mut settings = app.repair_settings();
+    settings.check_imports = true;
+    app.set_repair_settings(settings).unwrap();
+    // Turning it on doesn't put the existing library in the inbox.
+    std::thread::sleep(Duration::from_millis(1100));
+    assert!(app.repair_inbox().unwrap().albums.is_empty());
+
+    // A new album arrives, with a broken artist.
+    std::thread::sleep(Duration::from_millis(1100));
+    copy_dir(&fixtures_dir().join("library/Gamma"), &music.join("Gamma"));
+    let before = scans();
+    app.rescan();
+    wait("rescan", || scans() > before);
+    let report = app.repair_scan(None).unwrap();
+    let new: Vec<i64> = report
+        .album_titles
+        .keys()
+        .copied()
+        .filter(|id| !old.contains(id))
+        .collect();
+    assert!(!new.is_empty());
+    let ids: Vec<i64> = new
+        .iter()
+        .flat_map(|&a| app.album(a).unwrap().tracks)
+        .map(|t| t.id)
+        .collect();
+    let (before, done) = (scans(), edits());
+    app.edit_tracks(
+        ids.iter()
+            .map(|&track_id| TrackEdit {
+                track_id,
+                fields: [("artist".to_owned(), vec!["BjÃ¶rk".to_owned()])].into(),
+                pictures: None,
+            })
+            .collect(),
+        "Break",
+    )
+    .unwrap();
+    wait("break", || edits() > done);
+    wait("rescan", || scans() > before);
+
+    let inbox = app.repair_inbox().unwrap();
+    let in_box: Vec<i64> = inbox.albums.iter().map(|a| a.id).collect();
+    assert!(!in_box.is_empty(), "{inbox:?}");
+    assert!(in_box.iter().all(|id| new.contains(id)), "{inbox:?}");
+    assert!(inbox.albums.iter().all(|a| a.fixes > 0));
+    // Asking again doesn't add them twice.
+    assert_eq!(app.repair_inbox().unwrap().albums.len(), in_box.len());
+
+    let report = app.repair_review_inbox().unwrap();
+    assert_eq!(report.albums, in_box.len());
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.check == RepairCheck::Mojibake)
+    );
+    assert!(app.repair_inbox().unwrap().albums.is_empty());
+    assert!(app.repair_review_inbox().is_err());
+}

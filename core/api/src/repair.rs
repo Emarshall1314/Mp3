@@ -66,6 +66,28 @@ pub struct RepairSettings {
     pub online: bool,
     /// Contact for MusicBrainz's user agent (they ask for one: an email or a web page).
     pub contact: String,
+    /// Check newly added albums after each library scan; those with findings wait in the
+    /// "Needs review" inbox. Off by default.
+    pub check_imports: bool,
+}
+
+/// New albums with something to look at.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RepairInbox {
+    /// Albums added after this (seconds since 1970) haven't been checked yet.
+    pub since: i64,
+    pub albums: Vec<InboxAlbum>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InboxAlbum {
+    pub id: i64,
+    pub title: String,
+    /// Findings with changes, and flags.
+    pub fixes: usize,
+    pub flags: usize,
 }
 
 /// One run's findings.
@@ -113,6 +135,8 @@ pub(crate) struct RepairState {
     stop: AtomicBool,
     /// How lookups reach MusicBrainz; tests put recorded answers here.
     fetch: Mutex<Option<Arc<dyn Fetch + Send + Sync>>>,
+    inbox: Mutex<RepairInbox>,
+    inbox_file: PathBuf,
 }
 
 impl std::fmt::Debug for RepairState {
@@ -126,6 +150,11 @@ impl std::fmt::Debug for RepairState {
 impl RepairState {
     pub(crate) fn new(data_dir: &std::path::Path) -> RepairState {
         let file = data_dir.join("repair-report.json");
+        let inbox_file = data_dir.join("repair-inbox.json");
+        let inbox = std::fs::read(&inbox_file)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or_default();
         let report = std::fs::read(&file)
             .ok()
             .and_then(|b| serde_json::from_slice(&b).ok());
@@ -135,6 +164,17 @@ impl RepairState {
             status: Mutex::new(IdentifyStatus::default()),
             stop: AtomicBool::new(false),
             fetch: Mutex::new(None),
+            inbox: Mutex::new(inbox),
+            inbox_file,
+        }
+    }
+
+    fn save_inbox(&self, inbox: &RepairInbox) {
+        if let Ok(json) = serde_json::to_vec(inbox) {
+            let tmp = self.inbox_file.with_extension("json.tmp");
+            if std::fs::write(&tmp, json).is_ok() {
+                let _ = std::fs::rename(&tmp, &self.inbox_file);
+            }
         }
     }
 
@@ -614,6 +654,73 @@ impl Cadenza {
             .ok_or_else(|| Error::Other("The repair report went away".into()))
     }
 
+    /// Checks albums added since the last call (no network), and returns the inbox: the new
+    /// albums with something to review. Cheap when nothing is new; the UI calls it after scans.
+    pub fn repair_inbox(&self) -> Result<RepairInbox> {
+        let settings = self.settings().repair;
+        let mut inbox = self
+            .repair
+            .inbox
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        if settings.check_imports {
+            let checked_at = cadenza_ai::now() as i64;
+            let new = self.library.albums_added_since(inbox.since)?;
+            if !new.is_empty() {
+                let (albums, titles, _) = self.read_albums(&new)?;
+                for album in &albums {
+                    let findings =
+                        cadenza_repair::scan(std::slice::from_ref(album), &settings.style);
+                    let fixes = findings.iter().filter(|f| !f.changes.is_empty()).count();
+                    let flags = findings.len() - fixes;
+                    if findings.is_empty() || inbox.albums.iter().any(|a| a.id == album.id) {
+                        continue;
+                    }
+                    inbox.albums.push(InboxAlbum {
+                        id: album.id,
+                        title: titles.get(&album.id).cloned().unwrap_or_default(),
+                        fixes,
+                        flags,
+                    });
+                }
+            }
+            inbox.since = checked_at;
+            *self
+                .repair
+                .inbox
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner) = inbox.clone();
+            self.repair.save_inbox(&inbox);
+        }
+        Ok(inbox)
+    }
+
+    /// Makes a report of the inbox's albums (as [`Cadenza::repair_scan`] does for them) and
+    /// empties the inbox.
+    pub fn repair_review_inbox(&self) -> Result<RepairReport> {
+        let ids: Vec<i64> = {
+            let inbox = self
+                .repair
+                .inbox
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            inbox.albums.iter().map(|a| a.id).collect()
+        };
+        if ids.is_empty() {
+            return Err(Error::Other("Nothing is waiting for review".into()));
+        }
+        let report = self.repair_scan(Some(ids))?;
+        let mut inbox = self
+            .repair
+            .inbox
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        inbox.albums.clear();
+        self.repair.save_inbox(&inbox);
+        Ok(report)
+    }
+
     pub fn repair_stop(&self) {
         self.repair.stop.store(true, Ordering::Release);
     }
@@ -652,6 +759,16 @@ impl Cadenza {
 
     pub fn set_repair_settings(&self, repair: RepairSettings) -> Result<()> {
         let mut settings = self.settings();
+        if repair.check_imports && !settings.repair.check_imports {
+            // Start from now: turning it on doesn't put the whole library in the inbox.
+            let mut inbox = self
+                .repair
+                .inbox
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            inbox.since = cadenza_ai::now() as i64;
+            self.repair.save_inbox(&inbox);
+        }
         settings.repair = repair;
         self.settings.save(&settings)?;
         if let Ok(mut s) = self.current.lock() {

@@ -671,7 +671,7 @@ with AI → Repair without AI → Repair with AI.
 - [ ] AcoustID (Chromaprint fingerprints on the device) and Cover Art Archive artwork. Blocked
       here like MusicBrainz; AcoustID also needs a client key.
 
-**Step 5, Repair with AI — in progress.**
+**Step 5, Repair with AI — built; recorded responses pending.**
 - [x] Close calls: when several MusicBrainz releases fit about as well, the Repair AI (if one is
       set up) gets the album's tags that tell releases apart, file names, lengths and the folder
       name (no paths, no comments or lyrics) and the candidates' track lists, and picks one or
@@ -700,7 +700,12 @@ with AI → Repair without AI → Repair with AI.
       upscaled. The image goes into the artwork cache at lookup time and is written as the front
       cover on apply. Tested end to end with generated pictures (the archive itself is
       unreachable here).
-- [ ] The import inbox.
+- [x] Import inbox: with **Check new albums after each library scan** on (off by default),
+      albums added since the last check are scanned without the network after each library
+      scan; those with findings wait under **Needs Review** on the Library Repair page, and a
+      toast says how many. Turning it on doesn't put the existing library in the inbox.
+      **Review N New Albums** makes a report of just those. Tested end to end.
+- [ ] Recorded AI and MusicBrainz responses (synthetic until keys and network allow).
 
 ### Next
 1. **Owner tests**:

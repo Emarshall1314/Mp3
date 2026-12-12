@@ -143,6 +143,23 @@ impl Library {
         })
     }
 
+    /// Albums first added after `since` (seconds since 1970) that still have songs, oldest
+    /// first: what the Library Repair inbox checks.
+    pub fn albums_added_since(&self, since: i64) -> Result<Vec<i64>> {
+        self.db.read(move |c| {
+            let mut s = c.prepare(
+                "SELECT a.id FROM albums a
+                 WHERE a.added_at > ?1
+                   AND EXISTS (SELECT 1 FROM tracks t
+                               WHERE t.album_id = a.id AND t.missing_since IS NULL)
+                 ORDER BY a.added_at, a.id",
+            )?;
+            let rows = s.query_map(params![since], |r| r.get(0))?;
+            rows.collect::<std::result::Result<Vec<i64>, _>>()
+                .map_err(Into::into)
+        })
+    }
+
     /// Present songs of an album, in order.
     pub fn songs_of_album(&self, album_id: i64) -> Result<Vec<i64>> {
         self.db.read(move |c| {

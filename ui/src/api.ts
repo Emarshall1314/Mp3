@@ -67,6 +67,7 @@ import type {
   VoiceIntent,
   VoiceResult,
   VoiceSettings,
+  RepairInbox,
   RepairReport,
   RepairSettings,
   IdentifyStatus,
@@ -280,6 +281,8 @@ export const api = {
   /// Looks the report's albums up on MusicBrainz (about 4 s an album); resumes where it stopped.
   repairIdentify: (madeAt: number) => invoke<RepairReport>('repair_identify', { madeAt }),
   repairTidy: (madeAt: number) => invoke<RepairReport>('repair_tidy', { madeAt }),
+  repairInbox: () => invoke<RepairInbox>('repair_inbox'),
+  repairReviewInbox: () => invoke<RepairReport>('repair_review_inbox'),
   repairStop: () => invoke<null>('repair_stop'),
   repairStatus: () => invoke<IdentifyStatus>('repair_status'),
   repairSettings: () => invoke<RepairSettings>('repair_settings'),

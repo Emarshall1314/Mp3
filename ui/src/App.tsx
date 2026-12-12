@@ -73,6 +73,20 @@ function useCoreEvents() {
           break;
         case 'scanFinished':
           st.setScan({ running: false, lastReport: e.report });
+          if (e.report.added > 0) {
+            // New albums with something to fix wait in Library Repair's inbox (if turned on).
+            void api
+              .repairInbox()
+              .then((inbox) => {
+                const n = inbox.albums.length;
+                if (n > 0)
+                  st.showToast(`${n} new album${n === 1 ? '' : 's'} to review in Library Repair`, {
+                    label: 'Review',
+                    run: () => st.navigate({ name: 'repair' }),
+                  });
+              })
+              .catch(() => undefined);
+          }
           break;
         case 'libraryChanged':
           st.libraryChanged();

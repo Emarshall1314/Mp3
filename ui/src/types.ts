@@ -972,4 +972,18 @@ export interface RepairSettings {
   autoApply: boolean;
   online: boolean;
   contact: string;
+  /** Check new albums after each scan; those with findings wait in the inbox. */
+  checkImports: boolean;
+}
+
+export interface InboxAlbum {
+  id: number;
+  title: string;
+  fixes: number;
+  flags: number;
+}
+
+export interface RepairInbox {
+  since: number;
+  albums: InboxAlbum[];
 }

@@ -237,6 +237,16 @@ fn repair_apply(app: App<'_>, made_at: u64, findings: Vec<usize>) -> Res<i64> {
 }
 
 #[tauri::command(async)]
+fn repair_inbox(app: App<'_>) -> Res<cadenza_api::RepairInbox> {
+    app.repair_inbox().map_err(e)
+}
+
+#[tauri::command(async)]
+fn repair_review_inbox(app: App<'_>) -> Res<cadenza_api::RepairReport> {
+    app.repair_review_inbox().map_err(e)
+}
+
+#[tauri::command(async)]
 fn repair_tidy(app: App<'_>, made_at: u64) -> Res<cadenza_api::RepairReport> {
     app.repair_tidy(made_at).map_err(e)
 }
@@ -1094,6 +1104,8 @@ pub fn run() {
             repair_settings,
             repair_identify,
             repair_tidy,
+            repair_inbox,
+            repair_review_inbox,
             repair_stop,
             repair_status,
             set_repair_settings,

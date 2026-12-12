@@ -4,6 +4,7 @@ import { attempt, useStore } from '../store';
 import { StyleGuide } from '../components/RepairStyle';
 import type {
   IdentifyStatus,
+  RepairInbox,
   RepairCheck,
   RepairConfidence,
   RepairFinding,
@@ -143,6 +144,14 @@ export function RepairView() {
   const [onlyChanges, setOnlyChanges] = useState(false);
   const toast = useStore((s) => s.showToast);
   const [status, setStatus] = useState<IdentifyStatus | null>(null);
+  const [inbox, setInbox] = useState<RepairInbox | null>(null);
+
+  useEffect(() => {
+    void api
+      .repairInbox()
+      .then(setInbox)
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     void api.repairStatus().then(setStatus);
@@ -257,6 +266,34 @@ export function RepairView() {
         missing artwork. Every proposed value comes from your files (or, later, MusicBrainz) and
         says so. Nothing changes until you apply; Revert undoes a whole run. Audio is never touched.
       </p>
+      {inbox && inbox.albums.length > 0 && (
+        <div className="settings-group repair-inbox">
+          <h2>Needs Review</h2>
+          <ul>
+            {inbox.albums.map((a) => (
+              <li key={a.id}>
+                {a.title || `Album ${a.id}`}{' '}
+                <span className="muted small">
+                  {a.fixes} fix{a.fixes === 1 ? '' : 'es'}
+                  {a.flags ? `, ${a.flags} to check` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <button
+            className="pill"
+            onClick={() =>
+              void attempt(api.repairReviewInbox()).then((r) => {
+                if (!r) return;
+                choose(r);
+                setInbox({ ...inbox, albums: [] });
+              })
+            }
+          >
+            Review {inbox.albums.length} New Album{inbox.albums.length === 1 ? '' : 's'}
+          </button>
+        </div>
+      )}
       {settings && (
         <div className="settings-group">
           <h2>MusicBrainz</h2>
@@ -305,6 +342,16 @@ export function RepairView() {
             }}
           />
           <span>Apply sure fixes automatically after each check</span>
+        </label>
+      )}
+      {settings && (
+        <label className="check-row">
+          <input
+            type="checkbox"
+            checked={settings.checkImports}
+            onChange={(e) => saveSettings({ ...settings, checkImports: e.target.checked })}
+          />
+          <span>Check new albums after each library scan (they wait under Needs Review)</span>
         </label>
       )}
       {report && (

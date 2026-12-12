@@ -71,3 +71,12 @@ Use a **copy** of some music the first time.
 3. An album whose cover differs from the release's (a reissue sleeve): **Different cover online
    · Check**, no change.
 4. The network needs coverartarchive.org and archive.org (where the images live).
+
+### Needs Review inbox
+
+1. Tick **Check new albums after each library scan**.
+2. Copy an album with a problem (a broken character in an artist, a track number in a title)
+   into a music folder. When the scan finishes a toast says "1 new album to review"; **Review**
+   opens Library Repair with it under **Needs Review**.
+3. **Review 1 New Album**: a report of just that album. Albums that were already in the library
+   never show up there.
