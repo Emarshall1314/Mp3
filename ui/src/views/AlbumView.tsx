@@ -88,12 +88,10 @@ export function AlbumView({ id }: { id: number }) {
             {album.albumartist}
           </button>
           <p className="album-meta">
-            {[album.genre, album.year].filter(Boolean).join(' · ')}
+            {album.genre && <span>{album.genre}</span>}
+            {album.year && <span>{album.year}</span>}
             {album.quality && best && (
-              <>
-                {album.genre || album.year ? ' · ' : ''}
-                <QualityBadge quality={album.quality} detail={trackSpec(best)} />
-              </>
+              <QualityBadge quality={album.quality} detail={trackSpec(best)} />
             )}
           </p>
           <div className="hero-buttons">

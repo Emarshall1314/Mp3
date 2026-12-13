@@ -4640,6 +4640,7 @@ kbd {
 }
 
 .app[data-phone] .phone-search input {
+  min-height: 48px;
   border-radius: var(--radius-pill);
   padding: 0 var(--space-4);
 }
@@ -8232,4 +8233,12 @@ kbd {
 
 .search-start .search-filter:hover {
   background: var(--color-surface-raised);
+}
+
+/* Album facts sit side by side with space between, not joined by dots. */
+.album-hero .album-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
 }
