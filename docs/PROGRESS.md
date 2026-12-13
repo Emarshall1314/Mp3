@@ -870,6 +870,9 @@ with AI → Repair without AI → Repair with AI.
       Cadenza to the front and only then hides the session (or after 4 s at most). Each step
       of a press is logged on the phone: Settings → Voice → "What happened on the last
       presses", so where it stops shows what's wrong. Untested on a phone.
+- [x] …opened Cadenza but didn't listen. The "listen" event was sent once, possibly before the
+      page had woken; it's now sent again every 0.7 s until the page takes the request (7 s at
+      most), and the page notes "page heard the button" in the log.
 
 ### Next
 1. **Owner tests**:

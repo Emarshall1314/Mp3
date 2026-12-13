@@ -336,8 +336,26 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         AssistActivity.requested = false
         assistPending = true
         AssistLog.add(activity, "Cadenza told to listen")
-        // Heard by the app if it's running; otherwise it asks (takeAssist) as it starts.
+        // Heard by the app if it's running; otherwise it asks (takeAssist) as it starts. A page
+        // still waking up can miss the event, so it's sent again until the request is taken.
+        assistTries = 0
+        main.removeCallbacks(assistAgain)
         trigger("assist", JSObject())
+        main.postDelayed(assistAgain, 700)
+    }
+
+    private var assistTries = 0
+    private val assistAgain: Runnable = object : Runnable {
+        override fun run() {
+            if (!assistPending) return
+            if (++assistTries > 10) {
+                AssistLog.add(activity, "the page never took the request")
+                return
+            }
+            AssistLog.add(activity, "asked the page again")
+            trigger("assist", JSObject())
+            main.postDelayed(this, 700)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
