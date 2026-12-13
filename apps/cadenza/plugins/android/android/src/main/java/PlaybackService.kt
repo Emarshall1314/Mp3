@@ -17,6 +17,8 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaMetadata
+import android.media.VolumeProvider
+import android.net.wifi.WifiManager
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
 import android.os.Build
@@ -38,6 +40,10 @@ import kotlin.concurrent.thread
  *
  * It also holds audio focus while playing: a call or another app's playback pauses Cadenza, a
  * call ending resumes it, and unplugging headphones pauses it.
+ *
+ * While a Cast device plays instead, the phone makes no sound, so it holds no audio focus; the
+ * volume buttons change the device's volume, and a Wi-Fi lock keeps the phone reachable for the
+ * device fetching the music.
  */
 class PlaybackService : Service() {
     companion object {
@@ -97,6 +103,8 @@ class PlaybackService : Service() {
     private var focus: AudioFocusRequest? = null
     private var resumeOnGain = false
     private var noisyRegistered = false
+    private var remoteVolume: VolumeProvider? = null
+    private var wifiLock: WifiManager.WifiLock? = null
     private val noisy = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
@@ -173,6 +181,7 @@ class PlaybackService : Service() {
         alive = false
         running = false
         holdFocus(false)
+        holdWifi(false)
         focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
         if (::session.isInitialized) session.release()
         super.onDestroy()
@@ -187,7 +196,14 @@ class PlaybackService : Service() {
         }
         val playing = status == "playing"
         this.playing = playing
-        holdFocus(playing)
+        val casting = state.optBoolean("casting")
+        if (casting) {
+            releaseFocus()
+        } else {
+            holdFocus(playing)
+        }
+        holdWifi(casting)
+        castVolume(casting, state.optDouble("volume", 1.0))
         val path = state.optString("artPath").ifEmpty { null }
         if (path != artPath) {
             artPath = path
@@ -252,6 +268,66 @@ class PlaybackService : Service() {
             unregisterReceiver(noisy)
             noisyRegistered = false
         }
+    }
+
+    /** Lets go of audio focus and the headphones listener (casting: the phone is silent). */
+    private fun releaseFocus() {
+        focus?.let { getSystemService(AudioManager::class.java).abandonAudioFocusRequest(it) }
+        focus = null
+        resumeOnGain = false
+        holdFocus(false)
+    }
+
+    /** Keeps Wi-Fi awake while casting: the Cast device fetches every song from the phone. */
+    @Suppress("DEPRECATION")
+    private fun holdWifi(on: Boolean) {
+        if (on && wifiLock == null) {
+            val wifi = applicationContext.getSystemService(WifiManager::class.java)
+            wifiLock = wifi?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "cadenza-cast")
+                ?.apply {
+                    setReferenceCounted(false)
+                    acquire()
+                }
+        } else if (!on) {
+            wifiLock?.let { if (it.isHeld) it.release() }
+            wifiLock = null
+        }
+    }
+
+    /** While casting, the volume buttons and the system volume panel move the device's volume. */
+    private fun castVolume(casting: Boolean, volume: Double) {
+        val steps = 20
+        val level = (volume * steps).toInt().coerceIn(0, steps)
+        if (!casting) {
+            if (remoteVolume != null) {
+                session.setPlaybackToLocal(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build()
+                )
+                remoteVolume = null
+            }
+            return
+        }
+        val provider = remoteVolume
+        if (provider != null) {
+            if (provider.currentVolume != level) provider.currentVolume = level
+            return
+        }
+        val created = object : VolumeProvider(VolumeProvider.VOLUME_CONTROL_ABSOLUTE, steps, level) {
+            override fun onSetVolumeTo(volume: Int) {
+                val v = volume.coerceIn(0, steps)
+                currentVolume = v
+                MediaBridge.command(MediaBridge.VOLUME, (v * 100L) / steps)
+            }
+
+            override fun onAdjustVolume(direction: Int) {
+                onSetVolumeTo(currentVolume + direction)
+            }
+        }
+        remoteVolume = created
+        session.setPlaybackToRemote(created)
     }
 
     private fun onFocusChange(change: Int) {

@@ -16,6 +16,7 @@ function fake() {
     repeat: 'off',
     shuffle: false,
     stream: null,
+    casting: false,
   };
   let queue = [10, 11, 12];
   const favourites = new Set<number>([11]);

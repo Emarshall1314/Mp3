@@ -222,6 +222,8 @@ export interface PlayerState {
   repeat: Repeat;
   shuffle: boolean;
   stream: StreamInfo | null;
+  /** A Cast device plays instead of this device (`volume` is then the device's). */
+  casting: boolean;
 }
 
 export type PlayerEvent =
@@ -242,8 +244,28 @@ export type ApiEvent =
   | { kind: 'editProgress'; status: EditStatus }
   | { kind: 'editFinished'; report: EditReport }
   | { kind: 'sync'; status: SyncStatus }
+  | { kind: 'cast'; status: CastStatus }
   | { kind: 'timers'; status: TimerStatus }
   | { kind: 'repairProgress'; status: IdentifyStatus };
+
+/** A Chromecast, Google TV, Nest speaker or other Cast device on the network. */
+export interface CastDevice {
+  id: string;
+  name: string;
+  /** e.g. "Chromecast", "Google Nest Mini" (may be empty). */
+  model: string;
+}
+
+export interface CastStatus {
+  devices: CastDevice[];
+  searching: boolean;
+  connecting: CastDevice | null;
+  connected: CastDevice | null;
+  /** Why the last connection failed or ended. */
+  error: string | null;
+  /** How the search is going (addresses, replies heard), shown when nothing turns up. */
+  details: string[];
+}
 
 export interface SyncSettings {
   deviceName: string;

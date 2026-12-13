@@ -16,7 +16,8 @@ use crate::dsp::{Chain, DspSettings, IrCache};
 use crate::output::{DeviceFormat, DsdPacker, Output, OutputBackend, StreamRequest};
 use crate::queue::{Queue, QueueItem, Repeat};
 use crate::{
-    Cmd, Error, Event, PlayerState, ReplayGainMode, ReplayGainSettings, Result, Status, StreamInfo,
+    CastPlayback, CastTarget, Cmd, Error, Event, PlayerState, ReplayGainMode, ReplayGainSettings,
+    Result, Status, StreamInfo,
 };
 
 /// How far the decoder runs ahead of the speakers.
@@ -476,6 +477,13 @@ struct Player {
     xf_len: u64,
     /// What the visualizer sees.
     tap: Arc<Tap>,
+    /// The Cast device playing instead of the output, if any.
+    cast: Option<Box<dyn CastTarget>>,
+    /// Since when the Cast device has been playing from the front segment's `offset_ms`
+    /// (`None`: paused, loading or buffering).
+    cast_clock: Option<Instant>,
+    /// The Cast device's own volume (the local volume is kept for when casting stops).
+    cast_volume: f32,
 }
 
 pub(crate) fn run(
@@ -519,6 +527,9 @@ pub(crate) fn run(
         xf_pos: 0,
         xf_len: 0,
         tap,
+        cast: None,
+        cast_clock: None,
+        cast_volume: 1.0,
     };
     loop {
         let busy = p.status == Status::Playing && p.stream.is_some();
@@ -569,10 +580,15 @@ impl Player {
             track_id: self.queue.current_item().map(|i| i.track_id),
             position_ms: self.position_ms(),
             duration_ms: seg.map(|s| s.duration_ms).unwrap_or(0),
-            volume: self.volume,
+            volume: if self.cast.is_some() {
+                self.cast_volume
+            } else {
+                self.volume
+            },
             repeat: self.queue.repeat,
             shuffle: self.queue.shuffle,
             stream: self.current_info(),
+            casting: self.cast.is_some(),
         }
     }
 
@@ -625,6 +641,19 @@ impl Player {
     }
 
     fn position_ms(&self) -> u64 {
+        if self.cast.is_some() {
+            return self.segments.front().map_or(0, |seg| {
+                let ms = seg.offset_ms
+                    + self
+                        .cast_clock
+                        .map_or(0, |t| t.elapsed().as_millis() as u64);
+                if seg.duration_ms > 0 {
+                    ms.min(seg.duration_ms)
+                } else {
+                    ms
+                }
+            });
+        }
         match (self.segments.front(), self.stream.as_ref()) {
             (Some(seg), Some(stream)) => {
                 let frames = stream.played().saturating_sub(seg.start);
@@ -649,6 +678,10 @@ impl Player {
 
     /// Hard start: drops whatever is queued and starts `index` at `offset_ms`.
     fn start_at(&mut self, index: usize, offset_ms: u64) {
+        if self.cast.is_some() {
+            self.cast_start_at(index, offset_ms);
+            return;
+        }
         let mut index = index;
         let mut tries = 0;
         loop {
@@ -725,6 +758,185 @@ impl Player {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    /// [`start_at`](Self::start_at) on a Cast device: the file is opened here only to check it
+    /// plays and to learn its length; the device fetches and decodes it itself.
+    fn cast_start_at(&mut self, index: usize, offset_ms: u64) {
+        let mut index = index;
+        let mut tries = 0;
+        loop {
+            let Some(item) = self.queue.items.get(index).cloned() else {
+                self.stop_output();
+                return;
+            };
+            match open_source(&item, index, false) {
+                Ok(src) => {
+                    self.queue.current = Some(index);
+                    self.segments.clear();
+                    self.segments.push_back(Segment {
+                        start: 0,
+                        index,
+                        track_id: item.track_id,
+                        offset_ms,
+                        duration_ms: src.duration_ms,
+                        rate: src.rate,
+                        info: src.info,
+                    });
+                    if self.status == Status::Stopped {
+                        self.status = Status::Playing;
+                    }
+                    // The clock starts when the device says it is playing.
+                    self.cast_clock = None;
+                    let play = self.status == Status::Playing;
+                    if let Some(c) = self.cast.as_mut() {
+                        c.load(&item, src.duration_ms, offset_ms, play);
+                    }
+                    self.publish();
+                    return;
+                }
+                Err(e) => {
+                    (self.emit)(Event::Error {
+                        track_id: Some(item.track_id),
+                        message: e.to_string(),
+                    });
+                    tries += 1;
+                    match self
+                        .queue
+                        .after(index)
+                        .filter(|n| *n != index && tries < self.queue.items.len())
+                    {
+                        Some(n) => index = n,
+                        None => {
+                            self.stop_output();
+                            return;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Pauses or resumes whatever is playing: the output, or the Cast device.
+    fn apply_paused(&mut self, paused: bool) {
+        if let Some(s) = &self.stream {
+            s.set_paused(paused);
+        }
+        if self.cast.is_some() {
+            let at = self.position_ms();
+            if let Some(seg) = self.segments.front_mut() {
+                seg.offset_ms = at;
+            }
+            self.cast_clock = (!paused).then(Instant::now);
+            if let Some(c) = self.cast.as_mut() {
+                c.set_paused(paused);
+            }
+        }
+    }
+
+    /// Takes playback off the output and onto `target`, or back from it.
+    fn switch_cast(&mut self, target: Option<Box<dyn CastTarget>>, volume: f32) {
+        let resume = self
+            .segments
+            .front()
+            .map(|seg| (seg.index, self.position_ms()));
+        let to_cast = target.is_some();
+        if !to_cast && self.cast.is_none() {
+            return;
+        }
+        self.stream = None;
+        self.source = None;
+        self.reopen_with = None;
+        self.incoming = None;
+        self.xf_buf.clear();
+        self.resampler = None;
+        self.pending.clear();
+        self.ending = false;
+        self.cast = target;
+        self.cast_clock = None;
+        self.cast_volume = volume.clamp(0.0, 1.0);
+        match (resume, self.status) {
+            (Some((index, ms)), Status::Playing | Status::Paused) => {
+                if !to_cast {
+                    self.status = Status::Paused;
+                }
+                self.start_at(index, ms);
+            }
+            _ => {
+                if let Some(seg) = self.segments.front_mut() {
+                    seg.offset_ms = 0;
+                }
+                self.publish();
+            }
+        }
+    }
+
+    /// While casting: what the device reports.
+    fn cast_progress(&mut self, track_id: i64, position_ms: u64, playback: CastPlayback) {
+        if self.cast.is_none() || self.segments.front().map(|s| s.track_id) != Some(track_id) {
+            return;
+        }
+        if let Some(seg) = self.segments.front_mut() {
+            seg.offset_ms = position_ms;
+        }
+        let was = self.status;
+        match playback {
+            CastPlayback::Playing => {
+                self.cast_clock = Some(Instant::now());
+                if self.status == Status::Paused {
+                    self.status = Status::Playing;
+                }
+            }
+            CastPlayback::Paused => {
+                self.cast_clock = None;
+                if self.status == Status::Playing {
+                    self.status = Status::Paused;
+                }
+            }
+            CastPlayback::Buffering => self.cast_clock = None,
+        }
+        if self.status != was {
+            self.publish();
+        } else if let Ok(mut s) = self.state.lock() {
+            s.position_ms = self.position_ms();
+        }
+    }
+
+    /// While casting: the device finished a track, so the next one in the queue goes to it.
+    fn cast_ended(&mut self, track_id: i64) {
+        let Some(seg) = self.segments.front().cloned() else {
+            return;
+        };
+        if self.cast.is_none() || seg.track_id != track_id || self.status == Status::Stopped {
+            return;
+        }
+        if seg.duration_ms > 0
+            && let Some(front) = self.segments.front_mut()
+        {
+            front.offset_ms = seg.duration_ms;
+        }
+        self.cast_clock = None;
+        self.finish_current(true);
+        match self.queue.after(seg.index) {
+            Some(n) => self.start_at(n, 0),
+            None => self.stop_output(),
+        }
+    }
+
+    fn cast_bookkeeping(&mut self) {
+        if self.status == Status::Playing && self.last_position.elapsed() >= POSITION_EVERY {
+            self.last_position = Instant::now();
+            let position_ms = self.position_ms();
+            if let Ok(mut s) = self.state.lock() {
+                s.position_ms = position_ms;
+            }
+            if let Some(seg) = self.segments.front() {
+                (self.emit)(Event::Position {
+                    track_id: seg.track_id,
+                    position_ms,
+                });
             }
         }
     }
@@ -834,6 +1046,10 @@ impl Player {
     }
 
     fn stop_output(&mut self) {
+        if let Some(c) = self.cast.as_mut() {
+            c.stop();
+        }
+        self.cast_clock = None;
         self.stream = None;
         self.incoming = None;
         self.xf_buf.clear();
@@ -1121,6 +1337,10 @@ impl Player {
     }
 
     fn bookkeeping(&mut self) {
+        if self.cast.is_some() {
+            self.cast_bookkeeping();
+            return;
+        }
         let Some(stream) = self.stream.as_ref() else {
             return;
         };
@@ -1272,9 +1492,7 @@ impl Player {
             Cmd::Play => match self.status {
                 Status::Paused => {
                     self.status = Status::Playing;
-                    if let Some(s) = &self.stream {
-                        s.set_paused(false);
-                    }
+                    self.apply_paused(false);
                     self.publish();
                 }
                 Status::Stopped => {
@@ -1288,9 +1506,7 @@ impl Player {
             Cmd::Pause => {
                 if self.status == Status::Playing {
                     self.status = Status::Paused;
-                    if let Some(s) = &self.stream {
-                        s.set_paused(true);
-                    }
+                    self.apply_paused(true);
                     self.publish();
                 }
             }
@@ -1351,8 +1567,26 @@ impl Player {
             Cmd::Seek(ms) => {
                 if let Some(seg) = self.segments.front().cloned() {
                     let ms = ms.min(seg.duration_ms.saturating_sub(1));
-                    self.start_at(seg.index, ms);
+                    if self.cast.is_some() && self.status != Status::Stopped {
+                        if let Some(front) = self.segments.front_mut() {
+                            front.offset_ms = ms;
+                        }
+                        self.cast_clock = None;
+                        if let Some(c) = self.cast.as_mut() {
+                            c.seek(ms);
+                        }
+                        self.publish();
+                    } else {
+                        self.start_at(seg.index, ms);
+                    }
                 }
+            }
+            Cmd::Volume(v) if self.cast.is_some() => {
+                self.cast_volume = v;
+                if let Some(c) = self.cast.as_mut() {
+                    c.set_volume(v);
+                }
+                self.publish();
             }
             Cmd::Volume(v) => {
                 self.volume = v;
@@ -1397,6 +1631,12 @@ impl Player {
                 self.queue.set_shuffle(on);
                 self.resync_after_queue_change();
             }
+            Cmd::SetOutput(backend) if self.cast.is_some() => {
+                // Used when casting stops.
+                self.backend = backend;
+                self.dsd_unsupported = false;
+                self.publish();
+            }
             Cmd::SetOutput(backend) => {
                 let resume = self
                     .segments
@@ -1411,6 +1651,9 @@ impl Player {
                     }
                     _ => self.publish(),
                 }
+            }
+            Cmd::SetReplayGain(settings) if self.cast.is_some() => {
+                self.replay_gain = settings;
             }
             Cmd::SetReplayGain(settings) => {
                 self.replay_gain = settings;
@@ -1433,6 +1676,19 @@ impl Player {
                     self.warn(warnings);
                 }
                 self.publish();
+            }
+            Cmd::Cast { target, volume } => self.switch_cast(target, volume),
+            Cmd::CastProgress {
+                track_id,
+                position_ms,
+                playback,
+            } => self.cast_progress(track_id, position_ms, playback),
+            Cmd::CastEnded { track_id } => self.cast_ended(track_id),
+            Cmd::CastVolume(v) => {
+                if self.cast.is_some() {
+                    self.cast_volume = v.clamp(0.0, 1.0);
+                    self.publish();
+                }
             }
             Cmd::Quit => {}
         }

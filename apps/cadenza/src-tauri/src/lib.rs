@@ -9,11 +9,12 @@ use std::sync::Arc;
 
 use cadenza_api::{
     AlbumDetail, AlbumRow, AlbumSort, ApiEvent, Appearance, ArtistPage, ArtistRow, Browse,
-    BuildInfo, Cadenza, DspSettings, EditBatch, EditChange, EditStatus, EqBand, Home, ImportedEq,
-    LetterStart, LibraryStats, LoudnessStatus, Lyrics, NearbyDevice, Outputs, PlaySource,
-    PlayerState, Playlist, PlaylistDetail, Rediscover, RenamePlan, Repeat, ReplayGainSettings,
-    Root, SavedSearch, SavedTheme, ScanStatus, SearchResults, Settings, SongSort, StoredArt,
-    SyncConflict, SyncSettings, SyncStatus, TrackEdit, TrackRow, TrackTags, TrashItem,
+    BuildInfo, Cadenza, CastStatus, DspSettings, EditBatch, EditChange, EditStatus, EqBand, Home,
+    ImportedEq, LetterStart, LibraryStats, LoudnessStatus, Lyrics, NearbyDevice, Outputs,
+    PlaySource, PlayerState, Playlist, PlaylistDetail, Rediscover, RenamePlan, Repeat,
+    ReplayGainSettings, Root, SavedSearch, SavedTheme, ScanStatus, SearchResults, Settings,
+    SongSort, StoredArt, SyncConflict, SyncSettings, SyncStatus, TrackEdit, TrackRow, TrackTags,
+    TrashItem,
 };
 use tauri::http::{Response, StatusCode, header};
 use tauri::{AppHandle, Emitter, Manager, State};
@@ -581,6 +582,29 @@ fn outputs(app: App<'_>) -> Outputs {
 #[tauri::command(async)]
 fn set_output(app: App<'_>, id: String) -> Res<()> {
     app.set_output(&id).map_err(e)
+}
+
+#[tauri::command]
+fn cast_status(app: App<'_>) -> CastStatus {
+    app.cast_status()
+}
+
+#[tauri::command(async)]
+fn cast_search(app: App<'_>) -> CastStatus {
+    // Android also looks with its own discovery, which hears devices some phones hide from apps.
+    #[cfg(target_os = "android")]
+    android::cast_search_requested();
+    app.cast_search()
+}
+
+#[tauri::command(async)]
+fn cast_connect(app: App<'_>, id: String) -> Res<()> {
+    app.cast_connect(&id).map_err(e)
+}
+
+#[tauri::command(async)]
+fn cast_disconnect(app: App<'_>) {
+    app.cast_disconnect();
 }
 
 #[tauri::command(async)]
@@ -1435,6 +1459,10 @@ pub fn run() {
             set_shuffle,
             outputs,
             set_output,
+            cast_status,
+            cast_search,
+            cast_connect,
+            cast_disconnect,
             set_dop,
             artist_page,
             browse,

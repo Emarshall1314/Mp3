@@ -15,6 +15,7 @@ pub mod output;
 mod player;
 mod queue;
 mod tap;
+pub mod wav;
 
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -131,6 +132,8 @@ pub struct PlayerState {
     pub repeat: Repeat,
     pub shuffle: bool,
     pub stream: Option<StreamInfo>,
+    /// A Cast device is playing instead of this device's output.
+    pub casting: bool,
 }
 
 impl Default for PlayerState {
@@ -147,6 +150,7 @@ impl Default for PlayerState {
             repeat: Repeat::Off,
             shuffle: false,
             stream: None,
+            casting: false,
         }
     }
 }
@@ -176,6 +180,32 @@ pub enum Event {
     },
 }
 
+/// A Cast device (or any other remote player) that plays instead of the local output. The engine
+/// keeps the queue, repeat and shuffle, and tells the target what to play; the target reports back
+/// through [`Engine::cast_progress`] and [`Engine::cast_ended`].
+///
+/// Calls come from the player thread, so they must return at once (hand the work to another
+/// thread).
+pub trait CastTarget: Send {
+    /// Play `item` from `offset_ms`, or load it paused there when `play` is false.
+    fn load(&mut self, item: &QueueItem, duration_ms: u64, offset_ms: u64, play: bool);
+    fn set_paused(&mut self, paused: bool);
+    fn seek(&mut self, position_ms: u64);
+    /// Stop playing (the queue ended or was cleared); the device stays connected.
+    fn stop(&mut self);
+    /// 0.0–1.0, the device's own volume.
+    fn set_volume(&mut self, volume: f32);
+}
+
+/// What a Cast device says it is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastPlayback {
+    Playing,
+    Paused,
+    /// Loading or buffering: the position doesn't move.
+    Buffering,
+}
+
 pub(crate) enum Cmd {
     SetQueue {
         items: Vec<QueueItem>,
@@ -202,6 +232,19 @@ pub(crate) enum Cmd {
     SetDsp(Box<DspSettings>),
     SetReplayGain(ReplayGainSettings),
     SetCrossfade(f64),
+    Cast {
+        target: Option<Box<dyn CastTarget>>,
+        volume: f32,
+    },
+    CastProgress {
+        track_id: i64,
+        position_ms: u64,
+        playback: CastPlayback,
+    },
+    CastEnded {
+        track_id: i64,
+    },
+    CastVolume(f32),
     Quit,
 }
 
@@ -225,6 +268,26 @@ impl Remote {
     }
     pub fn seek(&self, position_ms: u64) {
         let _ = self.tx.send(Cmd::Seek(position_ms));
+    }
+    /// See [`Engine::set_cast`].
+    pub fn set_cast(&self, target: Option<Box<dyn CastTarget>>, volume: f32) {
+        let _ = self.tx.send(Cmd::Cast { target, volume });
+    }
+    /// See [`Engine::cast_progress`].
+    pub fn cast_progress(&self, track_id: i64, position_ms: u64, playback: CastPlayback) {
+        let _ = self.tx.send(Cmd::CastProgress {
+            track_id,
+            position_ms,
+            playback,
+        });
+    }
+    /// See [`Engine::cast_ended`].
+    pub fn cast_ended(&self, track_id: i64) {
+        let _ = self.tx.send(Cmd::CastEnded { track_id });
+    }
+    /// See [`Engine::cast_volume`].
+    pub fn cast_volume(&self, volume: f32) {
+        let _ = self.tx.send(Cmd::CastVolume(volume));
     }
 }
 
@@ -391,6 +454,29 @@ impl Engine {
     /// gapless; tracks whose rate or channel count differ change over without a fade.
     pub fn set_crossfade(&self, seconds: f64) {
         self.send(Cmd::SetCrossfade(seconds));
+    }
+    /// Hands playback to a Cast device (`Some`), or takes it back (`None`). Playing or paused, the
+    /// current track carries on from the same position on the device; taking it back leaves the
+    /// player paused here, so a dropped connection never suddenly plays out of the phone.
+    /// `volume` is the device's volume when it connected.
+    pub fn set_cast(&self, target: Option<Box<dyn CastTarget>>, volume: f32) {
+        self.send(Cmd::Cast { target, volume });
+    }
+    /// Where the Cast device has got to in `track_id` (reports for another track are ignored).
+    pub fn cast_progress(&self, track_id: i64, position_ms: u64, playback: CastPlayback) {
+        self.send(Cmd::CastProgress {
+            track_id,
+            position_ms,
+            playback,
+        });
+    }
+    /// The Cast device finished `track_id` (or couldn't play it): move on in the queue.
+    pub fn cast_ended(&self, track_id: i64) {
+        self.send(Cmd::CastEnded { track_id });
+    }
+    /// The Cast device's volume changed (from its own buttons or another phone).
+    pub fn cast_volume(&self, volume: f32) {
+        self.send(Cmd::CastVolume(volume));
     }
     /// Switches outputs; playback continues on the new one from the same position.
     pub fn set_output(&self, backend: Box<dyn OutputBackend>) {

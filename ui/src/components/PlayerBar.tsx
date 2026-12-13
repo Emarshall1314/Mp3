@@ -26,6 +26,7 @@ import { useLook } from '../hooks/useAppearance';
 import type { PlayerControl } from '../theme/layout';
 import { usePosition } from '../hooks/usePosition';
 import { OutputPicker } from './OutputPicker';
+import { CastButton } from './CastButton';
 import { SignalPath } from './SignalPath';
 
 /// Persistent bar: artwork, title/artist, transport, scrubber, volume, queue toggle.
@@ -155,6 +156,7 @@ export function PlayerBar() {
 
       <div className="player-extras">
         <VoiceButton />
+        <CastButton />
         {layout.playerControls.map((c) => {
           switch (c) {
             case 'volume':

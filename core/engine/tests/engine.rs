@@ -550,8 +550,9 @@ fn dsd_reaches_a_native_dsd_device_untouched_even_with_volume() {
     let h = harness(cap);
     h.engine.set_volume(0.3);
     h.engine.set_queue(vec![item(e)], 0, true);
+    // The volume change alone publishes a stopped state, so wait for the queue too.
     h.wait("end", Duration::from_secs(30), |s| {
-        s.status == Status::Stopped && s.volume < 0.5
+        s.status == Status::Stopped && s.volume < 0.5 && s.track_id.is_some()
     });
     let s = &h.capture.snapshot()[0];
     assert_eq!(s.rate, 5_644_800 / 32);
