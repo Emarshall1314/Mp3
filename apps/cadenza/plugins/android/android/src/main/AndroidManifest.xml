@@ -21,6 +21,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Casting: a Wi-Fi lock keeps the phone reachable while a Cast device fetches music. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Voice: push-to-talk commands, recognised on the device where it can. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

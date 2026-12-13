@@ -563,6 +563,7 @@ name = "cadenza-api"
 version = "0.1.0"
 dependencies = [
  "cadenza-ai",
+ "cadenza-cast",
  "cadenza-decode",
  "cadenza-engine",
  "cadenza-library",
@@ -599,6 +600,20 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-global-shortcut",
  "tauri-plugin-opener",
+]
+
+[[package]]
+name = "cadenza-cast"
+version = "0.1.0"
+dependencies = [
+ "cadenza-decode",
+ "cadenza-engine",
+ "crossbeam-channel",
+ "mdns-sd",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

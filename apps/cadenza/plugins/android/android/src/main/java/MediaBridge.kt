@@ -12,6 +12,8 @@ object MediaBridge {
     const val PREVIOUS = 4
     const val STOP = 5
     const val SEEK = 6
+    /** `arg` is 0–100: the Cast device's volume while casting. */
+    const val VOLUME = 7
 
     /** A transport command; `arg` is the position in milliseconds for [SEEK]. */
     @JvmStatic external fun command(code: Int, arg: Long)

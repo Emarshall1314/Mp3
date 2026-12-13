@@ -34,6 +34,7 @@ pub use cadenza_ai::{
     AiSettings, Estimate as AiEstimate, Feature as AiFeature, LogEntry as AiLogEntry, ProviderKind,
     ProviderSettings,
 };
+pub use cadenza_cast::{CastStatus, Device as CastDevice};
 pub use cadenza_engine::dsp::{CrossfeedLevel, EqBand, FilterKind, ImportedEq};
 pub use cadenza_engine::{
     DeviceFormat, DspSettings, Event as PlayerEvent, OutputDevice, PlayerState, Repeat,
@@ -163,6 +164,10 @@ pub enum ApiEvent {
     Sync {
         status: Box<SyncStatus>,
     },
+    /// Cast devices were found or lost, or casting started or stopped.
+    Cast {
+        status: CastStatus,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
@@ -263,6 +268,7 @@ pub struct Cadenza {
     timers: Arc<timers::Timers>,
     repair: repair::RepairState,
     discover: discover::DiscoverState,
+    cast: cadenza_cast::Caster,
     /// What went wrong while starting (settings that couldn't be read), for the UI to say.
     startup_problems: Vec<String>,
     _watcher: Mutex<Option<watch::Watcher>>,
@@ -416,7 +422,26 @@ impl Cadenza {
         if let Ok(mut k) = syncer.keys.lock() {
             *k = Some(Arc::clone(&keys));
         }
+        let describe_from = Arc::clone(&library);
+        let describe: cadenza_cast::Describe = Arc::new(move |track_id| {
+            let t = describe_from.tracks(&[track_id]).ok()?.into_iter().next()?;
+            let art = t
+                .art_hash
+                .as_deref()
+                .and_then(|h| describe_from.artwork_thumbnail(h, 600).ok());
+            Some(cadenza_cast::TrackInfo {
+                title: t.title,
+                artist: t.artist,
+                album: t.album,
+                art,
+            })
+        });
+        let cast_emit = Arc::clone(&scanner.emit);
+        let cast = cadenza_cast::Caster::new(engine.remote(), describe, move |status| {
+            cast_emit(ApiEvent::Cast { status });
+        });
         let me = Self {
+            cast,
             library,
             mixer,
             ai,
@@ -746,6 +771,28 @@ impl Cadenza {
     }
     pub fn set_volume(&self, volume: f32) {
         self.engine.set_volume(volume);
+    }
+
+    // ---- casting ------------------------------------------------------------------------
+
+    /// Cast devices found and what is playing where.
+    pub fn cast_status(&self) -> CastStatus {
+        self.cast.status()
+    }
+
+    /// Starts looking for Cast devices on the network (devices arrive as [`ApiEvent::Cast`]).
+    pub fn cast_search(&self) -> CastStatus {
+        self.cast.search()
+    }
+
+    /// Moves playback to a Cast device.
+    pub fn cast_connect(&self, id: &str) -> Result<()> {
+        self.cast.connect(id).map_err(Error::Other)
+    }
+
+    /// Brings playback back to this device, paused.
+    pub fn cast_disconnect(&self) {
+        self.cast.disconnect();
     }
 
     /// An artist's page: releases by type, top songs by plays, albums they appear on.

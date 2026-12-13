@@ -49,6 +49,7 @@ function useCoreEvents() {
     void api.scanStatus().then((scan) => s.setScan(scan));
     void api.loudnessStatus().then(s.setLoudness);
     void api.syncStatus().then(s.setSync);
+    void api.castStatus().then(s.setCast);
     // Listens record the UTC offset; it changes with daylight saving and travel.
     void api.setUtcOffset();
     const offsetTimer = setInterval(() => void api.setUtcOffset(), 15 * 60_000);
@@ -136,6 +137,16 @@ function useCoreEvents() {
         case 'sync':
           st.setSync(e.status);
           break;
+        case 'cast': {
+          const before = st.cast;
+          st.setCast(e.status);
+          const now = e.status.connected;
+          if (now && before?.connected?.id !== now.id) st.showToast(`Playing on ${now.name}`);
+          else if (e.status.error && e.status.error !== before?.error) st.showToast(e.status.error);
+          else if (!now && before?.connected)
+            st.showToast(`Stopped casting to ${before.connected.name}`);
+          break;
+        }
       }
     });
     return () => {

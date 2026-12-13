@@ -2,6 +2,7 @@
 // mirrors what the UI needs to render and remembers navigation.
 import { create } from 'zustand';
 import type {
+  CastStatus,
   EditReport,
   EditStatus,
   LoudnessStatus,
@@ -95,6 +96,9 @@ interface Store {
   setLoudness: (s: LoudnessStatus) => void;
   sync: SyncStatus | null;
   setSync: (s: SyncStatus) => void;
+  /// Cast devices found, and the one playing (null until casting is first looked at).
+  cast: CastStatus | null;
+  setCast: (s: CastStatus) => void;
   /// Bumped when output or sound settings change elsewhere (the output menu).
   settingsVersion: number;
   settingsChanged: () => void;
@@ -210,6 +214,8 @@ export const useStore = create<Store>((set, get) => ({
   setLoudness: (s) => set({ loudness: s }),
   sync: null,
   setSync: (s) => set({ sync: s }),
+  cast: null,
+  setCast: (s) => set({ cast: s }),
   settingsVersion: 0,
   settingsChanged: () => set({ settingsVersion: get().settingsVersion + 1 }),
 

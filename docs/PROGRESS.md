@@ -992,6 +992,25 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
   "No impulse response chosen" instead of the browser's "No file chosen".
 - Checked at phone width (390 px) with liquid glass: no page scrolls sideways.
 
+### Chromecast (2026-12-13, owner: "i need you to implement chromecast")
+- A Cast button in the player bar and in Now Playing opens "Play on": this phone or computer, and
+  every Chromecast, Google TV and Nest speaker on the Wi-Fi. Picking one moves the current song
+  there at the same position; Now Playing says where it's playing. Picking this device again
+  brings it back, paused.
+- One implementation for Android, Linux and Windows (`core/cast`, D67): mDNS discovery, the Cast
+  protocol over TLS, Google's Default Media Receiver, and a small HTTP server the device fetches
+  music and artwork from (a random token in every URL, only the songs sent to it).
+- The queue, repeat, shuffle, play counts and the sleep timer stay in the engine, which drives the
+  device instead of its output (`CastTarget`). Pausing, seeking and skipping on the TV or from
+  Google Home show up in the app.
+- MP3, AAC, Ogg, FLAC and WAV up to 96 kHz go as the file. ALAC, WavPack, APE, DSD, CUE tracks
+  and higher rates are decoded and sent as 16-bit WAV, with byte ranges so seeking works. A file
+  the device refuses is retried as WAV once, then skipped.
+- Android while casting: no audio focus taken (the phone is silent), the volume buttons and the
+  notification control the device, and a Wi-Fi lock keeps the phone reachable with the screen off.
+- Not done: ReplayGain and the DSP chain don't apply on a Cast device (it decodes itself);
+  crossfade and gapless across songs are the device's own (a short gap between songs).
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

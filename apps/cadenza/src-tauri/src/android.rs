@@ -104,6 +104,8 @@ fn publish(app: &Cadenza, track: &mut Shown, state: &PlayerState) {
         "durationMs": state.duration_ms,
         "positionMs": state.position_ms,
         "artPath": track.art,
+        "casting": state.casting,
+        "volume": state.volume,
     })
     .to_string();
     CHANGED.notify_all();
@@ -117,6 +119,8 @@ const NEXT: jint = 3;
 const PREVIOUS: jint = 4;
 const STOP: jint = 5;
 const SEEK: jint = 6;
+/// `arg` is the volume, 0–100 (the Cast device's while casting).
+const VOLUME: jint = 7;
 
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_app_cadenza_android_MediaBridge_command(
@@ -134,6 +138,7 @@ pub extern "system" fn Java_app_cadenza_android_MediaBridge_command(
         PREVIOUS => app.previous(),
         STOP => app.stop(),
         SEEK => app.seek(arg.max(0) as u64),
+        VOLUME => app.set_volume(arg.clamp(0, 100) as f32 / 100.0),
         _ => {}
     }
 }

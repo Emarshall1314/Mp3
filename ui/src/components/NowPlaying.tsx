@@ -1,6 +1,7 @@
 import { VoiceButton } from '../voice/VoiceSheet';
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Cast,
   ChevronDown,
   Ellipsis,
   ListMusic,
@@ -29,6 +30,7 @@ import { NO_SWIPE, swipeAxis, swipeDone } from '../hooks/useSwipeBack';
 import { Visualizer } from './Visualizer';
 import { Scrubber, VolumeControl } from './PlayerBar';
 import { QueuePanel } from './QueuePanel';
+import { CastButton } from './CastButton';
 
 type Rgb = [number, number, number];
 
@@ -48,6 +50,7 @@ export function NowPlaying() {
   const panel = useStore((s) => s.nowPlayingPanel);
   const setPanel = useStore((s) => s.setNowPlayingPanel);
   const player = useStore((s) => s.player);
+  const castTo = useStore((s) => s.cast?.connected ?? null);
   const track = useCurrentTrack();
   const [palette, setPalette] = useState<{ hash: string; colors: Rgb[] } | null>(null);
   const hash = track?.artHash ?? null;
@@ -94,6 +97,7 @@ export function NowPlaying() {
   const playing = player?.status === 'playing';
   const toggles = (
     <div className="np-panel-toggles">
+      <CastButton className={`icon-button${glass}`} />
       <VoiceButton className={`icon-button${glass}`} />
       <button
         className={`icon-button${glass} ${panel === 'lyrics' ? 'active' : ''}`}
@@ -168,6 +172,11 @@ export function NowPlaying() {
               <h1>{track?.title ?? 'Not playing'}</h1>
               <p className="np-artist">{track?.artist ?? ''}</p>
               {track?.album && <p className="np-album">{track.album}</p>}
+              {castTo && (
+                <p className="np-cast">
+                  <Cast size={16} aria-hidden /> {castTo.name}
+                </p>
+              )}
             </div>
             <button
               className={`icon-button${glass}`}
