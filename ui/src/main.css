@@ -1335,8 +1335,12 @@ input[type='range']::-webkit-slider-thumb {
   flex: none;
   margin-bottom: var(--space-4);
   padding: var(--space-4);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 .settings-group h2,
@@ -1841,6 +1845,31 @@ input[type='range']::-webkit-slider-thumb {
 
 .now-playing-view .scrubber {
   width: min(calc(52vh * var(--np-art-scale, 1)), calc(480px * var(--np-art-scale, 1)), 80%);
+}
+
+/* The controls sit together on a frosted glass panel under the artwork. */
+.np-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(calc(52vh * var(--np-art-scale, 1)), calc(480px * var(--np-art-scale, 1)), 80%);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-on-art) 12%, transparent);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-on-art) 22%, transparent),
+    var(--shadow-float);
+}
+
+.np-controls > .scrubber {
+  width: 100%;
+}
+
+:root[data-reduce-transparency] .np-controls {
+  background: var(--color-scrim);
+  backdrop-filter: none;
 }
 
 .np-transport {
@@ -3362,8 +3391,12 @@ kbd {
   margin: var(--space-4) 0;
   padding: var(--space-4);
   border: 1px solid var(--color-separator);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 .pairing-code,
@@ -3521,8 +3554,12 @@ kbd {
   margin: var(--space-3) 0;
   padding: var(--space-4);
   border: 1px solid var(--color-separator);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 .folder-setup p {
@@ -4347,8 +4384,13 @@ kbd {
 
 .app[data-phone] .np-transport {
   justify-content: space-evenly;
-  width: var(--np-width);
+  width: 100%;
   gap: 0;
+}
+
+.app[data-phone] .np-controls {
+  width: var(--np-width);
+  padding: var(--space-3) var(--space-2);
 }
 
 .app[data-phone] .np-transport .icon-button {
@@ -4618,8 +4660,12 @@ kbd {
   gap: var(--space-4);
   margin: 0 var(--space-6) var(--space-4);
   padding: var(--space-3);
-  border-radius: var(--radius-l);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 :root[data-panels='liquid'] .album-of-the-day {
@@ -5248,8 +5294,12 @@ kbd {
   margin: 0 var(--space-6) var(--space-5);
   padding: 0;
   overflow: hidden;
-  border-radius: var(--radius-l);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 :root[data-panels='liquid']
@@ -5285,9 +5335,34 @@ kbd {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-s);
-  color: var(--color-on-art);
+  border-radius: var(--radius-pill);
+  color: var(--color-mood-text);
+  background: var(--color-badge);
   box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.settings-icon[data-mood='neutral'] {
+  color: var(--color-text);
+}
+
+.settings-icon[data-mood='focus'] {
+  background: var(--color-mood-focus);
+}
+
+.settings-icon[data-mood='calm'] {
+  background: var(--color-mood-calm);
+}
+
+.settings-icon[data-mood='stress'] {
+  background: var(--color-mood-stress);
+}
+
+.settings-icon[data-mood='distraction'] {
+  background: var(--color-mood-distraction);
+}
+
+.settings-icon[data-mood='sunny'] {
+  background: var(--color-mood-sunny);
 }
 
 .settings-row-text {
@@ -6679,9 +6754,9 @@ kbd {
 
 /* ---------- Album of the Day ---------- */
 
-.daily-album.off p {
+.daily-intro p {
   max-width: 60ch;
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
 }
 
 .daily-body {
@@ -6829,8 +6904,12 @@ kbd {
 .repair-card {
   min-width: 0;
   padding: var(--space-4);
-  border-radius: var(--radius-l);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
   overflow-wrap: anywhere;
 }
 

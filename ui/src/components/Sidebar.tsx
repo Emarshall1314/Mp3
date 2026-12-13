@@ -156,7 +156,7 @@ export function Sidebar() {
 
       {saved.length > 0 && (
         <>
-          <h3>Saved Searches</h3>
+          <h3>Saved searches</h3>
           <ul>
             {saved.map((s) => (
               <li key={s.id} className="nav-row">
@@ -202,7 +202,7 @@ export function Sidebar() {
           onClick={() => navigate({ name: 'folders' })}
         >
           <FolderOpen size={16} aria-hidden />
-          <span className="nav-label">Music Folders</span>
+          <span className="nav-label">Music folders</span>
         </button>
         <button
           className={`nav-item ${route.name === 'sync' ? 'active' : ''}`}

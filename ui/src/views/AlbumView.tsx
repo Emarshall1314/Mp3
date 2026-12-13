@@ -10,6 +10,7 @@ import { QualityBadge } from '../components/QualityBadge';
 import { AlbumCard } from './AlbumGrid';
 import { useLook } from '../hooks/useAppearance';
 import { ARTWORK_SIZES } from '../theme/look';
+import { EmptyState } from '../components/ui/EmptyState';
 
 /// Album page: big artwork, title, artist link, meta + badge, Play/Shuffle, tracklist, footer.
 export function AlbumView({ id }: { id: number }) {
@@ -53,8 +54,8 @@ export function AlbumView({ id }: { id: number }) {
 
   if (error)
     return (
-      <section className="view empty-state">
-        <p role="alert">{error}</p>
+      <section className="view scroll" role="alert">
+        <EmptyState title="This album couldn’t be opened">{error}</EmptyState>
       </section>
     );
   if (!detail) return <section className="view" aria-busy="true" />;
@@ -152,7 +153,7 @@ export function AlbumView({ id }: { id: number }) {
 
       {detail.otherVersions.length > 0 && (
         <section className="other-versions">
-          <h2 className="section-title">Other Versions</h2>
+          <h2 className="section-title">Other versions</h2>
           <div className="card-row">
             {detail.otherVersions.map((a) => (
               <AlbumCard key={a.id} album={a} size={160} />

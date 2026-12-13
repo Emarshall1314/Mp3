@@ -45,7 +45,7 @@ export function ShortcutSettings() {
 
   return (
     <div className="settings-group">
-      <h2>Keyboard Shortcuts</h2>
+      <h2>Keyboard shortcuts</h2>
       <table className="shortcut-table">
         <tbody>
           {ACTIONS.map((a) => (
@@ -103,7 +103,7 @@ export function ShortcutSettings() {
             setNote(null);
           }}
         >
-          Reset All Shortcuts
+          Reset all shortcuts
         </button>
       </div>
       <p className="muted small">
@@ -159,7 +159,7 @@ export function GlobalShortcutSettings() {
   const failed = new Map(result?.failed ?? []);
   return (
     <div className="settings-group">
-      <h2>System-Wide Shortcuts</h2>
+      <h2>System-wide shortcuts</h2>
       {result?.wayland && (
         <p className="small safe-mode" role="status">
           This desktop uses Wayland, which doesn’t let apps take keys system-wide. Instead, add

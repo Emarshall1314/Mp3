@@ -176,7 +176,7 @@ export function LayoutSettings() {
     <>
       {!phone && (
         <div className="settings-group">
-          <h2>Layout Presets</h2>
+          <h2>Layout presets</h2>
           <div className="action-row">
             {[...BUILT_IN_PRESETS, ...look.presets].map((p, i) => (
               <span key={`${i}-${p.name}`} className="preset">
@@ -206,7 +206,7 @@ export function LayoutSettings() {
               onKeyDown={(e) => e.key === 'Enter' && savePreset()}
             />
             <button className="pill" disabled={!presetName.trim()} onClick={savePreset}>
-              Save Current Layout
+              Save current layout
             </button>
           </div>
           <p className="muted small">
@@ -281,7 +281,7 @@ export function LayoutSettings() {
 
       {!phone && (
         <div className="settings-group">
-          <h2>Player Bar</h2>
+          <h2>Player bar</h2>
           <div className="form-grid">
             <span>Position</span>
             <Segmented
@@ -344,7 +344,7 @@ export function LayoutSettings() {
 
       {!phone && (
         <div className="settings-group">
-          <h2>Side Panel</h2>
+          <h2>Side panel</h2>
           <div className="form-grid">
             <span>Side panel</span>
             <Segmented
@@ -358,9 +358,9 @@ export function LayoutSettings() {
               ]}
               onChange={(position) => updateLayout({ dock: { ...layout.dock, position } })}
             />
-            <span>Now Playing</span>
+            <span>Now playing</span>
             <Segmented
-              label="Now Playing style"
+              label="Now playing style"
               value={layout.nowPlaying}
               options={[
                 ['artwork', 'Artwork'],
@@ -376,7 +376,7 @@ export function LayoutSettings() {
 
       {!phone && (
         <div className="settings-group">
-          <h2>Song List Columns</h2>
+          <h2>Song list columns</h2>
           <OrderList
             label="Song list columns"
             all={ALL_COLUMNS}
@@ -400,7 +400,7 @@ export function LayoutSettings() {
           </p>
           <div className="action-row">
             <button className="pill" onClick={() => updateLayout(DEFAULT_LAYOUT)}>
-              Reset Layout
+              Reset layout
             </button>
           </div>
         </div>

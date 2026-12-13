@@ -193,7 +193,7 @@ export function AppearanceSettings() {
         <div className="action-row">
           {chosen.builtIn ? (
             <button className="pill" onClick={() => setEditing(chosen)}>
-              <Copy size={14} aria-hidden /> Duplicate and Edit
+              <Copy size={14} aria-hidden /> Duplicate and edit
             </button>
           ) : (
             <button className="pill" onClick={() => setEditing(chosen)}>
@@ -202,7 +202,7 @@ export function AppearanceSettings() {
           )}
           <button
             className="pill"
-            onClick={() => setEditing({ ...chosen, id: '', name: 'New Theme', builtIn: false })}
+            onClick={() => setEditing({ ...chosen, id: '', name: 'New theme', builtIn: false })}
           >
             <Plus size={14} aria-hidden /> New
           </button>
@@ -233,14 +233,14 @@ export function AppearanceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Accent Colour</h2>
+        <h2>Accent colour</h2>
         <Segmented
           label="Accent colour"
           value={look.accentSource}
           options={[
             { value: 'theme', label: 'Theme' },
             { value: 'custom', label: 'Custom' },
-            { value: 'artwork', label: 'From Artwork' },
+            { value: 'artwork', label: 'From artwork' },
           ]}
           onChange={(accentSource) => setLook({ accentSource })}
         />
@@ -276,7 +276,7 @@ export function AppearanceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Background and Panels</h2>
+        <h2>Background and panels</h2>
         <div className="form-grid">
           <span>Background</span>
           <Segmented
@@ -285,7 +285,7 @@ export function AppearanceSettings() {
             options={[
               { value: 'solid', label: 'Solid' },
               { value: 'gradient', label: 'Gradient' },
-              { value: 'artwork', label: 'Artwork Tint' },
+              { value: 'artwork', label: 'Artwork tint' },
             ]}
             onChange={(background) => setLook({ background })}
           />
@@ -294,8 +294,8 @@ export function AppearanceSettings() {
             label="Panels"
             value={look.panels}
             options={[
-              { value: 'glass', label: 'Frosted Glass' },
-              { value: 'liquid', label: 'Liquid Glass' },
+              { value: 'glass', label: 'Frosted glass' },
+              { value: 'liquid', label: 'Liquid glass' },
               { value: 'solid', label: 'Solid' },
             ]}
             onChange={(panels) => setLook({ panels })}
@@ -355,7 +355,7 @@ export function AppearanceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Shape and Text</h2>
+        <h2>Shape and text</h2>
         <div className="form-grid">
           <span>Density</span>
           <Segmented
@@ -437,7 +437,7 @@ export function AppearanceSettings() {
               })
             }
           >
-            Reset Look
+            Reset look
           </button>
           <span className="muted small">Keeps your themes; resets everything else here.</span>
         </div>

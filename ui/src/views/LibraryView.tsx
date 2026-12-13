@@ -18,7 +18,7 @@ import { type Route, useStore } from '../store';
 import type { SavedSearch } from '../types';
 
 const ENTRIES: { label: string; route: Route; icon: typeof Clock }[] = [
-  { label: 'Recently Added', route: { name: 'recent' }, icon: Clock },
+  { label: 'Recently added', route: { name: 'recent' }, icon: Clock },
   { label: 'Artists', route: { name: 'artists' }, icon: Mic2 },
   { label: 'Albums', route: { name: 'albums' }, icon: Disc3 },
   { label: 'Songs', route: { name: 'songs' }, icon: Music2 },
@@ -27,7 +27,7 @@ const ENTRIES: { label: string; route: Route; icon: typeof Clock }[] = [
 ];
 
 const MORE: { label: string; route: Route; icon: typeof Clock }[] = [
-  { label: 'Music Folders', route: { name: 'folders' }, icon: FolderOpen },
+  { label: 'Music folders', route: { name: 'folders' }, icon: FolderOpen },
   { label: 'Sync', route: { name: 'sync' }, icon: FolderSync },
   { label: 'Trash', route: { name: 'trash' }, icon: Trash2 },
   { label: 'Sound', route: { name: 'sound' }, icon: SlidersHorizontal },
@@ -65,7 +65,7 @@ export function LibraryView() {
       </ul>
       {saved.length > 0 && (
         <>
-          <h2 className="section-title">Saved Searches</h2>
+          <h2 className="section-title">Saved searches</h2>
           <ul className="library-list">
             {saved.map((s) => (
               <Row

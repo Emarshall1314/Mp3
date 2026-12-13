@@ -77,7 +77,7 @@ export function ThemeEditor({
       className="theme-editor"
       role="dialog"
       aria-modal="true"
-      aria-label="Theme Editor"
+      aria-label="Theme editor"
     >
       <header className="sheet-header">
         <div className="sheet-title">
@@ -196,7 +196,7 @@ export function ThemeEditor({
           disabled={!draft.name.trim() || invalid.length > 0}
           onClick={() => void save()}
         >
-          Save Theme
+          Save theme
         </button>
       </footer>
     </div>

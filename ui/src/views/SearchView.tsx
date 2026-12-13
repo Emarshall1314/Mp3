@@ -9,6 +9,7 @@ import { AlbumCard } from './AlbumGrid';
 import { usePhone } from '../hooks/usePhone';
 import { useLiquid } from '../hooks/useGlass';
 import { useLook } from '../hooks/useAppearance';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const HELP =
   'Try artist:"Name", year:>2000, format:flac, quality:hires, plays:>10, added:<30, -exclude';
@@ -94,10 +95,9 @@ export function SearchView({ query }: { query: string }) {
         results.songCount === 0 &&
         results.albums.length === 0 &&
         results.artists.length === 0 && (
-          <div className="empty-state compact">
-            <p>No results.</p>
-            <p className="muted">{HELP}</p>
-          </div>
+          <EmptyState title="No results" compact>
+            {HELP}
+          </EmptyState>
         )}
 
       {results && results.artists.length > 0 && (

@@ -8,12 +8,12 @@ const PATTERN_KEY = 'cadenza.organisePattern';
 
 export const PRESETS: { label: string; pattern: string }[] = [
   {
-    label: 'Artist / Year - Album / 01 Title',
+    label: 'Artist / year - album / 01 title',
     pattern: '%albumartist%/[%year% - ]%album%/[%discnumber%-]%tracknumber:2% %title%',
   },
-  { label: 'Artist / Album / 01 Title', pattern: '%albumartist%/%album%/%tracknumber:2% %title%' },
+  { label: 'Artist / album / 01 title', pattern: '%albumartist%/%album%/%tracknumber:2% %title%' },
   {
-    label: 'Artist - Album / 01 - Artist - Title',
+    label: 'Artist - album / 01 - artist - title',
     pattern: '%albumartist% - %album%/%tracknumber:2% - %artist% - %title%',
   },
 ];
@@ -54,7 +54,7 @@ export function Organiser({ ids, onDone }: { ids: number[]; onDone: () => void }
 
   return (
     <div className="organiser">
-      <h3>Rename Files from Tags</h3>
+      <h3>Rename files from tags</h3>
       <div className="action-row">
         <Select
           label="Preset"

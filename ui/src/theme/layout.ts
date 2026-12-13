@@ -98,7 +98,7 @@ export interface Preset {
 
 export const NAV_LABELS: Record<NavId, string> = {
   home: 'Home',
-  recent: 'Recently Added',
+  recent: 'Recently added',
   artists: 'Artists',
   albums: 'Albums',
   songs: 'Songs',
@@ -107,11 +107,11 @@ export const NAV_LABELS: Record<NavId, string> = {
 };
 
 export const SHELF_LABELS: Record<ShelfId, string> = {
-  mixes: 'Your Mixes',
+  mixes: 'Your mixes',
   rediscover: 'Rediscover',
-  recentlyPlayed: 'Recently Played',
-  recentlyAdded: 'Recently Added',
-  mostPlayed: 'Most Played',
+  recentlyPlayed: 'Recently played',
+  recentlyAdded: 'Recently added',
+  mostPlayed: 'Most played',
 };
 
 export const TAB_LABELS: Record<TabId, string> = {
@@ -122,7 +122,7 @@ export const TAB_LABELS: Record<TabId, string> = {
   artists: 'Artists',
   songs: 'Songs',
   playlists: 'Playlists',
-  recent: 'Recently Added',
+  recent: 'Recently added',
   sync: 'Sync',
   settings: 'Settings',
 };
@@ -154,7 +154,7 @@ export const COLUMN_SPECS: Record<
   title: { label: 'Title', sort: 'title', width: 220 },
   artist: { label: 'Artist', sort: 'artist', width: 180 },
   album: { label: 'Album', sort: 'album', width: 180 },
-  albumartist: { label: 'Album Artist', sort: null, width: 160 },
+  albumartist: { label: 'Album artist', sort: null, width: 160 },
   track: { label: 'Track', sort: null, width: 56 },
   year: { label: 'Year', sort: 'year', width: 56 },
   genre: { label: 'Genre', sort: 'genre', width: 110 },

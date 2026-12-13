@@ -303,7 +303,7 @@ export function SongsView() {
             onClick={() => void attempt(api.playSongs(sortBy, descending, 0, true))}
             disabled={!count}
           >
-            <Shuffle size={14} aria-hidden /> Shuffle All
+            <Shuffle size={14} aria-hidden /> Shuffle all
           </button>
           <SelectButton selection={chosen} />
         </div>

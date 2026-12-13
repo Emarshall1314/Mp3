@@ -13,9 +13,9 @@ const GRAPHIC_Q = 1.41;
 
 const PRESETS: { name: string; gains: number[] }[] = [
   { name: 'Flat', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-  { name: 'Bass Boost', gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
-  { name: 'Bass Reducer', gains: [-6, -5, -4, -2, 0, 0, 0, 0, 0, 0] },
-  { name: 'Treble Boost', gains: [0, 0, 0, 0, 0, 0, 2, 4, 5, 6] },
+  { name: 'Bass boost', gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
+  { name: 'Bass reducer', gains: [-6, -5, -4, -2, 0, 0, 0, 0, 0, 0] },
+  { name: 'Treble boost', gains: [0, 0, 0, 0, 0, 0, 2, 4, 5, 6] },
   { name: 'Vocal', gains: [-2, -2, -1, 1, 3, 3, 2, 1, 0, -1] },
   { name: 'Loudness', gains: [5, 4, 2, 0, -1, 0, 0, 1, 3, 4] },
 ];
@@ -221,7 +221,7 @@ export function EqEditor({
                     set({ eq: [...bands, { kind: 'peak', freq: 1000, gainDb: 0, q: 1 }] })
                   }
                 >
-                  <Plus size={14} aria-hidden /> Add Band
+                  <Plus size={14} aria-hidden /> Add band
                 </button>
               </td>
             </tr>

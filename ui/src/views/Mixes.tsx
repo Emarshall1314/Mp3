@@ -134,11 +134,11 @@ export function YourMixesShelf() {
     .filter((m) => m.onHome)
     .sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
   return (
-    <section className="shelf your-mixes" aria-label="Your Mixes">
+    <section className="shelf your-mixes" aria-label="Your mixes">
       <div className="shelf-header">
-        <h2 className="section-title">Your Mixes</h2>
+        <h2 className="section-title">Your mixes</h2>
         <button className="link see-all" onClick={() => navigate({ name: 'mixes' })}>
-          See All
+          See all
         </button>
       </div>
       {shown.length === 0 ? (
@@ -367,7 +367,7 @@ export function TuneSheet({
                 ).then(onClose)
               }
             >
-              Save for Next Time
+              Save for next time
             </button>
           )}
           <button type="submit" className="pill primary" disabled={busy}>
@@ -485,7 +485,7 @@ export function MixPage({ id, edition }: { id: string; edition?: number }) {
                 )
               }
             >
-              <ListPlus size={14} aria-hidden /> Save a Copy
+              <ListPlus size={14} aria-hidden /> Save a copy
             </button>
             {mix.params.length > 0 && (
               <button className="pill" onClick={() => setTuning(true)}>
@@ -508,11 +508,11 @@ export function MixPage({ id, edition }: { id: string; edition?: number }) {
                   ? menuHandler(() => [
                       ...trackMenu(row),
                       {
-                        label: 'Remove from This Edition',
+                        label: 'Remove from this edition',
                         run: () => void attempt(api.removeFromEdition(e.id, t.pos)),
                       },
                       {
-                        label: 'Never Suggest in This Mix',
+                        label: 'Never suggest in this mix',
                         run: () =>
                           void attempt(api.neverInMix(mix.id, row.id, true)).then(() =>
                             useStore

@@ -22,7 +22,7 @@ export function FoldersView() {
   return (
     <section className="view scroll folders-view">
       <header className="view-header">
-        <h1>Music Folders</h1>
+        <h1>Music folders</h1>
         <div className="view-controls">
           <button
             className="pill"
@@ -32,7 +32,7 @@ export function FoldersView() {
             <RefreshCw size={14} aria-hidden /> Rescan
           </button>
           <button className="pill primary" onClick={() => void addFolder()}>
-            <FolderPlus size={14} aria-hidden /> Add Folder…
+            <FolderPlus size={14} aria-hidden /> Add folder…
           </button>
         </div>
       </header>
@@ -77,7 +77,7 @@ export function FoldersView() {
       </div>
       {report && !scan.running && (
         <div className="scan-report settings-group">
-          <h2>Last Scan</h2>
+          <h2>Last scan</h2>
           <p>
             {report.added} added · {report.updated} updated · {report.moved} moved ·{' '}
             {report.missing} missing · {report.unchanged} unchanged ·{' '}
@@ -118,7 +118,7 @@ function TagChanges() {
 
   return (
     <div className="tag-changes settings-group">
-      <h2>Tag Changes</h2>
+      <h2>Tag changes</h2>
       <label className="check-row">
         <input
           type="checkbox"

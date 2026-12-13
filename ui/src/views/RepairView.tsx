@@ -88,9 +88,9 @@ const without = (o: Record<string, RepairOutcome>, i: number) =>
   Object.fromEntries(Object.entries(o).filter(([k]) => k !== String(i)));
 
 const BUCKETS: { id: Bucket; label: string; empty: string }[] = [
-  { id: 'review', label: 'To Review', empty: 'Nothing left to review.' },
+  { id: 'review', label: 'To review', empty: 'Nothing left to review.' },
   { id: 'applied', label: 'Applied', empty: 'Nothing applied from this check yet.' },
-  { id: 'failed', label: 'Didn’t Apply', empty: 'Everything applied went through.' },
+  { id: 'failed', label: 'Didn’t apply', empty: 'Everything applied went through.' },
   { id: 'dismissed', label: 'Disapproved', empty: 'Nothing disapproved.' },
   { id: 'notes', label: 'Notes', empty: 'No notes.' },
 ];
@@ -226,7 +226,7 @@ function Finding({
           )}
           {onRestore && (
             <button className="pill" onClick={onRestore}>
-              Back to Review
+              Back to review
             </button>
           )}
         </div>
@@ -513,7 +513,7 @@ export function RepairView() {
 
   const steps = report && settings && (
     <div className="repair-card">
-      <h2>Find More Fixes</h2>
+      <h2>Find more fixes</h2>
       <div className="repair-steps">
         {settings.online ? (
           step(
@@ -533,7 +533,7 @@ export function RepairView() {
           )
         ) : (
           <button className="repair-step" onClick={() => setShowSettings(true)}>
-            <span>Turn On MusicBrainz Lookups…</span>
+            <span>Turn on MusicBrainz lookups…</span>
           </button>
         )}
         {step(
@@ -605,7 +605,7 @@ export function RepairView() {
             )}
             {canUndo && (
               <button className="pill" onClick={undo}>
-                Undo Last Write
+                Undo last write
               </button>
             )}
             {shown.kind === 'done' && (
@@ -623,7 +623,7 @@ export function RepairView() {
 
       {inbox && inbox.albums.length > 0 && (
         <div className="repair-card">
-          <h2>New Albums to Review</h2>
+          <h2>New albums to review</h2>
           <p className="muted small">
             {inbox.albums
               .slice(0, 5)

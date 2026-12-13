@@ -29,7 +29,7 @@ export function HomeView() {
   return (
     <section className="view scroll home-view">
       <header className="view-header">
-        <h1>Home</h1>
+        <h1 className="greeting">{greeting()}</h1>
       </header>
       <AlbumOfTheDay />
       {shelves.map((id) =>
@@ -58,6 +58,18 @@ export function HomeView() {
   );
 }
 
+/// The Home page's big friendly heading, for the time of day.
+function greeting(): string {
+  const h = new Date().getHours();
+  return h < 5
+    ? 'Good night'
+    : h < 12
+      ? 'Good morning'
+      : h < 18
+        ? 'Good afternoon'
+        : 'Good evening';
+}
+
 export function Shelf({
   title,
   albums,
@@ -75,7 +87,7 @@ export function Shelf({
         <h2 className="section-title">{title}</h2>
         {more && (
           <button className="link see-all" onClick={() => navigate(more)}>
-            See All
+            See all
           </button>
         )}
       </div>

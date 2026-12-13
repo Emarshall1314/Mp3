@@ -23,7 +23,7 @@ const typeName = (t: number) => PICTURE_TYPES.find(([n]) => n === t)?.[1] ?? 'Ot
 
 async function pickImage(): Promise<string | null> {
   const path = await open({
-    title: 'Choose an Image',
+    title: 'Choose an image',
     filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }],
   });
   return typeof path === 'string' ? path : null;
@@ -100,14 +100,14 @@ export function ArtworkEditor({
             </p>
             <div className="action-row">
               <button className="pill" onClick={() => void add(true)}>
-                <ImagePlus size={14} aria-hidden /> Set Cover for All…
+                <ImagePlus size={14} aria-hidden /> Set cover for all…
               </button>
               <button
                 className="pill"
                 onClick={() => setEdit({ kind: 'removeAll' })}
                 disabled={withArt === 0}
               >
-                Remove All Artwork
+                Remove all artwork
               </button>
               {edit && (
                 <button className="link" onClick={() => setEdit(null)}>
@@ -180,7 +180,7 @@ export function ArtworkEditor({
       )}
       <div className="action-row">
         <button className="pill" onClick={() => void add(false)}>
-          <ImagePlus size={14} aria-hidden /> Add Image…
+          <ImagePlus size={14} aria-hidden /> Add image…
         </button>
         <button
           className="pill"
@@ -188,7 +188,7 @@ export function ArtworkEditor({
           onClick={() => void saveToFolder()}
           title="Save the front cover as cover.jpg beside the song (never replaces an existing file)"
         >
-          Save Cover to Folder
+          Save cover to folder
         </button>
         {edit && (
           <button className="link" onClick={() => setEdit(null)}>

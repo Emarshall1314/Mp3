@@ -38,7 +38,7 @@ export function PhonePlayer({ liquid }: { liquid: boolean }) {
       data-style={style}
       role="button"
       tabIndex={0}
-      aria-label={`Now Playing: ${track.title}. Open`}
+      aria-label={`Now playing: ${track.title}. Open`}
       onClick={open}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && open()}
       onPointerDown={(e) => {

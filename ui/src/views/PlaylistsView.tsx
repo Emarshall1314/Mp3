@@ -77,7 +77,7 @@ function playlistMenu(p: Playlist): MenuItem[] {
     { label: 'Play', run: () => void attempt(playPlaylist(p.id)) },
     { label: 'Shuffle', run: () => void attempt(playPlaylist(p.id, true)) },
     { label: 'Rename…', run: () => renamePlaylist(p) },
-    { label: 'Delete Playlist', run: () => void deletePlaylist(p) },
+    { label: 'Delete playlist', run: () => void deletePlaylist(p) },
   ];
 }
 
@@ -96,7 +96,7 @@ export function PlaylistsView() {
             <span className="new-tile" aria-hidden>
               <Plus size={36} />
             </span>
-            <span className="title">New Playlist</span>
+            <span className="title">New playlist</span>
           </button>
         </li>
         {lists?.map((p) => (
@@ -234,7 +234,7 @@ export function PlaylistView({ id }: { id: number }) {
                 onContextMenu={menuHandler(() => [
                   ...trackMenu(it.track),
                   {
-                    label: 'Remove from Playlist',
+                    label: 'Remove from playlist',
                     run: () =>
                       void attempt(api.removeFromPlaylist(p.id, [it.itemId]).then(changed)),
                   },
