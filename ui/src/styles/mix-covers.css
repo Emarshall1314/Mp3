@@ -1,0 +1,526 @@
+/*
+ * Mix covers (components/mix/MixCover.tsx): each made from the mix's own records and shaped by
+ * the kind of mix it is. Flat gradients and shapes only, no blur, no animation: they cost the
+ * same as an image to draw, so long rows of them stay smooth on phones.
+ */
+
+.mix-cover-x {
+  --c1: #2a1b5e;
+  --c2: #6b4cff;
+  --c3: #e04fc8;
+  position: relative;
+  isolation: isolate;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+  container-type: inline-size;
+  color: var(--color-on-art);
+  background: var(--c1);
+}
+
+.mxc-field,
+.mxc-art {
+  position: absolute;
+  inset: 0;
+}
+
+.mxc-field {
+  z-index: -1;
+}
+
+/* Grain over every cover, for the printed-sleeve feel. */
+.mix-cover-x::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--grain-image);
+  opacity: 0.12;
+  pointer-events: none;
+}
+
+.mxc-rec {
+  position: absolute;
+  display: block;
+  width: 46cqw;
+  aspect-ratio: 1;
+}
+
+.mxc-rec .artwork {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 8cqw;
+  box-shadow: 0 2cqw 6cqw rgb(0 0 0 / 35%);
+}
+
+.mxc-title {
+  position: absolute;
+  text-align: start;
+  left: 7cqw;
+  right: 7cqw;
+  bottom: 6cqw;
+  font-size: 11cqw;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 0.95;
+  text-shadow: 0 1cqw 4cqw rgb(0 0 0 / 45%);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mxc-stamp {
+  position: absolute;
+  top: 6cqw;
+  left: 7cqw;
+  padding: 1.5cqw 4cqw;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 35%);
+  font-size: 5.5cqw;
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+/* ---------- Dawn: a sunrise; the records rise in a fan from the horizon like the sun ---------- */
+
+.mix-cover-x[data-style='dawn'] .mxc-field {
+  background:
+    radial-gradient(circle at 50% 78%, #fff3b0 0 14%, #ffc46b 15% 30%, transparent 58%),
+    linear-gradient(to bottom, #7fb4ff, #ffb38a 55%, #ff7a6b);
+}
+
+.mix-cover-x[data-style='dawn'] .mxc-rec {
+  bottom: 30cqw;
+  width: 38cqw;
+}
+
+.mix-cover-x[data-style='dawn'] .r0 {
+  left: 31cqw;
+  bottom: 36cqw;
+  z-index: 2;
+}
+
+.mix-cover-x[data-style='dawn'] .r1 {
+  left: 6cqw;
+  rotate: -14deg;
+}
+
+.mix-cover-x[data-style='dawn'] .r2 {
+  right: 6cqw;
+  rotate: 14deg;
+}
+
+/* ---------- Night: dark blue, stars, a moon; the records glow like lit windows ---------- */
+
+.mix-cover-x[data-style='night'] .mxc-field {
+  background:
+    radial-gradient(circle at 20% 18%, #f4f1ff 0 6%, transparent 6.5%),
+    radial-gradient(circle at 70% 14%, #fff 0 0.6%, transparent 0.9%),
+    radial-gradient(circle at 40% 28%, #fff 0 0.5%, transparent 0.8%),
+    radial-gradient(circle at 60% 10%, #fff 0 0.4%, transparent 0.7%),
+    radial-gradient(circle at 88% 44%, #fff 0 0.5%, transparent 0.8%),
+    radial-gradient(circle at 8% 40%, #fff 0 0.4%, transparent 0.7%),
+    linear-gradient(to bottom, #050817, #1b1550 70%, #3b1f6e);
+}
+
+.mix-cover-x[data-style='night'] .mxc-rec {
+  top: 30cqw;
+  width: 26cqw;
+}
+
+.mix-cover-x[data-style='night'] .mxc-rec .artwork {
+  border-radius: 4cqw;
+  box-shadow: 0 0 10cqw rgb(255 200 120 / 45%);
+}
+
+.mix-cover-x[data-style='night'] .r0 {
+  left: 7cqw;
+}
+
+.mix-cover-x[data-style='night'] .r1 {
+  left: 37cqw;
+  top: 24cqw;
+}
+
+.mix-cover-x[data-style='night'] .r2 {
+  left: 67cqw;
+}
+
+/* ---------- Dusk: a slow violet sunset; the records sink into it ---------- */
+
+.mix-cover-x[data-style='dusk'] .mxc-field {
+  background:
+    radial-gradient(circle at 50% 62%, #ffb88a 0 12%, transparent 40%),
+    linear-gradient(to bottom, #2b1f63, #8a4bb8 50%, #f08aa0 78%, #3a1d4a 78.5%);
+}
+
+.mix-cover-x[data-style='dusk'] .mxc-rec {
+  width: 32cqw;
+  top: 38cqw;
+}
+
+.mix-cover-x[data-style='dusk'] .r0 {
+  left: 34cqw;
+  top: 30cqw;
+  z-index: 2;
+}
+
+.mix-cover-x[data-style='dusk'] .r1 {
+  left: 10cqw;
+}
+
+.mix-cover-x[data-style='dusk'] .r2 {
+  right: 10cqw;
+}
+
+/* ---------- Pulse: the records cut into a row of bars, like a beat ---------- */
+
+.mix-cover-x[data-style='pulse'] .mxc-field {
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 10%) 0 3cqw, transparent 3cqw 9cqw),
+    linear-gradient(135deg, #ff3d7f, #7a2cff 55%, #1f6bff);
+}
+
+.mix-cover-x[data-style='pulse'] .mxc-rec {
+  top: 12cqw;
+  width: 26cqw;
+  height: 60cqw;
+  aspect-ratio: auto;
+}
+
+.mix-cover-x[data-style='pulse'] .mxc-rec .artwork {
+  object-fit: cover;
+  border-radius: var(--radius-pill);
+}
+
+.mix-cover-x[data-style='pulse'] .r0 {
+  left: 7cqw;
+  top: 22cqw;
+  height: 46cqw;
+}
+
+.mix-cover-x[data-style='pulse'] .r1 {
+  left: 37cqw;
+  top: 8cqw;
+  height: 60cqw;
+}
+
+.mix-cover-x[data-style='pulse'] .r2 {
+  left: 67cqw;
+  top: 16cqw;
+  height: 52cqw;
+}
+
+/* ---------- Tint: a flat field of the mix's own colour, records set in a neat row ---------- */
+
+.mix-cover-x[data-style='tint'] .mxc-field {
+  background:
+    radial-gradient(circle at 80% 0%, rgb(255 255 255 / 30%), transparent 55%),
+    var(--cover-tint, #e07a3c);
+}
+
+.mix-cover-x[data-style='tint'] .mxc-rec {
+  top: 14cqw;
+  width: 34cqw;
+}
+
+.mix-cover-x[data-style='tint'] .r0 {
+  left: 7cqw;
+}
+
+.mix-cover-x[data-style='tint'] .r1 {
+  left: 33cqw;
+  top: 20cqw;
+  z-index: 2;
+}
+
+.mix-cover-x[data-style='tint'] .r2 {
+  left: 59cqw;
+}
+
+/* ---------- Thread: a label's or producer's records as a tidy 2×2 sleeve wall ---------- */
+
+.mix-cover-x[data-style='thread'] .mxc-field {
+  background: #111;
+}
+
+.mix-cover-x[data-style='thread'] .mxc-rec {
+  width: 50cqw;
+}
+
+.mix-cover-x[data-style='thread'] .mxc-rec .artwork {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mix-cover-x[data-style='thread'] .r0 {
+  top: 0;
+  left: 0;
+}
+
+.mix-cover-x[data-style='thread'] .r1 {
+  top: 0;
+  left: 50cqw;
+}
+
+.mix-cover-x[data-style='thread'] .r2 {
+  top: 50cqw;
+  left: 0;
+}
+
+.mix-cover-x[data-style='thread'] .r3 {
+  top: 50cqw;
+  left: 50cqw;
+}
+
+.mix-cover-x[data-style='thread'] .mxc-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(0 0 0 / 80%), rgb(0 0 0 / 10%) 65%);
+}
+
+/* ---------- Timeline: a career's records in order along a line ---------- */
+
+.mix-cover-x[data-style='timeline'] .mxc-field {
+  background:
+    linear-gradient(
+      to bottom,
+      transparent 47cqw,
+      rgb(255 255 255 / 55%) 47cqw 48cqw,
+      transparent 48cqw
+    ),
+    linear-gradient(160deg, #1d2a44, #3a2f63);
+}
+
+.mix-cover-x[data-style='timeline'] .mxc-rec {
+  top: 32cqw;
+  width: 22cqw;
+}
+
+.mix-cover-x[data-style='timeline'] .mxc-rec .artwork {
+  border-radius: 3cqw;
+}
+
+.mix-cover-x[data-style='timeline'] .r0 {
+  left: 6cqw;
+}
+
+.mix-cover-x[data-style='timeline'] .r1 {
+  left: 28cqw;
+}
+
+.mix-cover-x[data-style='timeline'] .r2 {
+  left: 50cqw;
+}
+
+.mix-cover-x[data-style='timeline'] .r3 {
+  left: 72cqw;
+}
+
+/* ---------- Memory: records as snapshots, a little tilted, under the date ---------- */
+
+.mix-cover-x[data-style='memory'] .mxc-field {
+  background: linear-gradient(160deg, #f4d9b8, #d79a8a 60%, #8a5a7a);
+}
+
+.mix-cover-x[data-style='memory'] .mxc-rec {
+  width: 40cqw;
+  padding: 2.5cqw 2.5cqw 8cqw;
+  background: #fbf7f0;
+  box-shadow: 0 2cqw 6cqw rgb(60 30 20 / 35%);
+  aspect-ratio: auto;
+}
+
+.mix-cover-x[data-style='memory'] .mxc-rec .artwork {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.mix-cover-x[data-style='memory'] .r0 {
+  left: 8cqw;
+  top: 16cqw;
+  rotate: -9deg;
+}
+
+.mix-cover-x[data-style='memory'] .r1 {
+  left: 50cqw;
+  top: 12cqw;
+  rotate: 7deg;
+}
+
+.mix-cover-x[data-style='memory'] .r2 {
+  left: 30cqw;
+  top: 26cqw;
+  rotate: -2deg;
+  z-index: 2;
+}
+
+.mix-cover-x[data-style='memory'] .mxc-stamp {
+  background: #fbf7f0;
+  color: #5a2e3a;
+  z-index: 3;
+}
+
+/* ---------- Crate: records flipped up out of a crate, a little dusty ---------- */
+
+.mix-cover-x[data-style='crate'] .mxc-field {
+  background:
+    linear-gradient(to bottom, transparent 62cqw, #6b3f22 62cqw, #4a2a17),
+    linear-gradient(160deg, #3f2a4f, #1f1a2e);
+}
+
+.mix-cover-x[data-style='crate'] .mxc-rec {
+  width: 44cqw;
+  bottom: 30cqw;
+}
+
+.mix-cover-x[data-style='crate'] .r0 {
+  left: 6cqw;
+  rotate: -8deg;
+}
+
+.mix-cover-x[data-style='crate'] .r1 {
+  left: 28cqw;
+  bottom: 34cqw;
+  rotate: 3deg;
+  z-index: 2;
+}
+
+.mix-cover-x[data-style='crate'] .r2 {
+  left: 50cqw;
+  rotate: 10deg;
+}
+
+.mix-cover-x[data-style='crate'] .mxc-art::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 38cqw;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 18%) 0 1cqw, transparent 1cqw 24cqw),
+    linear-gradient(to bottom, #7a4a28, #4a2a17);
+  z-index: 3;
+}
+
+.mix-cover-x[data-style='crate'] .mxc-title {
+  z-index: 4;
+}
+
+/* ---------- Waiting: a mix with no edition yet ---------- */
+
+.mix-cover-x[data-style='waiting'] {
+  background: var(--color-surface-glass);
+  border: 1px dashed var(--color-glass-edge);
+  color: var(--color-text-secondary);
+}
+
+.mix-cover-x[data-style='waiting'] .mxc-title {
+  text-shadow: none;
+}
+
+/* ==========================================================================
+ * Mix tiles: the cover, then what it is below it, and a play button on the cover's corner.
+ * The same on phone and desktop.
+ * ========================================================================== */
+
+.app .mix-tile,
+.app .mix-tile.big {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: auto;
+  container-type: inline-size;
+}
+
+.app .mix-tile::after {
+  display: none;
+}
+
+.app .mix-tile-open,
+.app .mix-tile.waiting .mix-tile-open {
+  position: relative;
+  inset: auto;
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-soft);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.app .mix-tile-open:active {
+  scale: var(--press-scale);
+}
+
+.app .mix-tile .mix-tile-label,
+.app:not([data-phone]) .mix-tile .mix-tile-label,
+.app:not([data-phone]) .mix-tile.big .mix-tile-label {
+  position: static;
+  display: block;
+  min-height: 0;
+  padding: 0 var(--space-1);
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--color-text-secondary);
+}
+
+.app .mix-tile .mix-tile-title,
+.app:not([data-phone]) .mix-tile.big .mix-tile-title {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0;
+  line-height: 1.3;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app .mix-tile .mix-tile-play,
+.app[data-phone] .mix-tile-play {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 45%);
+  color: var(--color-on-art);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* Desktop Home: a row of square covers, the first one twice the size. */
+.app:not([data-phone]) .mix-mosaic {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  grid-auto-rows: auto;
+  align-items: start;
+}
+
+.app:not([data-phone]) .mix-mosaic .mix-tile.big {
+  grid-row: span 2;
+}
+
+/* The cover on a mix's own page. */
+.edition-cover {
+  display: block;
+  flex: none;
+  max-width: 100%;
+}
+
+/* The Mixes page shows what each mix is beside its cover, so the tile doesn't repeat it. */
+.app:not([data-phone]) .mix-entry .mix-tile-text {
+  display: none;
+}

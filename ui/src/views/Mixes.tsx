@@ -13,7 +13,7 @@ import {
 import { api } from '../api';
 import { attempt, useStore } from '../store';
 import type { EditionDetail, EditionSummary, MixGroup, MixInfo, ParamDef } from '../types';
-import { Collage } from '../components/Collage';
+import { MixCover } from '../components/mix/MixCover';
 import { Artwork } from '../components/Artwork';
 import { menuHandler, trackMenu } from '../actions';
 import { duration } from '../format';
@@ -82,19 +82,22 @@ function minutes(ms: number): string {
   return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 }
 
-/// An edition's cover: its artwork mosaic, washed in its colour (a Colour Mix's own, else its
-/// group's), with its title.
+/// An edition's cover on its own page (the title is beside it there).
 export function EditionCover({
+  mixId,
   e,
   group,
   size,
 }: {
+  mixId: string;
   e: EditionSummary;
   group: MixGroup;
   size: number;
 }) {
   return (
-    <Collage art={e.art} size={size} title={e.title} tint={group} wash={e.tint ?? undefined} />
+    <span className="edition-cover" style={{ width: size }}>
+      <MixCover mixId={mixId} group={group} e={e} size={size} title={false} />
+    </span>
   );
 }
 
@@ -107,10 +110,14 @@ function MixTile({ mix, big }: { mix: MixInfo; big: boolean }) {
   if (!e) {
     return (
       <div className="mix-tile waiting" data-group={mix.group}>
-        <span className="mix-tile-art" aria-hidden />
+        <span className="mix-tile-open">
+          <span className="mix-cover-x" data-style="waiting">
+            <span className="mxc-title">{mix.name}</span>
+          </span>
+        </span>
         <div className="mix-tile-label">
           <span className="mix-tile-text">
-            <span className="mix-tile-title">{mix.name}</span>
+            <span className="mix-tile-title">{mix.hidden ?? 'Not ready yet'}</span>
           </span>
         </div>
       </div>
@@ -123,26 +130,18 @@ function MixTile({ mix, big }: { mix: MixInfo; big: boolean }) {
         onClick={() => navigate({ name: 'mix', id: mix.id })}
         aria-label={`${e.title}: ${e.trackCount} songs`}
       >
-        <span className="mix-tile-art" aria-hidden>
-          <Artwork hash={e.art[0] ?? null} size={big ? 360 : 170} alt="" />
-          {e.art[1] && <Artwork hash={e.art[1]} size={big ? 360 : 170} alt="" />}
-        </span>
+        <MixCover mixId={mix.id} group={mix.group} e={e} size={big ? 360 : 180} />
       </button>
       <div className="mix-tile-label">
         <span className="mix-tile-text">
-          <span className="mix-tile-title">{e.title}</span>
-          {big && (
-            <span className="mix-tile-subtitle">
-              {e.stillLearning ? 'Still learning' : e.subtitle}
-            </span>
-          )}
+          <span className="mix-tile-title">{e.stillLearning ? 'Still learning' : e.subtitle}</span>
         </span>
         <button
           className="mix-tile-play"
           aria-label={`Play ${e.title}`}
           onClick={() => void attempt(api.playEdition(e.id))}
         >
-          <Play size={big ? 18 : 14} fill="currentColor" />
+          <Play size={big ? 20 : 16} fill="currentColor" />
         </button>
       </div>
     </div>
@@ -455,7 +454,7 @@ export function MixPage({ id, edition }: { id: string; edition?: number }) {
       data-tinted={e.tint ? '' : undefined}
     >
       <div className="album-hero">
-        <EditionCover e={e} group={mix.group} size={220} />
+        <EditionCover mixId={mix.id} e={e} group={mix.group} size={220} />
         <div className="album-hero-text">
           <h1>{e.title}</h1>
           <p className="muted">
