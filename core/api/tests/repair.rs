@@ -1070,3 +1070,136 @@ fn fingerprints_identify_through_acoustid() {
             >= 2
     );
 }
+
+/// Approve and Disapprove, one fix at a time: a turned-down fix is never written (and can be
+/// taken back); one approved while another is still being written waits its turn.
+#[test]
+fn approve_and_disapprove_one_by_one() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    let count =
+        |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
+    let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
+    let edits = || count(&|e| matches!(e, ApiEvent::EditFinished { .. }));
+    app.add_root(&music).unwrap();
+    wait("first scan", || scans() >= 1);
+
+    // Break three things: a mis-encoded artist, a number in a title, a mis-encoded album.
+    let album_id = app
+        .repair_scan(None)
+        .unwrap()
+        .album_titles
+        .keys()
+        .next()
+        .copied()
+        .unwrap();
+    let ids: Vec<i64> = app
+        .album(album_id)
+        .unwrap()
+        .tracks
+        .iter()
+        .map(|t| t.id)
+        .collect();
+    let tags = app.track_tags(&ids).unwrap();
+    let first = &tags[0];
+    let number = first.fields["tracknumber"][0]
+        .split('/')
+        .next()
+        .unwrap()
+        .to_owned();
+    let title = first.fields["title"][0].clone();
+    let artist = first.fields["artist"][0].clone();
+    let album = first.fields["album"][0].clone();
+    let mut breaks: Vec<TrackEdit> = tags
+        .iter()
+        .map(|t| TrackEdit {
+            track_id: t.track_id,
+            fields: [
+                ("artist".to_owned(), vec![format!("{artist} BjÃ¶rk")]),
+                ("album".to_owned(), vec![format!("{album} CafÃ©")]),
+            ]
+            .into(),
+            pictures: None,
+        })
+        .collect();
+    breaks[0]
+        .fields
+        .insert("title".into(), vec![format!("{number:0>2} - {title}")]);
+    let before = scans();
+    app.edit_tracks(breaks, "Break").unwrap();
+    wait("break", || edits() == 1);
+    wait("rescan", || scans() > before);
+
+    let report = app.repair_scan(None).unwrap();
+    let fixes: Vec<usize> = report
+        .findings
+        .iter()
+        .enumerate()
+        .filter(|(_, f)| !f.changes.is_empty())
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(fixes.len(), 2, "{:#?}", report.findings);
+    let (yes, later) = (fixes[0], fixes[1]);
+
+    // Disapprove: set aside and nothing written; Undo puts it back to review.
+    let r = app.repair_decide(report.made_at, later, false).unwrap();
+    assert_eq!(r.outcomes[&later].state, RepairOutcomeState::Dismissed);
+    let r = app.repair_verify(report.made_at).unwrap();
+    assert_eq!(r.outcomes[&later].state, RepairOutcomeState::Dismissed);
+    assert_eq!(edits(), 1);
+    let c = &report.findings[later].changes[0];
+    let t = app.track_tags(&[c.track_id]).unwrap().remove(0);
+    assert_eq!(
+        t.fields.get(&c.field).cloned().unwrap_or_default(),
+        c.before
+    );
+    let r = app.repair_undecide(report.made_at, later).unwrap();
+    assert!(!r.outcomes.contains_key(&later));
+
+    // Approve: written straight away. Approving another at once waits for that write.
+    let r = app.repair_decide(report.made_at, yes, true).unwrap();
+    assert_eq!(r.outcomes[&yes].state, RepairOutcomeState::Writing);
+    let r = app.repair_decide(report.made_at, later, true).unwrap();
+    let waiting = r.outcomes[&later].state;
+    assert!(
+        matches!(
+            waiting,
+            RepairOutcomeState::Approved | RepairOutcomeState::Writing
+        ),
+        "{waiting:?}"
+    );
+    wait("first write", || edits() >= 2);
+    // The check after a write sends whatever was approved meanwhile.
+    let r = app.repair_verify(report.made_at).unwrap();
+    assert_eq!(
+        r.outcomes[&yes].state,
+        RepairOutcomeState::Applied,
+        "{:?}",
+        r.outcomes[&yes]
+    );
+    wait("all written", || edits() >= 3 && !app.edit_status().running);
+    let r = app.repair_verify(report.made_at).unwrap();
+    assert_eq!(
+        r.outcomes[&later].state,
+        RepairOutcomeState::Applied,
+        "{:?}",
+        r.outcomes[&later]
+    );
+    assert_eq!(r.applied.len(), 2);
+    // Decided fixes can't be decided again as if new.
+    assert!(app.repair_decide(report.made_at, yes, false).is_err());
+}

@@ -996,7 +996,8 @@ export interface RepairReport {
 
 /** An applied finding: being written, or what the files hold once written. */
 export interface RepairOutcome {
-  state: 'writing' | 'applied' | 'partly' | 'notApplied';
+  /** approved: waiting for the current write to finish; dismissed: turned down. */
+  state: 'approved' | 'dismissed' | 'writing' | 'applied' | 'partly' | 'notApplied';
   batch: number;
   /** Songs now holding the new values, of those it changes. */
   done: number;

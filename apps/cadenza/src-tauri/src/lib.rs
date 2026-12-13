@@ -337,6 +337,21 @@ fn set_discover(app: App<'_>, on: bool) -> Res<()> {
 }
 
 #[tauri::command(async)]
+fn repair_decide(
+    app: App<'_>,
+    made_at: u64,
+    finding: usize,
+    approve: bool,
+) -> Res<cadenza_api::RepairReport> {
+    app.repair_decide(made_at, finding, approve).map_err(e)
+}
+
+#[tauri::command(async)]
+fn repair_undecide(app: App<'_>, made_at: u64, finding: usize) -> Res<cadenza_api::RepairReport> {
+    app.repair_undecide(made_at, finding).map_err(e)
+}
+
+#[tauri::command(async)]
 fn repair_undo(app: App<'_>, made_at: u64) -> Res<i64> {
     app.repair_undo(made_at).map_err(e)
 }
@@ -1335,6 +1350,8 @@ pub fn run() {
             repair_genres,
             repair_verify,
             repair_undo,
+            repair_decide,
+            repair_undecide,
             artist_photo_search,
             song_ids,
             set_artist_photo,

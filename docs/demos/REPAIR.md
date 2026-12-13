@@ -13,9 +13,14 @@ Design: `docs/VOICE_AND_REPAIR.md`. Built step by step; each step adds its part 
   fully apply.").
 - **Find more fixes**: Look Up on MusicBrainz, Tidy Text with AI, Check Genres with AI; each
   shows a tick once done for every album.
-- Four lists: **To Review** (tick and apply), **Applied** (✓ applied to N songs, or "Writing to
+- Fixes marked Likely or Check have **Approve** and **Disapprove** instead of a tick box. Press
+  either and the fix leaves the list straight away, the ones below moving up. Approved fixes are
+  written at once (or right after the write in progress); disapproved ones go to **Disapproved**
+  (Undo in the message, **Back to Review** there). Sure fixes are still ticked and applied
+  together.
+- Five lists: **To Review** (tick and apply), **Applied** (✓ applied to N songs, or "Writing to
   your files…"), **Didn't Apply** (applied to 2 of 3 songs, with what the file holds instead; tick
-  and **Try Again**), **Notes** (things to look at, with nothing to change).
+  and **Try Again**), **Disapproved**, **Notes** (things to look at, with nothing to change).
 - The bar at the bottom: how many fixes are ticked, **Tick sure ones**, **Untick all**, **Undo
   Last Apply**, **Apply N Fixes**. Each album has **Tick all**.
 

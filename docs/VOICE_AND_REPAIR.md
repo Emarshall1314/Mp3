@@ -204,12 +204,18 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
    sourced values or reformatting existing text.
 4. **Review**: a report grouped by album: before → after, the source (MusicBrainz release id,
    AcoustID, existing tag, style guide), confidence (high/medium/low) and a one-line reason.
+   Sure (high-confidence) fixes are ticked and applied together. Every other fix has
+   **Approve** and **Disapprove**: either takes it off the list at once and the rest move up.
+   Approved fixes are written straight away, or, if a write is in progress, together as soon
+   as it finishes (`repair_decide`; the waiting state is kept in the report, so it survives a
+   restart). Disapproved ones are never written; they're listed under Disapproved, with Undo in
+   the moment and Back to Review later (`repair_undecide`).
 5. **Apply**: one edit batch through `edit.rs` (safe writes, history, sync); "Undo Last Apply"
    undoes the batch.
 6. **Check back**: once the batch is written, each applied finding's files are read back and
    the finding is recorded as applied, partly applied (n of m songs) or not applied, with what
    the file holds instead or why it can't be written. Findings move between the report's lists
-   accordingly (To Review, Applied, Didn't Apply, Notes); a fully applied finding is never
+   accordingly (To Review, Applied, Didn't Apply, Disapproved, Notes); a fully applied finding is never
    written twice, a partly applied one can be tried again.
 
 ### Rules

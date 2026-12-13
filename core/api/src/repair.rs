@@ -141,6 +141,10 @@ pub struct RepairReport {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum OutcomeState {
+    /// Approved; written as soon as the tag writer is free.
+    Approved,
+    /// Turned down: never written.
+    Dismissed,
     /// Sent to the tag writer; not yet checked.
     Writing,
     /// Every song now holds the new values.
@@ -388,7 +392,10 @@ impl Cadenza {
             .copied()
             .filter(|i| {
                 report.outcomes.get(i).is_none_or(|o| {
-                    o.state == OutcomeState::NotApplied || o.state == OutcomeState::Partly
+                    matches!(
+                        o.state,
+                        OutcomeState::NotApplied | OutcomeState::Partly | OutcomeState::Approved
+                    )
                 })
             })
             .collect();
@@ -459,7 +466,124 @@ impl Cadenza {
 
     /// Reads back the files of findings still marked as being written (once the tag writer is
     /// done with their batch) and records what each now holds: applied, partly, or not.
+    /// Reads back what was written (see `verify_writes`), then writes fixes approved while
+    /// the tag writer was busy.
     pub fn repair_verify(&self, made_at: u64) -> Result<RepairReport> {
+        self.verify_writes(made_at)?;
+        self.write_approved(made_at)?;
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
+    /// Approves (written now, or as soon as the last write finishes) or turns down one fix.
+    pub fn repair_decide(
+        &self,
+        made_at: u64,
+        finding: usize,
+        approve: bool,
+    ) -> Result<RepairReport> {
+        {
+            let mut guard = self
+                .repair
+                .report
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let report = guard
+                .as_mut()
+                .filter(|r| r.made_at == made_at)
+                .ok_or_else(|| {
+                    Error::Other("That repair report is out of date; scan again".into())
+                })?;
+            let f = report
+                .findings
+                .get(finding)
+                .ok_or_else(|| Error::Other("No such fix".into()))?;
+            if f.changes.is_empty() {
+                return Err(Error::Other("That's a note, with nothing to change".into()));
+            }
+            let total = songs(f).len();
+            if report
+                .outcomes
+                .get(&finding)
+                .is_some_and(|o| matches!(o.state, OutcomeState::Writing | OutcomeState::Applied))
+            {
+                return Err(Error::Other("That fix is already applied".into()));
+            }
+            report.outcomes.insert(
+                finding,
+                Outcome {
+                    state: if approve {
+                        OutcomeState::Approved
+                    } else {
+                        OutcomeState::Dismissed
+                    },
+                    batch: 0,
+                    done: 0,
+                    total,
+                    note: None,
+                },
+            );
+            self.repair.save(report);
+        }
+        if approve {
+            self.write_approved(made_at)?;
+        }
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
+    /// Takes back a decision not yet acted on: a turned-down fix, or an approved one still
+    /// waiting to be written, goes back to review.
+    pub fn repair_undecide(&self, made_at: u64, finding: usize) -> Result<RepairReport> {
+        let mut guard = self
+            .repair
+            .report
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let report = guard
+            .as_mut()
+            .filter(|r| r.made_at == made_at)
+            .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
+        if report
+            .outcomes
+            .get(&finding)
+            .is_some_and(|o| matches!(o.state, OutcomeState::Dismissed | OutcomeState::Approved))
+        {
+            report.outcomes.remove(&finding);
+            self.repair.save(report);
+        }
+        Ok(report.clone())
+    }
+
+    /// Writes approved fixes as one batch, if the tag writer is free.
+    fn write_approved(&self, made_at: u64) -> Result<()> {
+        if self.editor.status().running {
+            return Ok(());
+        }
+        let waiting: Vec<usize> = self
+            .repair_report()
+            .filter(|r| r.made_at == made_at)
+            .map(|r| {
+                r.outcomes
+                    .iter()
+                    .filter(|(_, o)| o.state == OutcomeState::Approved)
+                    .map(|(i, _)| *i)
+                    .collect()
+            })
+            .unwrap_or_default();
+        if waiting.is_empty() {
+            return Ok(());
+        }
+        match self.repair_apply(made_at, &waiting) {
+            Ok(_) => Ok(()),
+            // Started by someone else a moment ago: these wait for the next check.
+            Err(_) if self.editor.status().running => Ok(()),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Reads the files of finished writes back and records, per fix, whether it took.
+    fn verify_writes(&self, made_at: u64) -> Result<RepairReport> {
         let writing = self.editor.status();
         let report = self
             .repair_report()
@@ -480,7 +604,12 @@ impl Cadenza {
         // Per batch, each song's final value per field: a later finding in the same batch may
         // have changed what an earlier one wrote (an encoding fix, then a number stripped).
         let mut expect: BTreeMap<(i64, String), Vec<String>> = BTreeMap::new();
-        let mut order: Vec<usize> = report.outcomes.keys().copied().collect();
+        let mut order: Vec<usize> = report
+            .outcomes
+            .iter()
+            .filter(|(_, o)| !matches!(o.state, OutcomeState::Approved | OutcomeState::Dismissed))
+            .map(|(i, _)| *i)
+            .collect();
         order.sort_unstable();
         for i in &order {
             if let Some(f) = report.findings.get(*i) {

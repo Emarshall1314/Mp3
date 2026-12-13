@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, CircleAlert, Loader2, Settings2 } from 'lucide-react';
+import { Check, CircleAlert, Loader2, Settings2, X } from 'lucide-react';
 import { api, artUrl, onApiEvent } from '../api';
 import { attempt, useStore } from '../store';
 import { RepairSettingsPanel } from '../components/RepairSettingsPanel';
@@ -73,19 +73,28 @@ function sourceText(s: RepairSource): string {
 }
 
 /** Where a finding stands, and so which list it's in. */
-type Bucket = 'review' | 'applied' | 'failed' | 'notes';
+type Bucket = 'review' | 'applied' | 'failed' | 'dismissed' | 'notes';
 
 function bucketOf(f: RepairFinding, o: RepairOutcome | undefined): Bucket {
   if (f.changes.length === 0) return 'notes';
   if (!o) return 'review';
-  if (o.state === 'writing' || o.state === 'applied') return 'applied';
+  if (o.state === 'dismissed') return 'dismissed';
+  if (o.state === 'approved' || o.state === 'writing' || o.state === 'applied') return 'applied';
   return 'failed';
 }
+
+/** The outcomes without finding `i`'s. */
+const without = (o: Record<string, RepairOutcome>, i: number) =>
+  Object.fromEntries(Object.entries(o).filter(([k]) => k !== String(i)));
+
+/** Not sure enough to tick and apply in bulk: each gets Approve or Disapprove. */
+const needsApproval = (f: RepairFinding) => f.confidence !== 'high' && f.changes.length > 0;
 
 const BUCKETS: { id: Bucket; label: string; empty: string }[] = [
   { id: 'review', label: 'To Review', empty: 'Nothing left to review.' },
   { id: 'applied', label: 'Applied', empty: 'Nothing applied from this check yet.' },
   { id: 'failed', label: 'Didn’t Apply', empty: 'Everything applied went through.' },
+  { id: 'dismissed', label: 'Disapproved', empty: 'Nothing disapproved.' },
   { id: 'notes', label: 'Notes', empty: 'No notes.' },
 ];
 
@@ -96,6 +105,14 @@ const show = (v: string[]) => (v.length ? v.join('; ') : '(empty)');
 
 function OutcomeLine({ o }: { o: RepairOutcome }) {
   switch (o.state) {
+    case 'approved':
+      return (
+        <span className="repair-state writing">
+          <Check size={14} aria-hidden /> Approved — written as soon as the current write finishes
+        </span>
+      );
+    case 'dismissed':
+      return <span className="repair-state">Disapproved — won’t be written</span>;
     case 'writing':
       return (
         <span className="repair-state writing">
@@ -130,12 +147,18 @@ function Finding({
   selectable,
   checked,
   onCheck,
+  onDecide,
+  onRestore,
 }: {
   f: RepairFinding;
   outcome: RepairOutcome | undefined;
   selectable: boolean;
   checked: boolean;
   onCheck: (on: boolean) => void;
+  /** Approve / Disapprove, for fixes that need a decision. */
+  onDecide?: (approve: boolean) => void;
+  /** Back to review, for a disapproved fix. */
+  onRestore?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const flag = f.changes.length === 0;
@@ -167,7 +190,28 @@ function Finding({
   );
   return (
     <li className={`repair-finding${checked ? ' chosen' : ''}`}>
-      {selectable ? (
+      {onDecide || onRestore ? (
+        <div className="repair-head decide">
+          <span className="repair-body">{body}</span>
+          <span className="repair-decide">
+            {onDecide && (
+              <>
+                <button className="pill approve" onClick={() => onDecide(true)}>
+                  <Check size={14} aria-hidden /> Approve
+                </button>
+                <button className="pill disapprove" onClick={() => onDecide(false)}>
+                  <X size={14} aria-hidden /> Disapprove
+                </button>
+              </>
+            )}
+            {onRestore && (
+              <button className="pill" onClick={onRestore}>
+                Back to Review
+              </button>
+            )}
+          </span>
+        </div>
+      ) : selectable ? (
         <label className="repair-head">
           <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
           <span className="repair-body">{body}</span>
@@ -247,11 +291,17 @@ export function RepairView() {
   /** Reads back what was written and says how it went. */
   const verify = useCallback((r: RepairReport) => {
     const writing = Object.values(r.outcomes).filter((o) => o.state === 'writing');
-    if (writing.length === 0) return;
-    setActivity({ kind: 'busy', text: 'Checking your files…' });
+    const approved = Object.values(r.outcomes).some((o) => o.state === 'approved');
+    if (writing.length === 0 && !approved) return;
+    setActivity({
+      kind: 'busy',
+      text: writing.length ? 'Checking your files…' : 'Writing approved fixes…',
+    });
     void attempt(api.repairVerify(r.madeAt)).then((next) => {
       if (!next) return setActivity({ kind: 'idle' });
       setReport(next);
+      // Only approved fixes were waiting: they're being written now, checked when done.
+      if (writing.length === 0) return setActivity({ kind: 'idle' });
       const batch = writing[0]?.batch;
       const mine = Object.values(next.outcomes).filter((o) => o.batch === batch);
       // Still being written: checked again when the writer says it's done.
@@ -288,7 +338,12 @@ export function RepairView() {
       // A batch of this report's finished writing: read the files back.
       if (e.kind === 'editFinished') {
         const r = reportRef.current;
-        if (r && r.applied.includes(e.report.batch)) verify(r);
+        if (
+          r &&
+          (r.applied.includes(e.report.batch) ||
+            Object.values(r.outcomes).some((o) => o.state === 'approved'))
+        )
+          verify(r);
       }
     });
     return () => void off.then((f) => f());
@@ -372,6 +427,85 @@ export function RepairView() {
     });
   };
 
+  /** Approve or Disapprove one fix: it leaves the list at once and the rest move up. */
+  const decide = (i: number, approve: boolean) => {
+    if (!report) return;
+    const f = report.findings[i];
+    if (!f) return;
+    const total = new Set(f.changes.map((c) => c.trackId)).size;
+    setReport({
+      ...report,
+      outcomes: {
+        ...report.outcomes,
+        [String(i)]: {
+          state: approve ? 'approved' : 'dismissed',
+          batch: 0,
+          done: 0,
+          total,
+          note: null,
+        },
+      },
+    });
+    setChosen((s) => {
+      const n = new Set(s);
+      n.delete(i);
+      return n;
+    });
+    const name = CHECK_NAMES[f.check];
+    void api
+      .repairDecide(report.madeAt, i, approve)
+      .then((next) => {
+        // The core's view, plus decisions made since that it hasn't answered yet.
+        setReport((cur) => {
+          if (!cur || cur.madeAt !== next.madeAt) return next;
+          const outcomes = { ...next.outcomes };
+          for (const [k, o] of Object.entries(cur.outcomes))
+            if (!(k in outcomes) && (o.state === 'approved' || o.state === 'dismissed'))
+              outcomes[k] = o;
+          return { ...next, outcomes };
+        });
+        if (approve && next.outcomes[String(i)]?.state === 'writing')
+          setActivity({ kind: 'busy', text: `Writing “${name}”…` });
+        else if (approve)
+          setActivity({
+            kind: 'busy',
+            text: `Approved “${name}”; it’s written after the current write.`,
+          });
+      })
+      .catch((e: unknown) => {
+        // Put it back where it was, and say why.
+        setReport((cur) => {
+          if (!cur) return cur;
+          return { ...cur, outcomes: without(cur.outcomes, i) };
+        });
+        useStore
+          .getState()
+          .showToast(`Couldn’t ${approve ? 'approve' : 'disapprove'} “${name}”: ${String(e)}`);
+      });
+    if (!approve)
+      useStore.getState().showToast(`Disapproved “${name}”`, {
+        label: 'Undo',
+        run: () => restore(i),
+      });
+  };
+
+  /** A disapproved (or approved, not yet written) fix back to review. */
+  const restore = (i: number) => {
+    const r = reportRef.current;
+    if (!r) return;
+    void attempt(api.repairUndecide(r.madeAt, i)).then((next) => {
+      if (!next) return;
+      setReport((cur) => {
+        if (!cur || cur.madeAt !== next.madeAt) return next;
+        const now = next.outcomes[String(i)];
+        return {
+          ...cur,
+          outcomes: now ? { ...cur.outcomes, [String(i)]: now } : without(cur.outcomes, i),
+        };
+      });
+    });
+  };
+
   const undo = () => {
     if (!report) return;
     void attempt(api.repairUndo(report.madeAt)).then((b) => {
@@ -411,7 +545,7 @@ export function RepairView() {
   const shown = running ?? activity;
 
   const counts = useMemo(() => {
-    const c: Record<Bucket, number> = { review: 0, applied: 0, failed: 0, notes: 0 };
+    const c: Record<Bucket, number> = { review: 0, applied: 0, failed: 0, dismissed: 0, notes: 0 };
     report?.findings.forEach((f, i) => c[bucketOf(f, report.outcomes[String(i)])]++);
     return c;
   }, [report]);
@@ -629,7 +763,15 @@ export function RepairView() {
             <p className="muted repair-empty">{BUCKETS.find((b) => b.id === bucket)?.empty}</p>
           )}
           {groups.map(([album, idx]) => {
-            const open = idx.filter((i) => selectable && report.findings[i]?.changes.length);
+            const open = idx.filter((i) => {
+              const f = report.findings[i];
+              return (
+                selectable &&
+                f &&
+                f.changes.length > 0 &&
+                !(bucket === 'review' && needsApproval(f))
+              );
+            });
             const all = open.length > 0 && open.every((i) => chosen.has(i));
             return (
               <div className="settings-group repair-album" key={album}>
@@ -653,6 +795,12 @@ export function RepairView() {
                         selectable={selectable && f.changes.length > 0}
                         checked={chosen.has(i)}
                         onCheck={(on) => toggle(i, on)}
+                        onDecide={
+                          bucket === 'review' && needsApproval(f)
+                            ? (approve) => decide(i, approve)
+                            : undefined
+                        }
+                        onRestore={bucket === 'dismissed' ? () => restore(i) : undefined}
                       />
                     );
                   })}
@@ -667,7 +815,9 @@ export function RepairView() {
                 <span className="muted small">
                   {visibleChosen.length
                     ? `${plural(visibleChosen.length, 'fix', 'fixes')} ticked · ${plural(changeCount, 'change')}`
-                    : 'Tick the fixes you want'}
+                    : bucket === 'review'
+                      ? 'Tick the sure fixes you want; approve or disapprove the others one by one'
+                      : 'Tick the fixes to try again'}
                 </span>
               )}
               {bucket === 'review' && counts.review > 0 && (

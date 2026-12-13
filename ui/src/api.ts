@@ -309,6 +309,12 @@ export const api = {
   /** Reads back the files of applied findings once written; records what took. */
   repairVerify: (madeAt: number) => invoke<RepairReport>('repair_verify', { madeAt }),
   /** Undoes the report's last apply and lets its findings be applied again. */
+  /// Approve (written now, or once the current write finishes) or turn down one fix.
+  repairDecide: (madeAt: number, finding: number, approve: boolean) =>
+    invoke<RepairReport>('repair_decide', { madeAt, finding, approve }),
+  /// Back to review: a turned-down fix, or an approved one not yet written.
+  repairUndecide: (madeAt: number, finding: number) =>
+    invoke<RepairReport>('repair_undecide', { madeAt, finding }),
   repairUndo: (madeAt: number) => invoke<number>('repair_undo', { madeAt }),
   repairStatus: () => invoke<IdentifyStatus>('repair_status'),
   repairSettings: () => invoke<RepairSettings>('repair_settings'),

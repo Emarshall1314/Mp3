@@ -916,6 +916,16 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
 - Not yet: artist pictures don't sync between devices; Album of the Day can't play the album
   (it isn't in the library), only open it on deezer.com.
 
+### Library Repair: Approve / Disapprove (2026-12-13)
+- [x] Fixes that aren't sure (Likely, Check) have **Approve** and **Disapprove** instead of a tick
+      box. Either takes the fix off the list at once and the rest move up. Approved: written
+      now, or with any others approved meanwhile as soon as the write in progress finishes.
+      Disapproved: never written, kept under a new **Disapproved** list (Undo in the message,
+      Back to Review there). Sure fixes are still ticked and applied together.
+- Test: `approve_and_disapprove_one_by_one` (`core/api/tests/repair.rs`): a disapproved fix
+  leaves the files alone and comes back with Undo; a fix approved while another is being
+  written waits, then is written and checked. Seen in a browser preview; not on a device.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).
