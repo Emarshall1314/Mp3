@@ -1251,7 +1251,12 @@ fn sure_fixes_apply_on_their_own() {
         let clean = app.repair_scan(None).unwrap();
         assert!(clean.outcomes.is_empty(), "{:#?}", clean.outcomes);
         let album_id = clean.album_titles.keys().next().copied().unwrap();
-        app.album(album_id).unwrap().tracks.iter().map(|t| t.id).collect()
+        app.album(album_id)
+            .unwrap()
+            .tracks
+            .iter()
+            .map(|t| t.id)
+            .collect()
     };
     let tags = app.track_tags(&ids).unwrap();
     let artist = tags[0].fields["artist"][0].clone();
@@ -1288,5 +1293,8 @@ fn sure_fixes_apply_on_their_own() {
     let r = app.repair_verify(report.made_at).unwrap();
     assert_eq!(r.outcomes[&i].state, RepairOutcomeState::Applied);
     let now = app.track_tags(&ids).unwrap();
-    assert!(now.iter().all(|t| t.fields["artist"][0] == format!("{artist} Björk")));
+    assert!(
+        now.iter()
+            .all(|t| t.fields["artist"][0] == format!("{artist} Björk"))
+    );
 }
