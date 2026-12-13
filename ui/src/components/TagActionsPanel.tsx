@@ -100,7 +100,7 @@ export function TagActionsPanel({
       )}
 
       <section className="action">
-        <h3>Find and Replace</h3>
+        <h3>Find and replace</h3>
         <div className="action-row">
           {select(fr.field, (field) => setFr({ ...fr, field }), 'Find in', textOnly)}
           <input
@@ -150,14 +150,14 @@ export function TagActionsPanel({
       </section>
 
       <section className="action">
-        <h3>Change Case</h3>
+        <h3>Change case</h3>
         <div className="action-row">
           {select(cs.field, (field) => setCs({ ...cs, field }), 'Change case of', textOnly)}
           <Select<CaseStyle>
             label="Case"
             value={cs.style}
             options={[
-              { value: 'title', label: 'Title Case' },
+              { value: 'title', label: 'Title case' },
               { value: 'sentence', label: 'Sentence case' },
               { value: 'upper', label: 'UPPER CASE' },
               { value: 'lower', label: 'lower case' },
@@ -194,7 +194,7 @@ export function TagActionsPanel({
       </section>
 
       <section className="action">
-        <h3>Clean Up</h3>
+        <h3>Clean up</h3>
         <div className="action-row">
           <label className="check-row">
             <input
@@ -224,13 +224,13 @@ export function TagActionsPanel({
             className="pill"
             onClick={() => run('Clean up', () => cleanup(tags, pending, cl, TEXT_FIELDS))}
           >
-            Clean Up
+            Clean up
           </button>
         </div>
       </section>
 
       <section className="action">
-        <h3>Tags from File Names</h3>
+        <h3>Tags from file names</h3>
         <div className="action-row">
           <input
             type="text"
@@ -254,7 +254,7 @@ export function TagActionsPanel({
               })
             }
           >
-            Fill In
+            Fill in
           </button>
         </div>
         <p className="muted small">
@@ -264,7 +264,7 @@ export function TagActionsPanel({
       </section>
 
       <section className="action">
-        <h3>Copy a Field</h3>
+        <h3>Copy a field</h3>
         <div className="action-row">
           {select(cp.from, (from) => setCp({ ...cp, from }), 'Copy from')}
           <span className="muted">to</span>
@@ -290,7 +290,7 @@ export function TagActionsPanel({
       </section>
 
       <section className="action">
-        <h3>Split or Join Values</h3>
+        <h3>Split or join values</h3>
         <div className="action-row">
           {select(sj.field, (field) => setSj({ ...sj, field }), 'Field')}
           <input
@@ -318,7 +318,7 @@ export function TagActionsPanel({
       </section>
 
       <section className="action">
-        <h3>Clear a Field</h3>
+        <h3>Clear a field</h3>
         <div className="action-row">
           {select(clear, setClear, 'Field to clear')}
           <button
@@ -332,7 +332,7 @@ export function TagActionsPanel({
 
       {legacy.length > 0 && (
         <section className="action">
-          <h3>Fix Text Encoding</h3>
+          <h3>Fix text encoding</h3>
           <p className="small">
             Some text was saved in an old encoding and shows as gibberish, for example “
             {legacy[0]?.stored}” reads as “{legacy[0]?.decoded}” in {legacy[0]?.encoding}.

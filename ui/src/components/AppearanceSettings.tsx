@@ -17,42 +17,13 @@ import {
 import type { Appearance, Theme } from '../types';
 import { ThemeEditor } from './ThemeEditor';
 import { Select } from './Select';
-import { SegmentLens } from './SegmentLens';
+import { Segmented } from './ui/Segmented';
 
 const MODES: { theme: Theme; label: string }[] = [
   { theme: 'auto', label: 'Auto' },
   { theme: 'light', label: 'Light' },
   { theme: 'dark', label: 'Dark' },
 ];
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      <SegmentLens />
-      {options.map((o) => (
-        <button
-          key={o.value}
-          role="radio"
-          aria-checked={value === o.value}
-          className={value === o.value ? 'on' : ''}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Slider({
   label,
@@ -180,7 +151,7 @@ export function AppearanceSettings() {
     if (chosen.builtIn) return;
     if (!(await attempt(api.deleteTheme(chosen.id)))) return;
     await reloadThemes();
-    choose(slot === 'dark' ? 'default-dark' : 'default-light');
+    choose(defaultTheme(slot).id);
   };
 
   return (
@@ -222,7 +193,7 @@ export function AppearanceSettings() {
         <div className="action-row">
           {chosen.builtIn ? (
             <button className="pill" onClick={() => setEditing(chosen)}>
-              <Copy size={14} aria-hidden /> Duplicate and Edit
+              <Copy size={14} aria-hidden /> Duplicate and edit
             </button>
           ) : (
             <button className="pill" onClick={() => setEditing(chosen)}>
@@ -231,7 +202,7 @@ export function AppearanceSettings() {
           )}
           <button
             className="pill"
-            onClick={() => setEditing({ ...chosen, id: '', name: 'New Theme', builtIn: false })}
+            onClick={() => setEditing({ ...chosen, id: '', name: 'New theme', builtIn: false })}
           >
             <Plus size={14} aria-hidden /> New
           </button>
@@ -262,14 +233,14 @@ export function AppearanceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Accent Colour</h2>
+        <h2>Accent colour</h2>
         <Segmented
           label="Accent colour"
           value={look.accentSource}
           options={[
             { value: 'theme', label: 'Theme' },
             { value: 'custom', label: 'Custom' },
-            { value: 'artwork', label: 'From Artwork' },
+            { value: 'artwork', label: 'From artwork' },
           ]}
           onChange={(accentSource) => setLook({ accentSource })}
         />
@@ -305,7 +276,7 @@ export function AppearanceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Background and Panels</h2>
+        <h2>Background and panels</h2>
         <div className="form-grid">
           <span>Background</span>
           <Segmented
@@ -314,7 +285,7 @@ export function AppearanceSettings() {
             options={[
               { value: 'solid', label: 'Solid' },
               { value: 'gradient', label: 'Gradient' },
-              { value: 'artwork', label: 'Artwork Tint' },
+              { value: 'artwork', label: 'Artwork tint' },
             ]}
             onChange={(background) => setLook({ background })}
           />
@@ -323,8 +294,8 @@ export function AppearanceSettings() {
             label="Panels"
             value={look.panels}
             options={[
-              { value: 'glass', label: 'Frosted Glass' },
-              { value: 'liquid', label: 'Liquid Glass' },
+              { value: 'glass', label: 'Frosted glass' },
+              { value: 'liquid', label: 'Liquid glass' },
               { value: 'solid', label: 'Solid' },
             ]}
             onChange={(panels) => setLook({ panels })}
@@ -384,7 +355,7 @@ export function AppearanceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Shape and Text</h2>
+        <h2>Shape and text</h2>
         <div className="form-grid">
           <span>Density</span>
           <Segmented
@@ -414,7 +385,10 @@ export function AppearanceSettings() {
               id="look-font"
               value={look.font}
               options={[
-                { value: 'inter', label: 'Theme font (Inter unless the theme sets one)' },
+                {
+                  value: 'inter',
+                  label: 'Theme font (Outfit in Aurora and Night, Inter in most others)',
+                },
                 { value: 'system', label: 'System' },
                 { value: 'serif', label: 'Serif' },
                 { value: 'rounded', label: 'Rounded' },
@@ -463,7 +437,7 @@ export function AppearanceSettings() {
               })
             }
           >
-            Reset Look
+            Reset look
           </button>
           <span className="muted small">Keeps your themes; resets everything else here.</span>
         </div>

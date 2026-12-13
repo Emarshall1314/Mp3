@@ -33,7 +33,7 @@ function PictureDialog({ names }: { names: string[] }) {
 
   const chooseFile = async () => {
     const path = await open({
-      title: 'Choose an Image',
+      title: 'Choose an image',
       filters: [{ name: 'Images', extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp'] }],
     });
     if (typeof path !== 'string') return;
@@ -109,7 +109,7 @@ function PictureDialog({ names }: { names: string[] }) {
                 It stays in Cadenza; your music files aren't changed.
               </p>
               <button className="pill primary" disabled={busy} onClick={() => void chooseFile()}>
-                <Upload size={14} aria-hidden /> Choose Image…
+                <Upload size={14} aria-hidden /> Choose image…
               </button>
             </div>
           )}
@@ -117,7 +117,7 @@ function PictureDialog({ names }: { names: string[] }) {
         <footer className="sheet-footer">
           <span className="muted">Pictures stay on this device.</span>
           <button className="pill" onClick={() => void reset()}>
-            Use Latest Cover
+            Use latest cover
           </button>
         </footer>
       </div>

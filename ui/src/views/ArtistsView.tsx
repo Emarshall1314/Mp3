@@ -41,7 +41,7 @@ export function ArtistsView({ selected }: { selected?: string }) {
     chosen.size === 1 ? 'the artist’s songs' : `${chosen.size} artists’ songs`;
   const actions: BarAction[] = [...songActions(() => artistTrackIds(chosenNames()), chosenWhat)];
   actions.splice(1, 0, {
-    label: 'Change Picture…',
+    label: 'Change picture…',
     icon: <ImageIcon size={14} aria-hidden />,
     run: () => useStore.getState().openArtistPicture(chosenNames()),
   });
@@ -174,7 +174,7 @@ function ArtistDetail({ name }: { name: string }) {
                 )
               }
             >
-              <History size={14} aria-hidden /> Career Retrospective
+              <History size={14} aria-hidden /> Career retrospective
             </button>
             <button
               className="pill"
@@ -193,14 +193,14 @@ function ArtistDetail({ name }: { name: string }) {
                 )
               }
             >
-              <Pencil size={14} aria-hidden /> Edit Info…
+              <Pencil size={14} aria-hidden /> Edit info…
             </button>
           </div>
         </div>
       </header>
       {page && page.topSongs.length > 0 && (
-        <section aria-label="Top Songs">
-          <h2 className="section-title">Top Songs</h2>
+        <section aria-label="Top songs">
+          <h2 className="section-title">Top songs</h2>
           <CompactTracks tracks={page.topSongs} showPlays />
         </section>
       )}
@@ -215,8 +215,8 @@ function ArtistDetail({ name }: { name: string }) {
         </section>
       ))}
       {page && page.appearsOn.length > 0 && (
-        <section aria-label="Appears On">
-          <h2 className="section-title">Appears On</h2>
+        <section aria-label="Appears on">
+          <h2 className="section-title">Appears on</h2>
           <div className="card-row">
             {page.appearsOn.map((a) => (
               <AlbumCard key={a.id} album={a} size={150} />

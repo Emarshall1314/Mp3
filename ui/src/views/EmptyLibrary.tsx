@@ -2,38 +2,42 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { FolderPlus } from 'lucide-react';
 import { api, isAndroid } from '../api';
 import { attempt, useStore } from '../store';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 
 /// First run (or every folder removed): say what to do, with the one button that does it.
 export function EmptyLibrary() {
   const scan = useStore((s) => s.scan);
   if (scan.running) {
     return (
-      <section className="view empty-state">
-        <h1>Building your library…</h1>
-        <p>
+      <section className="view scroll">
+        <EmptyState title="Building your library…">
           {scan.progress
             ? `${scan.progress.read.toLocaleString()} of ${scan.progress.toRead.toLocaleString()} files read`
             : 'Looking for music'}
-        </p>
+        </EmptyState>
       </section>
     );
   }
   return (
-    <section className="view empty-state">
-      <h1>Add your music</h1>
-      <p>
+    <section className="view scroll">
+      <EmptyState
+        title="Add your music"
+        action={
+          <Button
+            variant="primary"
+            icon={<FolderPlus size={16} aria-hidden />}
+            onClick={() => void addFolder()}
+          >
+            Add music folder…
+          </Button>
+        }
+      >
         Choose the folder where your music lives. Cadenza reads it, never changes it, and keeps up
         with new files.
-      </p>
-      {isAndroid && (
-        <p className="muted small">
-          Android first asks you to allow Cadenza access to all files: it reads music files
-          directly, along with their lyrics, cue sheets and folder artwork.
-        </p>
-      )}
-      <button className="pill primary" onClick={() => void addFolder()}>
-        <FolderPlus size={16} aria-hidden /> Add Music Folder…
-      </button>
+        {isAndroid &&
+          ' Android first asks you to allow Cadenza access to all files: it reads music files directly, along with their lyrics, cue sheets and folder artwork.'}
+      </EmptyState>
     </section>
   );
 }

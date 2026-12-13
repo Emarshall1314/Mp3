@@ -27,7 +27,7 @@ import { useLook } from '../hooks/useAppearance';
 import { useLens, useLiquid } from '../hooks/useGlass';
 import { NO_SWIPE, swipeAxis, swipeDone } from '../hooks/useSwipeBack';
 import { Visualizer } from './Visualizer';
-import { Scrubber } from './PlayerBar';
+import { Scrubber, VolumeControl } from './PlayerBar';
 import { QueuePanel } from './QueuePanel';
 
 type Rgb = [number, number, number];
@@ -124,7 +124,7 @@ export function NowPlaying() {
       style={fromLeft ? { transform: 'translateX(-100%)', animation: 'none' } : undefined}
       role="dialog"
       aria-modal="true"
-      aria-label="Now Playing"
+      aria-label="Now playing"
     >
       <div className="np-bg" aria-hidden>
         {colors.map((c, i) => (
@@ -143,13 +143,12 @@ export function NowPlaying() {
       <header className="np-top">
         <button
           className={`icon-button${glass}`}
-          aria-label="Close Now Playing"
+          aria-label="Close now playing"
           title="Close (Esc)"
           onClick={() => setOpen(false)}
         >
           <ChevronDown size={22} />
         </button>
-        {style !== 'minimal' && !phone && toggles}
       </header>
 
       <div className={`np-body ${panel && style !== 'minimal' ? 'with-panel' : ''}`}>
@@ -166,8 +165,9 @@ export function NowPlaying() {
           </div>
           <div className="np-info-row">
             <div className="np-info">
-              <h1>{track?.title ?? 'Not Playing'}</h1>
-              <p>{track ? [track.artist, track.album].filter(Boolean).join(' — ') : ''}</p>
+              <h1>{track?.title ?? 'Not playing'}</h1>
+              <p className="np-artist">{track?.artist ?? ''}</p>
+              {track?.album && <p className="np-album">{track.album}</p>}
             </div>
             <button
               className={`icon-button${glass}`}
@@ -183,61 +183,68 @@ export function NowPlaying() {
             </button>
           </div>
           {style === 'visualizer' && <Visualizer color="#ffffff" />}
-          <Scrubber />
-          <div className="np-transport">
-            <button
-              className={`icon-button np-mode ${player?.shuffle ? 'active' : ''}`}
-              aria-pressed={player?.shuffle ?? false}
-              aria-label="Shuffle"
-              title="Shuffle"
-              disabled={!track}
-              onClick={() => void attempt(api.setShuffle(!player?.shuffle))}
-            >
-              <Shuffle size={22} />
-            </button>
-            <button
-              className="icon-button"
-              aria-label="Previous"
-              disabled={!track}
-              onClick={() => void attempt(api.previous())}
-            >
-              <SkipBack size={28} fill="currentColor" />
-            </button>
-            <button
-              ref={playButton}
-              className={`icon-button np-play${liquid ? ' glass-lit' : ''}`}
-              aria-label={playing ? 'Pause' : 'Play'}
-              disabled={!track}
-              onClick={() => void attempt(api.toggle())}
-            >
-              {playing ? (
-                <Pause size={40} fill="currentColor" />
-              ) : (
-                <Play size={40} fill="currentColor" />
-              )}
-            </button>
-            <button
-              className="icon-button"
-              aria-label="Next"
-              disabled={!track}
-              onClick={() => void attempt(api.next())}
-            >
-              <SkipForward size={28} fill="currentColor" />
-            </button>
-            <button
-              className={`icon-button np-mode ${repeat !== 'off' ? 'active' : ''}`}
-              aria-pressed={repeat !== 'off'}
-              aria-label={
-                repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat off'
-              }
-              title={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
-              disabled={!track}
-              onClick={() => void attempt(api.setRepeat(nextRepeat))}
-            >
-              {repeat === 'one' ? <Repeat1 size={22} /> : <Repeat size={22} />}
-            </button>
+          <div className="np-controls">
+            <Scrubber />
+            <div className="np-transport">
+              <button
+                className={`icon-button np-mode ${player?.shuffle ? 'active' : ''}`}
+                aria-pressed={player?.shuffle ?? false}
+                aria-label="Shuffle"
+                title="Shuffle"
+                disabled={!track}
+                onClick={() => void attempt(api.setShuffle(!player?.shuffle))}
+              >
+                <Shuffle size={22} />
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Previous"
+                disabled={!track}
+                onClick={() => void attempt(api.previous())}
+              >
+                <SkipBack size={28} fill="currentColor" />
+              </button>
+              <button
+                ref={playButton}
+                className={`icon-button np-play${liquid ? ' glass-lit' : ''}`}
+                aria-label={playing ? 'Pause' : 'Play'}
+                disabled={!track}
+                onClick={() => void attempt(api.toggle())}
+              >
+                {playing ? (
+                  <Pause size={40} fill="currentColor" />
+                ) : (
+                  <Play size={40} fill="currentColor" />
+                )}
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Next"
+                disabled={!track}
+                onClick={() => void attempt(api.next())}
+              >
+                <SkipForward size={28} fill="currentColor" />
+              </button>
+              <button
+                className={`icon-button np-mode ${repeat !== 'off' ? 'active' : ''}`}
+                aria-pressed={repeat !== 'off'}
+                aria-label={
+                  repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat off'
+                }
+                title={repeat === 'one' ? 'Repeat one' : repeat === 'all' ? 'Repeat all' : 'Repeat'}
+                disabled={!track}
+                onClick={() => void attempt(api.setRepeat(nextRepeat))}
+              >
+                {repeat === 'one' ? <Repeat1 size={22} /> : <Repeat size={22} />}
+              </button>
+            </div>
+            {(style !== 'minimal' || !phone) && (
+              <div className="np-controls-foot">
+                {!phone && <VolumeControl />}
+                {style !== 'minimal' && toggles}
+              </div>
+            )}
           </div>
-          {style !== 'minimal' && phone && toggles}
         </div>
         {panel && style !== 'minimal' && (
           <div className="np-panel">

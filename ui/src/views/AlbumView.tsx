@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Play, Shuffle } from 'lucide-react';
-import { api } from '../api';
+import { api, artUrl } from '../api';
 import { menuHandler, trackMenu } from '../actions';
 import { duration, longDuration, trackSpec } from '../format';
 import { attempt, useStore } from '../store';
@@ -10,6 +10,7 @@ import { QualityBadge } from '../components/QualityBadge';
 import { AlbumCard } from './AlbumGrid';
 import { useLook } from '../hooks/useAppearance';
 import { ARTWORK_SIZES } from '../theme/look';
+import { EmptyState } from '../components/ui/EmptyState';
 
 /// Album page: big artwork, title, artist link, meta + badge, Play/Shuffle, tracklist, footer.
 export function AlbumView({ id }: { id: number }) {
@@ -53,8 +54,8 @@ export function AlbumView({ id }: { id: number }) {
 
   if (error)
     return (
-      <section className="view empty-state">
-        <p role="alert">{error}</p>
+      <section className="view scroll" role="alert">
+        <EmptyState title="This album couldn’t be opened">{error}</EmptyState>
       </section>
     );
   if (!detail) return <section className="view" aria-busy="true" />;
@@ -65,6 +66,13 @@ export function AlbumView({ id }: { id: number }) {
   return (
     <section className="view scroll album-page">
       <header className="album-hero">
+        <div
+          className="hero-bg"
+          aria-hidden
+          style={
+            album.artHash ? { backgroundImage: `url("${artUrl(album.artHash, 300)}")` } : undefined
+          }
+        />
         <Artwork
           hash={album.artHash}
           size={heroSize}
@@ -80,12 +88,10 @@ export function AlbumView({ id }: { id: number }) {
             {album.albumartist}
           </button>
           <p className="album-meta">
-            {[album.genre, album.year].filter(Boolean).join(' · ')}
+            {album.genre && <span>{album.genre}</span>}
+            {album.year && <span>{album.year}</span>}
             {album.quality && best && (
-              <>
-                {album.genre || album.year ? ' · ' : ''}
-                <QualityBadge quality={album.quality} detail={trackSpec(best)} />
-              </>
+              <QualityBadge quality={album.quality} detail={trackSpec(best)} />
             )}
           </p>
           <div className="hero-buttons">
@@ -152,7 +158,7 @@ export function AlbumView({ id }: { id: number }) {
 
       {detail.otherVersions.length > 0 && (
         <section className="other-versions">
-          <h2 className="section-title">Other Versions</h2>
+          <h2 className="section-title">Other versions</h2>
           <div className="card-row">
             {detail.otherVersions.map((a) => (
               <AlbumCard key={a.id} album={a} size={160} />

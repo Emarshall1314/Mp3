@@ -21,8 +21,8 @@ describe('theme engine', () => {
     expect(parseColor('linear-gradient(red, blue)')).toBeNull();
   });
 
-  it('has eight built-in themes that all meet WCAG AA and set every token', () => {
-    expect(BUILT_IN_THEMES).toHaveLength(8);
+  it('has ten built-in themes that all meet WCAG AA and set every token', () => {
+    expect(BUILT_IN_THEMES).toHaveLength(10);
     for (const t of BUILT_IN_THEMES) {
       for (const token of THEME_TOKENS)
         expect(t.tokens[token.name], `${t.id} ${token.name}`).toBeTruthy();
@@ -71,7 +71,7 @@ describe('theme engine', () => {
     expect(vars['--color-accent']).toBe('#2f7cf6');
     expect(vars['--app-background']).toContain('linear-gradient');
     expect(vars['--row-height']).toBe('28px');
-    expect(vars['--radius-m']).toBe('5px');
+    expect(vars['--radius-m']).toBe('10px');
     expect(attrs['data-density']).toBe('compact');
 
     const solid = buildLook({ ...DEFAULT_LOOK, background: 'artwork' }, dark, [], true);
@@ -91,6 +91,28 @@ describe('theme engine', () => {
       white,
     );
     expect(a && contrast(a, white)).toBeGreaterThanOrEqual(3);
-    expect(themeFor({ ...DEFAULT_LOOK, lightTheme: 'gone' }, 'light', []).id).toBe('default-light');
+    expect(themeFor({ ...DEFAULT_LOOK, lightTheme: 'gone' }, 'light', []).id).toBe('aurora');
+  });
+
+  it('moves a look saved before the redesign to the new defaults, keeping real choices', () => {
+    const moved = normaliseLook({
+      lightTheme: 'default-light',
+      darkTheme: 'midnight',
+      accent: '#e8344e',
+      background: 'solid',
+      blur: 30,
+      radius: 0,
+    });
+    expect(moved.version).toBe(DEFAULT_LOOK.version);
+    expect(moved.lightTheme).toBe('aurora');
+    expect(moved.darkTheme).toBe('midnight');
+    expect(moved.accent).toBe(DEFAULT_LOOK.accent);
+    expect(moved.background).toBe('gradient');
+    expect(moved.blur).toBe(DEFAULT_LOOK.blur);
+    expect(moved.radius).toBe(DEFAULT_LOOK.radius);
+    // Once saved under the new version, the old values are choices and stay.
+    const kept = normaliseLook({ version: 2, lightTheme: 'default-light', background: 'solid' });
+    expect(kept.lightTheme).toBe('default-light');
+    expect(kept.background).toBe('solid');
   });
 });

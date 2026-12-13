@@ -325,7 +325,7 @@ function Log() {
   if (!log) return null;
   return (
     <div className="settings-group">
-      <h3>Request Log</h3>
+      <h3>Request log</h3>
       <p className="muted small">
         Every request: when, to whom, what was sent, and what it cost. Keys are never logged.
       </p>
@@ -360,10 +360,10 @@ function Log() {
           className="pill"
           onClick={() => void attempt(api.clearAiLog()).then(() => setLog([]))}
         >
-          Clear Log
+          Clear log
         </button>
         <button className="pill" onClick={() => void attempt(api.clearAiCache())}>
-          Clear Saved Answers
+          Clear saved answers
         </button>
       </div>
     </div>
@@ -375,7 +375,7 @@ function Numbers({ overview, save }: { overview: AiOverview; save: (s: Settings)
   const [error, setError] = useState<string | null>(null);
   return (
     <div className="settings-group">
-      <h3>Every Number</h3>
+      <h3>Every number</h3>
       <p className="muted small">
         Timeouts, token caps, effort, prices per million tokens, the budget. Only values that differ
         from the defaults are saved.
@@ -404,7 +404,7 @@ function Numbers({ overview, save }: { overview: AiOverview; save: (s: Settings)
           }
         }}
       >
-        Save Numbers
+        Save numbers
       </button>
     </div>
   );
@@ -482,7 +482,7 @@ export function AiSettings() {
 
       {setup.on && (
         <div className="settings-group">
-          <h2>Where Should It Run?</h2>
+          <h2>Where should it run?</h2>
           <div className="ai-choices" role="radiogroup" aria-label="Where should it run?">
             {PLACES.map((p) => {
               const unavailable = p.id === 'device' && isAndroid;
@@ -517,7 +517,7 @@ export function AiSettings() {
             onChange={(provider) => answer({ ...setup, provider })}
           />
           <fieldset className="ai-uses">
-            <legend>Use It For</legend>
+            <legend>Use it for</legend>
             {FEATURES.map((f) => (
               <label key={f.id} className="check-row">
                 <input
@@ -596,7 +596,7 @@ export function AiSettings() {
 
       <details className="settings-group">
         <summary>Advanced</summary>
-        <h3>What Leaves This Device</h3>
+        <h3>What leaves this device</h3>
         <ul className="plain-list small">
           {overview.whatIsSent.map((w) => (
             <li key={w}>{w}</li>

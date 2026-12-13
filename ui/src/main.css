@@ -1,4 +1,5 @@
 @import './theme/tokens.css';
+@import './components/ui/ui.css';
 
 *,
 *::before,
@@ -58,6 +59,25 @@ body {
   user-select: none;
 }
 
+/* Film grain over the gradient background, so it doesn't look flat or banded. Themes without
+ * grain set its opacity to 0. */
+:root:not([data-background='solid']) body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain-image);
+  opacity: var(--grain-opacity, 0);
+  mix-blend-mode: overlay;
+}
+
+/* Durations and track times don't jitter while they count. */
+.tabular,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -93,8 +113,8 @@ html {
 
 h1 {
   font-size: var(--font-size-700);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
   margin: 0;
 }
 
@@ -175,15 +195,19 @@ h1 {
   padding: var(--space-4) var(--space-3);
   background: var(--color-surface-glass);
   backdrop-filter: blur(var(--blur-glass)) saturate(180%);
-  border-right: 1px solid var(--color-separator);
+  /* Depth from glass and a soft edge, not a line. */
+  box-shadow:
+    inset -1px 0 0 var(--color-glass-edge),
+    var(--shadow-soft);
   overflow-y: auto;
   position: relative;
+  z-index: 1;
 }
 
 .sidebar h3 {
-  margin: var(--space-4) var(--space-2) var(--space-1);
-  font-size: var(--font-size-100);
-  font-weight: 600;
+  margin: var(--space-4) var(--space-3) var(--space-1);
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
 }
 
@@ -196,24 +220,40 @@ h1 {
 .nav-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-3);
   width: 100%;
-  padding: 6px var(--space-2);
-  border-radius: var(--radius-s);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
   text-align: left;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
 }
 
+/* Quiet icons; only the current page's is in the accent. */
 .nav-item svg {
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .nav-item:hover {
   background: var(--color-hover);
 }
 
+.nav-item:active {
+  scale: var(--press-scale);
+}
+
 .nav-item.active {
-  background: var(--color-selected);
-  font-weight: 600;
+  background: var(--color-surface-raised);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+  font-weight: var(--font-weight-semibold);
+}
+
+.nav-item.active svg {
+  color: var(--color-accent);
 }
 
 .nav-row {
@@ -233,10 +273,11 @@ h1 {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 5px var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-2);
-  border-radius: var(--radius-s);
-  background: var(--color-selected);
+  border-radius: var(--radius-pill);
+  background: var(--color-badge);
   color: var(--color-text-secondary);
 }
 
@@ -265,15 +306,22 @@ h1 {
 .icon-button {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-pill);
   color: var(--color-text);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
+}
+
+.icon-button:active:not(:disabled) {
+  scale: var(--press-scale);
 }
 
 .icon-button.small {
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   color: var(--color-text-secondary);
 }
 
@@ -293,26 +341,44 @@ h1 {
 .pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  padding: 7px 18px;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-5);
   border-radius: var(--radius-pill);
-  background: var(--color-badge);
-  color: var(--color-accent);
-  font-weight: 600;
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  transition:
+    scale var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
 }
 
 .pill.primary {
-  background: var(--color-accent);
+  background: var(--gradient-accent);
   color: var(--color-accent-text);
+  box-shadow: var(--shadow-float);
 }
 
-.pill:hover:not(:disabled) {
-  filter: brightness(1.06);
+.pill:hover:not(:disabled, .primary) {
+  background: var(--color-surface-raised);
+}
+
+.pill.primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.pill:active:not(:disabled) {
+  scale: var(--press-scale);
 }
 
 .text-button {
   color: var(--color-accent);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .link {
@@ -328,7 +394,7 @@ h1 {
 }
 
 .title {
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .subtitle {
@@ -376,13 +442,13 @@ input[type='range'] {
 
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: var(--color-bg);
+  background: var(--color-knob);
   box-shadow:
     0 0 0 1px var(--color-separator),
-    0 1px 3px rgb(0 0 0 / 25%);
+    var(--shadow-knob);
 }
 
 /* ---------- artwork ---------- */
@@ -413,7 +479,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .artwork img[data-fade] {
   position: relative;
-  animation: art-in 260ms ease-out;
+  animation: art-in var(--duration-normal) var(--ease-standard);
 }
 
 @keyframes art-in {
@@ -427,21 +493,51 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .artwork-placeholder {
+  --tone-a: var(--color-mood-stress);
+  --tone-b: var(--color-mood-distraction);
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  color: var(--color-text-secondary);
+  /* A grainy gradient from the mood colours, never a grey box. */
+  background:
+    radial-gradient(circle at 25% 20%, var(--tone-b), transparent 65%),
+    linear-gradient(150deg, var(--tone-a), var(--tone-b));
+  color: var(--color-mood-text);
+}
+
+.artwork-placeholder svg {
+  opacity: 0.45;
+}
+
+.artwork-placeholder[data-tone='1'] {
+  --tone-a: var(--color-mood-calm);
+  --tone-b: var(--color-mood-stress);
+}
+
+.artwork-placeholder[data-tone='2'] {
+  --tone-a: var(--color-mood-distraction);
+  --tone-b: var(--color-mood-sunny);
+}
+
+.artwork-placeholder[data-tone='3'] {
+  --tone-a: var(--color-mood-focus);
+  --tone-b: var(--color-mood-calm);
+}
+
+.artwork-placeholder[data-tone='4'] {
+  --tone-a: var(--color-mood-sunny);
+  --tone-b: var(--color-mood-distraction);
 }
 
 .quality-badge {
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-pill);
   background: var(--color-badge);
   color: var(--color-text-secondary);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: 0.02em;
   white-space: nowrap;
   vertical-align: middle;
@@ -494,8 +590,8 @@ input[type='range']::-webkit-slider-thumb {
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 55%);
-  color: #fff;
+  background: var(--color-scrim);
+  color: var(--color-on-art);
   opacity: 0;
   transition: opacity var(--duration-fast);
 }
@@ -541,12 +637,12 @@ input[type='range']::-webkit-slider-thumb {
 
 .app[data-phone] .card-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) 14px;
+  gap: var(--space-4) var(--space-3);
 }
 
 /* Shelves on a phone: cards scroll sideways in step, starting at the page margin. */
 .app[data-phone] .card-row {
-  gap: 14px;
+  gap: var(--space-3);
   scroll-snap-type: x mandatory;
   scroll-padding: 0 var(--space-6);
 }
@@ -719,7 +815,7 @@ input[type='range']::-webkit-slider-thumb {
   width: 6px;
   cursor: col-resize;
   touch-action: none;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
 }
 
 .song-head > div:hover .column-resize {
@@ -741,7 +837,7 @@ input[type='range']::-webkit-slider-thumb {
   top: 0;
   left: 0;
   right: 0;
-  font-size: 13px;
+  font-size: var(--font-size-100);
 }
 
 .song-row > div {
@@ -761,7 +857,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .song-row.playing .c-title {
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .song-row.selected.playing .c-title {
@@ -783,7 +879,7 @@ input[type='range']::-webkit-slider-thumb {
 .loading-cell {
   grid-column: 1 / -1;
   height: 10px;
-  border-radius: 5px;
+  border-radius: var(--radius-s);
   background: var(--color-placeholder);
   opacity: 0.5;
 }
@@ -819,7 +915,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .artist-item.active {
   background: var(--color-selected);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .artist-detail {
@@ -940,7 +1036,7 @@ input[type='range']::-webkit-slider-thumb {
   padding: 0 var(--space-4);
   background: var(--color-surface-glass);
   backdrop-filter: blur(var(--blur-glass)) saturate(180%);
-  border-top: 1px solid var(--color-separator);
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
 }
 
 .now-playing {
@@ -1008,12 +1104,12 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .bit-perfect {
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 1px var(--space-1);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--color-accent);
   color: var(--color-accent);
-  font-size: 10px;
-  font-weight: 600;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 
@@ -1039,8 +1135,8 @@ input[type='range']::-webkit-slider-thumb {
 
 .popover-title {
   margin: var(--space-1) var(--space-2) var(--space-2);
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-semibold);
 }
 
 .popover p {
@@ -1096,7 +1192,7 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .small {
-  font-size: 11px;
+  font-size: var(--font-size-75);
 }
 
 /* ---------- queue ---------- */
@@ -1200,7 +1296,7 @@ input[type='range']::-webkit-slider-thumb {
   justify-content: space-between;
   gap: var(--space-3);
   width: 100%;
-  padding: 5px var(--space-3);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-s);
   text-align: left;
 }
@@ -1239,15 +1335,19 @@ input[type='range']::-webkit-slider-thumb {
   flex: none;
   margin-bottom: var(--space-4);
   padding: var(--space-4);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 .settings-group h2,
 .dsp-heading h2 {
   margin: 0 0 var(--space-2);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
 }
 
 .settings-group > p,
@@ -1267,14 +1367,14 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .segmented button {
-  padding: 4px 14px;
+  padding: var(--space-1) var(--space-3);
   border-radius: calc(var(--radius-s) - 2px);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .segmented button.on {
   background: var(--color-bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  box-shadow: var(--shadow-control);
 }
 
 /* The moving highlight (components/SegmentLens.tsx) takes over from the selected button's own. */
@@ -1298,19 +1398,19 @@ input[type='range']::-webkit-slider-thumb {
   left: 0;
   border-radius: calc(var(--radius-s) - 2px);
   background: var(--color-bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  box-shadow: var(--shadow-control);
   pointer-events: none;
   transition:
-    transform 380ms var(--ease-spring),
-    width 380ms var(--ease-spring),
-    scale 140ms ease-out;
+    transform var(--duration-slow) var(--ease-spring),
+    width var(--duration-slow) var(--ease-spring),
+    scale var(--duration-fast) var(--ease-standard);
 }
 
 .segment-lens[data-reaching] {
   transition:
-    transform 140ms ease-out,
-    width 140ms ease-out,
-    scale 140ms ease-out;
+    transform var(--duration-fast) var(--ease-standard),
+    width var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
   scale: 1 0.88;
 }
 
@@ -1393,7 +1493,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .eq-curve text {
   fill: var(--color-text-secondary);
-  font-size: 10px;
+  font-size: var(--font-size-75);
 }
 
 .eq-curve polyline {
@@ -1414,7 +1514,7 @@ input[type='range']::-webkit-slider-thumb {
   flex-direction: column;
   align-items: center;
   gap: var(--space-1);
-  font-size: 11px;
+  font-size: var(--font-size-75);
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -1443,8 +1543,8 @@ input[type='range']::-webkit-slider-thumb {
 .peq th {
   padding: var(--space-1);
   text-align: left;
-  font-size: 11px;
-  font-weight: 500;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text-secondary);
 }
 
@@ -1508,7 +1608,7 @@ input[type='range']::-webkit-slider-thumb {
   align-items: center;
   gap: var(--space-1);
   margin: 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .verdict.good {
@@ -1552,7 +1652,7 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .mini-text .title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .mini-text .subtitle {
@@ -1581,13 +1681,13 @@ input[type='range']::-webkit-slider-thumb {
 
 .now-playing-view {
   /* Light text over the artwork's colours, whatever the app theme. */
-  --color-text: #fff;
-  --color-text-secondary: rgb(255 255 255 / 70%);
+  --color-text: var(--color-on-art);
+  --color-text-secondary: var(--color-on-art-secondary);
   --color-selected: rgb(255 255 255 / 25%);
   --color-hover: rgb(255 255 255 / 12%);
   --color-badge: rgb(255 255 255 / 15%);
   --color-separator: rgb(255 255 255 / 15%);
-  --color-accent: #fff;
+  --color-accent: var(--color-on-art);
 
   position: fixed;
   inset: 0;
@@ -1596,7 +1696,7 @@ input[type='range']::-webkit-slider-thumb {
   flex-direction: column;
   overflow: hidden;
   color: var(--color-text);
-  background: #222;
+  background: var(--color-bg);
   animation: np-in var(--duration-normal) var(--ease-spring);
 }
 
@@ -1627,7 +1727,7 @@ input[type='range']::-webkit-slider-thumb {
   height: 60%;
   border-radius: 50%;
   opacity: 0.9;
-  animation: np-drift 26s ease-in-out infinite alternate;
+  animation: np-drift calc(var(--duration-ambient) * 2.6) ease-in-out infinite alternate;
 }
 
 .np-blob.b0 {
@@ -1638,14 +1738,14 @@ input[type='range']::-webkit-slider-thumb {
 .np-blob.b1 {
   top: 10%;
   right: 0;
-  animation-duration: 31s;
+  animation-duration: calc(var(--duration-ambient) * 3.1);
   animation-delay: -7s;
 }
 
 .np-blob.b2 {
   bottom: 0;
   left: 15%;
-  animation-duration: 37s;
+  animation-duration: calc(var(--duration-ambient) * 3.7);
   animation-delay: -15s;
 }
 
@@ -1654,7 +1754,7 @@ input[type='range']::-webkit-slider-thumb {
   bottom: 5%;
   width: 45%;
   height: 45%;
-  animation-duration: 29s;
+  animation-duration: calc(var(--duration-ambient) * 2.9);
   animation-delay: -22s;
 }
 
@@ -1714,7 +1814,7 @@ input[type='range']::-webkit-slider-thumb {
 .np-art {
   width: min(calc(52vh * var(--np-art-scale, 1)), calc(480px * var(--np-art-scale, 1)), 80%);
   aspect-ratio: 1;
-  transition: transform 520ms var(--ease-spring);
+  transition: transform var(--duration-slow) var(--ease-spring);
 }
 
 .np-art.paused {
@@ -1725,7 +1825,7 @@ input[type='range']::-webkit-slider-thumb {
   width: 100% !important;
   height: 100% !important;
   border-radius: var(--radius-m);
-  box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+  box-shadow: var(--shadow-hero);
 }
 
 .np-info {
@@ -1735,7 +1835,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .np-info h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--font-size-500);
 }
 
 .np-info p {
@@ -1747,10 +1847,35 @@ input[type='range']::-webkit-slider-thumb {
   width: min(calc(52vh * var(--np-art-scale, 1)), calc(480px * var(--np-art-scale, 1)), 80%);
 }
 
+/* The controls sit together on a frosted glass panel under the artwork. */
+.np-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: min(calc(52vh * var(--np-art-scale, 1)), calc(480px * var(--np-art-scale, 1)), 80%);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-on-art) 12%, transparent);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-on-art) 22%, transparent),
+    var(--shadow-float);
+}
+
+.np-controls > .scrubber {
+  width: 100%;
+}
+
+:root[data-reduce-transparency] .np-controls {
+  background: var(--color-scrim);
+  backdrop-filter: none;
+}
+
 .np-transport {
   display: flex;
   align-items: center;
-  gap: 40px;
+  gap: var(--space-8);
 }
 
 /* Title and artist with the "More" button beside them. */
@@ -1813,8 +1938,8 @@ input[type='range']::-webkit-slider-thumb {
 
 .lyrics li {
   margin: var(--space-3) 0;
-  font-size: 26px;
-  font-weight: 700;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
   line-height: 1.25;
 }
 
@@ -2014,8 +2139,8 @@ kbd {
   z-index: 60;
   display: grid;
   place-items: center;
-  background: rgb(0 0 0 / 35%);
-  animation: fade-in var(--duration-normal) ease-out;
+  background: var(--color-scrim);
+  animation: fade-in var(--duration-normal) var(--ease-standard);
 }
 
 @keyframes fade-in {
@@ -2085,7 +2210,7 @@ kbd {
 .tabs button.on {
   color: var(--color-text);
   border-bottom-color: var(--color-accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .sheet-body {
@@ -2178,7 +2303,7 @@ kbd {
 
 .all-tags th {
   text-align: left;
-  font-weight: normal;
+  font-weight: var(--font-weight-regular);
   padding-right: var(--space-3);
   white-space: nowrap;
   vertical-align: top;
@@ -2241,7 +2366,7 @@ kbd {
 
 .toast-action {
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .history-list {
@@ -2294,7 +2419,7 @@ kbd {
 
 .table-editor th {
   text-align: left;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-100);
   color: var(--color-text-secondary);
   padding: 0 var(--space-1) var(--space-1);
@@ -2387,7 +2512,7 @@ kbd {
 }
 
 .changes-list .song {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .picture-list {
@@ -2492,8 +2617,8 @@ kbd {
   inset: 10px 40% 10px 10px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
-  font-weight: 600;
+  border-radius: var(--radius-s);
+  font-weight: var(--font-weight-semibold);
 }
 
 .theme-swatch > span:last-child {
@@ -2579,7 +2704,7 @@ kbd {
 
 .token-group legend {
   margin-bottom: var(--space-2);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .token-row {
@@ -2604,7 +2729,7 @@ kbd {
 }
 
 .contrast-warning {
-  color: #c77700;
+  color: var(--color-warning);
 }
 
 .contrast-ok {
@@ -2723,7 +2848,7 @@ kbd {
 }
 
 :root[data-player$='compact'] .player-bar .scrubber .time {
-  font-size: 11px;
+  font-size: var(--font-size-75);
 }
 
 :root[data-player$='compact'] .player-bar .icon-button.play svg {
@@ -2739,7 +2864,7 @@ kbd {
 .segmented.icons button {
   display: grid;
   place-items: center;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .album-list {
@@ -2886,7 +3011,7 @@ kbd {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--font-size-75);
   resize: vertical;
   tab-size: 2;
 }
@@ -2904,7 +3029,7 @@ kbd {
 
 .shortcut-key.recording {
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ---------- workspace and dock (components/Dock.tsx) ---------- */
@@ -3095,7 +3220,7 @@ kbd {
 
 .info-panel .path {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--font-size-75);
 }
 
 .signal-panel {
@@ -3119,7 +3244,7 @@ kbd {
 }
 
 .dock-header .tabs button {
-  padding-inline: 6px;
+  padding-inline: var(--space-1);
   font-size: var(--font-size-100);
 }
 
@@ -3128,7 +3253,7 @@ kbd {
 }
 
 .dock .lyrics li {
-  font-size: 18px;
+  font-size: var(--font-size-300);
 }
 
 .dock .lyrics.empty {
@@ -3146,7 +3271,7 @@ kbd {
 }
 
 .song-row .c-group {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ---------- column browser ---------- */
@@ -3266,8 +3391,12 @@ kbd {
   margin: var(--space-4) 0;
   padding: var(--space-4);
   border: 1px solid var(--color-separator);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 .pairing-code,
@@ -3278,7 +3407,7 @@ kbd {
 
 .pairing-code {
   font-size: var(--font-size-700);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   user-select: all;
 }
 
@@ -3293,7 +3422,7 @@ kbd {
 }
 
 .online-dot[data-on] {
-  background: #30d158;
+  background: var(--color-success);
 }
 
 .link-button {
@@ -3322,7 +3451,7 @@ kbd {
 }
 
 .error-text {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .error-text::before {
@@ -3398,12 +3527,12 @@ kbd {
 .nav-badge {
   margin-left: auto;
   min-width: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-s);
   background: var(--color-accent);
   color: var(--color-accent-text);
-  font-size: 11px;
-  font-weight: 600;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-semibold);
   line-height: 18px;
   text-align: center;
 }
@@ -3425,8 +3554,12 @@ kbd {
   margin: var(--space-3) 0;
   padding: var(--space-4);
   border: 1px solid var(--color-separator);
-  border-radius: var(--radius-m);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 .folder-setup p {
@@ -3461,7 +3594,7 @@ kbd {
   display: flex;
   flex-direction: column;
   /* Room for the dock (player and tabs) floating over the bottom of the page. */
-  padding-bottom: var(--dock-height, 120px);
+  padding-bottom: var(--dock-height, var(--space-12));
 }
 
 .app[data-phone] {
@@ -3475,7 +3608,7 @@ kbd {
 }
 
 .app[data-phone] .view-header h1 {
-  font-size: 28px;
+  font-size: var(--font-size-700);
 }
 
 .phone-top {
@@ -3517,10 +3650,10 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   min-height: 48px;
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-75);
 }
 
 .phone-tabs button span {
@@ -3534,6 +3667,34 @@ kbd {
   color: var(--color-accent);
 }
 
+/* Glass and solid panels: the tab bar floats as a frosted pill, and the current tab has its
+ * own raised pill as well as the accent (liquid glass has its own lens). */
+:root:not([data-panels='liquid']) .phone-tabs {
+  margin: 0 var(--space-3) calc(env(safe-area-inset-bottom, 0px) + var(--space-2));
+  padding: var(--space-1);
+  border-top: none;
+  border-radius: var(--radius-pill);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-float);
+}
+
+:root:not([data-panels='liquid']) .phone-tabs button {
+  border-radius: var(--radius-pill);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
+}
+
+:root:not([data-panels='liquid']) .phone-tabs button:active {
+  scale: var(--press-scale);
+}
+
+:root:not([data-panels='liquid']) .phone-tabs button.on {
+  background: var(--color-accent-soft);
+  font-weight: var(--font-weight-semibold);
+}
+
 .phone-player {
   position: relative;
   margin: 0 var(--space-2) var(--space-2);
@@ -3545,7 +3706,7 @@ kbd {
   border-radius: var(--radius-l);
   background: var(--color-surface-glass);
   backdrop-filter: blur(var(--blur-glass)) saturate(180%);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-float);
   cursor: pointer;
   touch-action: none;
 }
@@ -3559,7 +3720,7 @@ kbd {
 
 .phone-player[data-style='minimal'] {
   align-self: flex-end;
-  padding: 6px;
+  padding: var(--space-1);
   border-radius: var(--radius-pill);
 }
 
@@ -3585,12 +3746,12 @@ kbd {
 }
 
 .phone-player-text .title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .phone-player-text .subtitle {
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-100);
 }
 
 .phone-player-progress {
@@ -3601,7 +3762,7 @@ kbd {
   height: 2px;
   background: var(--color-accent);
   transform-origin: left center;
-  transition: transform 250ms linear;
+  transition: transform var(--duration-normal) linear;
 }
 
 .phone-search {
@@ -3617,17 +3778,77 @@ kbd {
   min-height: 44px;
   padding: 0 var(--space-3);
   border-radius: var(--radius-m);
-  font-size: 16px;
-}
-
-.search-help {
-  margin: var(--space-3) var(--space-6);
+  font-size: var(--font-size-300);
 }
 
 .library-list {
   list-style: none;
-  margin: 0 var(--space-6) var(--space-4);
+  margin: 0 var(--space-6) var(--space-6);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(var(--blur));
+}
+
+.library-list li:last-child .library-row {
+  border-bottom: 0;
+}
+
+.library-tiles {
+  list-style: none;
+  margin: 0 var(--space-6) var(--space-8);
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.library-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 104px;
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+  text-align: start;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.library-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain-image);
+  opacity: var(--grain-opacity);
+  pointer-events: none;
+}
+
+.library-tile:active {
+  transform: scale(var(--press-scale));
+}
+
+.library-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-knob);
+  color: var(--color-mood-text);
+}
+
+.library-tile-label {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
 }
 
 .library-row {
@@ -3638,12 +3859,12 @@ kbd {
   min-height: 52px;
   padding: 0 var(--space-1);
   border-bottom: 1px solid var(--color-separator);
-  font-size: 17px;
+  font-size: var(--font-size-300);
   text-align: left;
 }
 
 .library-row svg:first-child {
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .library-row span {
@@ -3666,7 +3887,7 @@ kbd {
 .np-grab span {
   width: 40px;
   height: 5px;
-  border-radius: 3px;
+  border-radius: var(--radius-pill);
   background: rgb(255 255 255 / 45%);
 }
 
@@ -3685,7 +3906,7 @@ kbd {
 }
 
 .app[data-phone] .album-hero-text h1 {
-  font-size: 26px;
+  font-size: var(--font-size-500);
 }
 
 /* Now Playing on a phone: a large cover; lyrics or the queue take the screen, with the controls
@@ -3732,7 +3953,7 @@ kbd {
 
 .app[data-phone] .song-row .c-title .subtitle {
   color: var(--color-text-secondary);
-  font-size: 13px;
+  font-size: var(--font-size-100);
 }
 
 /* ---- Liquid glass on the phone (hooks/useGlass.ts, D58) ----
@@ -3761,7 +3982,7 @@ kbd {
 
 /* Pages run under the dock; their ends scroll clear of it. */
 :root[data-panels='liquid'] .app[data-phone] .phone-main .scroll {
-  padding-bottom: calc(var(--dock-height, 140px) + var(--space-4));
+  padding-bottom: calc(var(--dock-height, var(--space-12)) + var(--space-4));
   scroll-padding-bottom: var(--dock-height, 140px);
 }
 
@@ -3787,7 +4008,7 @@ kbd {
   box-shadow:
     inset 0 1px 0 var(--glass-rim),
     inset 0 -1px 1px rgb(255 255 255 / 10%),
-    0 8px 28px rgb(0 0 0 / 22%),
+    var(--shadow-float),
     0 1px 3px rgb(0 0 0 / 12%);
 }
 
@@ -3811,7 +4032,7 @@ kbd {
   --dock-width: min(calc(100vw - 2 * var(--edge)), 520px);
   --side: calc((100vw - var(--dock-width)) / 2);
   --tabs-full: calc(var(--dock-width) - var(--search-room));
-  --glide: 460ms var(--ease-spring);
+  --glide: var(--duration-slow) var(--ease-spring);
 
   /* Two rows always: the voice button keeps the upper row even with nothing playing. */
   height: calc(var(--base) + 2 * var(--bar) + 10px);
@@ -3845,15 +4066,15 @@ kbd {
   border-radius: var(--radius-pill);
   /* Opening: the player rises out of the way first. */
   transition:
-    width 420ms var(--ease-spring) 140ms,
-    scale 320ms var(--ease-spring);
+    width var(--duration-slow) var(--ease-spring) var(--duration-fast),
+    scale var(--duration-slow) var(--ease-spring);
 }
 
 :root[data-panels='liquid'] .phone-dock .phone-tabs[data-collapsed] {
   width: var(--bar);
   transition:
-    width 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    scale 320ms var(--ease-spring);
+    width var(--duration-normal) var(--ease-standard),
+    scale var(--duration-slow) var(--ease-spring);
 }
 
 /* The row keeps its full width while the capsule narrows; it slides so the current tab sits in
@@ -3872,11 +4093,11 @@ kbd {
   position: relative;
   z-index: 1;
   min-height: 54px;
-  padding: 5px 0;
-  font-size: 10.5px;
-  font-weight: 500;
+  padding: var(--space-1) 0;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-medium);
   color: var(--color-text);
-  transition: opacity 220ms;
+  transition: opacity var(--duration-normal);
 }
 
 :root[data-panels='liquid'] .phone-dock .phone-tabs button.on {
@@ -3889,7 +4110,7 @@ kbd {
 
 :root[data-panels='liquid'] .phone-dock .phone-tabs button span {
   /* Opening, the labels wait for the bar to widen; closing, they go at once. */
-  transition: opacity 200ms 260ms;
+  transition: opacity var(--duration-normal) var(--duration-normal);
 }
 
 :root[data-panels='liquid'] .phone-dock .phone-tabs button svg {
@@ -3899,7 +4120,7 @@ kbd {
 :root[data-panels='liquid'] .phone-dock .phone-tabs[data-collapsed] button span {
   opacity: 0;
   transition-delay: 0ms;
-  transition-duration: 120ms;
+  transition-duration: var(--duration-fast);
 }
 
 /* Collapsed, the icon drops to the middle of the circle where the label was. */
@@ -3915,31 +4136,31 @@ kbd {
   border-radius: var(--radius-pill);
   background: var(--lens-tint);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 25%),
+    inset 0 1px 0 var(--color-glass-edge),
     inset 0 -1px 0 rgb(255 255 255 / 6%);
   transition:
-    transform 400ms var(--ease-spring),
-    width 400ms var(--ease-spring),
-    scale 300ms var(--ease-spring),
-    opacity 200ms,
-    background-color 200ms;
+    transform var(--duration-slow) var(--ease-spring),
+    width var(--duration-slow) var(--ease-spring),
+    scale var(--duration-normal) var(--ease-spring),
+    opacity var(--duration-normal),
+    background-color var(--duration-normal);
 }
 
 /* Changing tab, the lens first reaches across to the new tab, thinning a little as it
  * stretches, then lets go of the old one. It never leaves the row. */
 .phone-tab-lens[data-reaching] {
   transition:
-    transform 150ms ease-out,
-    width 150ms ease-out,
-    scale 150ms ease-out;
+    transform var(--duration-fast) var(--ease-standard),
+    width var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
   scale: 1 0.9;
 }
 
 /* Held and dragged, it brightens into a clear lens, swelling only as far as the bar allows. */
 .phone-tab-lens[data-dragging] {
   transition:
-    scale 260ms var(--ease-spring),
-    background-color 200ms;
+    scale var(--duration-normal) var(--ease-spring),
+    background-color var(--duration-normal);
   scale: 1.03 1.06;
   background: rgb(255 255 255 / 18%);
   box-shadow:
@@ -3963,16 +4184,16 @@ kbd {
   height: var(--bar);
   margin: 0;
   min-width: 0;
-  padding: 6px 10px 6px 6px;
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
   border: 0;
   border-radius: var(--radius-pill);
   will-change: translate;
   /* Opening: rise first, then widen, so it never sweeps across Search. */
   transition:
-    translate 340ms var(--ease-spring),
-    left 380ms var(--ease-spring) 120ms,
-    right 380ms var(--ease-spring) 120ms,
-    scale 420ms var(--ease-spring);
+    translate var(--duration-slow) var(--ease-spring),
+    left var(--duration-slow) var(--ease-spring) var(--duration-fast),
+    right var(--duration-slow) var(--ease-spring) var(--duration-fast),
+    scale var(--duration-slow) var(--ease-spring);
 }
 
 :root[data-panels='liquid'] .phone-dock .phone-player .artwork {
@@ -3990,10 +4211,10 @@ kbd {
   translate: 0 0;
   /* Collapsing: narrow first (clear of Search), then drop once the tabs have shrunk. */
   transition:
-    left 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    right 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    translate 380ms var(--ease-spring) 180ms,
-    scale 420ms var(--ease-spring);
+    left var(--duration-normal) var(--ease-standard),
+    right var(--duration-normal) var(--ease-standard),
+    translate var(--duration-slow) var(--ease-spring) var(--duration-fast),
+    scale var(--duration-slow) var(--ease-spring);
 }
 
 .phone-search-button {
@@ -4070,16 +4291,16 @@ kbd {
     transparent 110px
   );
   opacity: 0;
-  transition: opacity 450ms;
+  transition: opacity var(--duration-slow);
 }
 
 :root[data-panels='liquid'] .glass-lit[data-pressed]::after {
   opacity: 1;
-  transition-duration: 90ms;
+  transition-duration: var(--duration-fast);
 }
 
 :root[data-panels='liquid'] .glass-lit {
-  transition: scale 320ms var(--ease-spring);
+  transition: scale var(--duration-slow) var(--ease-spring);
 }
 
 :root[data-panels='liquid'] .glass-lit[data-pressed] {
@@ -4116,22 +4337,22 @@ kbd {
   backdrop-filter: blur(24px) saturate(180%);
   min-width: 220px;
   max-width: calc(100vw - 2 * var(--space-4));
-  padding: 6px;
-  border-radius: 22px;
+  padding: var(--space-1);
+  border-radius: var(--radius-l);
   border: 0;
 }
 
 .app[data-phone] .context-menu button {
   min-height: 46px;
   padding: 0 var(--space-4);
-  border-radius: 16px;
-  font-size: 16px;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-300);
 }
 
 .app[data-phone] .select-button {
   min-height: 38px;
   padding: 0 var(--space-3) 0 var(--space-4);
-  font-size: 15px;
+  font-size: var(--font-size-200);
 }
 
 .menu-check {
@@ -4145,12 +4366,12 @@ kbd {
 
 /* Phone grids: compact two-line captions under the artwork. */
 .app[data-phone] .album-card .title {
-  margin-top: 6px;
-  font-size: 15px;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-200);
 }
 
 .app[data-phone] .album-card .subtitle {
-  font-size: 13px;
+  font-size: var(--font-size-100);
 }
 
 .app[data-phone] .album-card :is(.title, .subtitle) {
@@ -4200,7 +4421,7 @@ kbd {
 }
 
 .app[data-phone] .np-art .artwork {
-  border-radius: 14px;
+  border-radius: var(--radius-m);
 }
 
 .app[data-phone] .np-info {
@@ -4208,14 +4429,14 @@ kbd {
 }
 
 .app[data-phone] .np-info h1 {
-  font-size: 22px;
+  font-size: var(--font-size-500);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .app[data-phone] .np-info p {
-  font-size: 17px;
+  font-size: var(--font-size-300);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4223,8 +4444,13 @@ kbd {
 
 .app[data-phone] .np-transport {
   justify-content: space-evenly;
-  width: var(--np-width);
+  width: 100%;
   gap: 0;
+}
+
+.app[data-phone] .np-controls {
+  width: var(--np-width);
+  padding: var(--space-3) var(--space-2);
 }
 
 .app[data-phone] .np-transport .icon-button {
@@ -4267,7 +4493,7 @@ kbd {
 
 :root[data-panels] .app[data-phone] .now-playing-view .np-panel-toggles .icon-button.active {
   background-color: rgb(255 255 255 / 85%);
-  color: #111;
+  color: var(--color-mood-text);
 }
 
 /* Glass in Now Playing: clear and light over the artwork's colours. */
@@ -4275,8 +4501,8 @@ kbd {
   background-color: rgb(255 255 255 / 14%);
   backdrop-filter: blur(calc(var(--blur-glass) * 0.4)) saturate(160%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 35%),
-    0 6px 20px rgb(0 0 0 / 18%);
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 :root[data-panels='liquid'][data-refraction] .app[data-phone] .now-playing-view .np-play {
@@ -4292,10 +4518,10 @@ kbd {
 /* The lyrics and the queue: a rounded glass card. */
 .app[data-phone] .np-body.with-panel .np-panel {
   overflow: hidden;
-  border-radius: 26px;
+  border-radius: var(--radius-xl);
   background: rgb(255 255 255 / 8%);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 1px 0 var(--color-glass-edge),
     inset 0 -1px 0 rgb(255 255 255 / 6%);
 }
 
@@ -4317,7 +4543,7 @@ kbd {
 }
 
 .app[data-phone] .now-playing-view .queue-panel :is(li, .queue-row) {
-  border-radius: 14px;
+  border-radius: var(--radius-m);
 }
 
 /* ---- One rounded language on the phone (and with liquid glass anywhere) ----
@@ -4354,7 +4580,7 @@ kbd {
   min-height: 42px;
   padding: 0 var(--space-3);
   border: 1px solid var(--color-separator);
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   background: var(--color-surface);
   color: var(--color-text);
   font: inherit;
@@ -4391,24 +4617,25 @@ kbd {
 }
 
 .app[data-phone] .ai-status {
-  border-radius: 14px;
+  border-radius: var(--radius-m);
 }
 
 .app[data-phone] .phone-search input {
+  min-height: 48px;
   border-radius: var(--radius-pill);
   padding: 0 var(--space-4);
 }
 
 .app[data-phone] .settings-group {
-  border-radius: 22px;
+  border-radius: var(--radius-l);
 }
 
 .app[data-phone] .song-row {
-  border-radius: 12px;
+  border-radius: var(--radius-s);
 }
 
 .app[data-phone] .pill {
-  min-height: 38px;
+  min-height: 48px;
   padding: 0 var(--space-4);
 }
 
@@ -4424,10 +4651,10 @@ kbd {
     .np-play
   ) {
   transition:
-    scale 420ms var(--ease-spring),
-    background-color 150ms,
-    color 150ms,
-    opacity 150ms;
+    scale var(--duration-slow) var(--ease-spring),
+    background-color var(--duration-fast),
+    color var(--duration-fast),
+    opacity var(--duration-fast);
 }
 
 .app[data-phone]
@@ -4438,7 +4665,7 @@ kbd {
     .np-play
   ):active {
   scale: 0.94;
-  transition-duration: 90ms;
+  transition-duration: var(--duration-fast);
 }
 
 /* Long rows give less, or they'd seem to fall away. */
@@ -4449,7 +4676,7 @@ kbd {
 
 .app[data-phone] .segmented button:active {
   scale: 0.92;
-  transition: scale 90ms;
+  transition: scale var(--duration-fast);
 }
 
 .app[data-phone] .scroll {
@@ -4494,19 +4721,23 @@ kbd {
   gap: var(--space-4);
   margin: 0 var(--space-6) var(--space-4);
   padding: var(--space-3);
-  border-radius: 22px;
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 :root[data-panels='liquid'] .album-of-the-day {
   background: color-mix(in srgb, var(--color-surface-glass) 70%, transparent);
   box-shadow:
     inset 0 1px 0 var(--glass-rim),
-    0 8px 24px rgb(0 0 0 / 14%);
+    var(--shadow-soft);
 }
 
 .aotd-art .artwork {
-  border-radius: 14px;
+  border-radius: var(--radius-m);
   box-shadow: var(--shadow-artwork);
 }
 
@@ -4526,8 +4757,8 @@ kbd {
 }
 
 .aotd-text .title {
-  font-size: 18px;
-  font-weight: 700;
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-bold);
 }
 
 .aotd-text .pill {
@@ -4535,39 +4766,11 @@ kbd {
 }
 
 .aotd-label {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-bold);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-accent);
-}
-
-.mix-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 170px;
-  flex: none;
-}
-
-.mix-card .subtitle {
-  font-size: 12px;
-  line-height: 1.3;
-}
-
-.mix-card .play-overlay {
-  /* Top corner: the bottom of the cover carries the title. */
-  top: var(--space-2);
-  bottom: auto;
-  left: auto;
-  right: var(--space-2);
-}
-
-.mix-card:hover .play-overlay,
-.mix-card:has(:focus-visible) .play-overlay,
-.app[data-phone] .mix-card .play-overlay {
-  opacity: 1;
 }
 
 /* A mix's cover: a square of four artworks under a wash of colour, with the title on it. */
@@ -4593,24 +4796,28 @@ kbd {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(160deg, var(--mix-tint, rgb(232 52 78 / 55%)), transparent 55%),
-    linear-gradient(transparent 40%, rgb(0 0 0 / 65%));
+    linear-gradient(
+      160deg,
+      var(--mix-tint, color-mix(in srgb, var(--color-mood-distraction) 70%, transparent)),
+      transparent 55%
+    ),
+    linear-gradient(transparent 40%, var(--color-scrim));
 }
 
 .mix-cover[data-mix='forgotten'] {
-  --mix-tint: rgb(255 140 60 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-sunny) 70%, transparent);
 }
 
 .mix-cover[data-mix='deep-cuts'] {
-  --mix-tint: rgb(90 110 255 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-calm) 70%, transparent);
 }
 
 .mix-cover[data-mix='on-this-day'] {
-  --mix-tint: rgb(40 190 150 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-focus) 70%, transparent);
 }
 
 .mix-cover[data-mix='daypart'] {
-  --mix-tint: rgb(200 80 220 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-stress) 70%, transparent);
 }
 
 .mix-cover-title {
@@ -4619,15 +4826,15 @@ kbd {
   right: 12px;
   bottom: 10px;
   z-index: 1;
-  color: #fff;
-  font-size: 17px;
-  font-weight: 800;
+  color: var(--color-on-art);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-bold);
   line-height: 1.15;
-  text-shadow: 0 1px 6px rgb(0 0 0 / 40%);
+  text-shadow: var(--shadow-on-art);
 }
 
 .mix-page .album-hero .mix-cover-title {
-  font-size: 24px;
+  font-size: var(--font-size-500);
 }
 
 .mix-page .result-songs {
@@ -4659,7 +4866,7 @@ kbd {
   overflow: hidden;
   border-radius: var(--radius-pill);
   background: var(--color-selected);
-  transition: height 260ms var(--ease-spring);
+  transition: height var(--duration-normal) var(--ease-spring);
 }
 
 .slider-fill {
@@ -4673,14 +4880,14 @@ kbd {
   position: absolute;
   left: var(--value);
   top: 50%;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--color-text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  background: var(--color-knob);
+  box-shadow: var(--shadow-knob);
   translate: -50% -50%;
   scale: 0;
-  transition: scale 260ms var(--ease-spring);
+  transition: scale var(--duration-normal) var(--ease-spring);
 }
 
 .slider:is(:hover, :focus-visible) .slider-thumb,
@@ -4730,9 +4937,9 @@ kbd {
   height: 30px;
   display: flex;
   align-items: flex-end;
-  padding: 0 0 4px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 0 0 var(--space-1);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-bold);
   color: var(--color-accent);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4751,8 +4958,8 @@ kbd {
 
 .grid-zoom-dots {
   display: flex;
-  gap: 4px;
-  padding: 0 4px;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
 }
 
 .grid-zoom-dots span {
@@ -4762,8 +4969,8 @@ kbd {
   background: var(--color-text-secondary);
   opacity: 0.35;
   transition:
-    opacity 200ms,
-    scale 300ms var(--ease-spring);
+    opacity var(--duration-normal),
+    scale var(--duration-normal) var(--ease-spring);
 }
 
 .grid-zoom-dots span[data-on] {
@@ -4773,7 +4980,7 @@ kbd {
 
 /* The grid settles into a new size rather than jumping (AlbumGrid re-keys its body). */
 .album-grid-body {
-  animation: grid-settle 340ms var(--ease-spring);
+  animation: grid-settle var(--duration-slow) var(--ease-spring);
 }
 
 @keyframes grid-settle {
@@ -4801,7 +5008,7 @@ kbd {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-4) var(--space-3);
   /* Room for the index down the right. */
-  padding-right: 34px;
+  padding-right: var(--space-8);
 }
 
 .app[data-phone] .artist-card .artwork {
@@ -4811,7 +5018,7 @@ kbd {
 }
 
 .app[data-phone] .artist-card > span:not(.subtitle) {
-  font-size: 13px;
+  font-size: var(--font-size-100);
 }
 
 /* ---- The A–Z index (components/AlphabetIndex.tsx) ----
@@ -4838,12 +5045,12 @@ kbd {
   width: 18px;
   height: min(100%, 560px);
   margin-left: auto;
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   border-radius: var(--radius-pill);
   transition:
-    width 300ms var(--ease-spring),
-    background-color 200ms,
-    box-shadow 200ms;
+    width var(--duration-normal) var(--ease-spring),
+    background-color var(--duration-normal),
+    box-shadow var(--duration-normal);
 }
 
 .alphabet-strip button {
@@ -4852,17 +5059,17 @@ kbd {
   place-items: center;
   width: 100%;
   min-height: 0;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: var(--font-size-75);
+  font-weight: var(--font-weight-bold);
   line-height: 1;
   color: var(--color-text-secondary);
   opacity: 0.55;
   transform-origin: right center;
   transition:
-    scale 160ms ease-out,
-    translate 160ms ease-out,
-    color 150ms,
-    opacity 150ms;
+    scale var(--duration-fast) var(--ease-standard),
+    translate var(--duration-fast) var(--ease-standard),
+    color var(--duration-fast),
+    opacity var(--duration-fast);
 }
 
 .alphabet[data-open] .alphabet-strip {
@@ -4871,7 +5078,7 @@ kbd {
   backdrop-filter: blur(16px) saturate(180%);
   box-shadow:
     inset 0 1px 0 var(--glass-rim, rgb(255 255 255 / 30%)),
-    0 6px 20px rgb(0 0 0 / 20%);
+    var(--shadow-soft);
 }
 
 .alphabet[data-open] .alphabet-strip button {
@@ -4929,7 +5136,7 @@ kbd {
 
 .page-layer[data-moving] {
   background: var(--app-background, var(--color-bg));
-  box-shadow: -12px 0 32px rgb(0 0 0 / 28%);
+  box-shadow: var(--shadow-float);
   will-change: transform;
 }
 
@@ -4964,7 +5171,7 @@ kbd {
 }
 
 .playlist-card .title {
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4981,7 +5188,7 @@ kbd {
 
 .app[data-phone] .playlist-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) 14px;
+  gap: var(--space-4) var(--space-3);
 }
 
 .playlist-items {
@@ -4995,16 +5202,16 @@ kbd {
   align-items: center;
   gap: var(--space-1);
   border-bottom: 1px solid var(--color-separator);
-  transition: transform 260ms var(--ease-spring);
+  transition: transform var(--duration-normal) var(--ease-spring);
 }
 
 .playlist-items[data-dragging] .playlist-row[data-lifted] {
   position: relative;
   z-index: 2;
   transition: none;
-  border-radius: 12px;
+  border-radius: var(--radius-s);
   background: var(--color-bg);
-  box-shadow: 0 10px 30px rgb(0 0 0 / 30%);
+  box-shadow: var(--shadow-float);
   scale: 1.02;
 }
 
@@ -5062,14 +5269,14 @@ kbd {
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: rgb(0 0 0 / 35%);
-  animation: fade-in 160ms ease-out;
+  background: var(--color-scrim);
+  animation: fade-in var(--duration-fast) var(--ease-standard);
 }
 
 .prompt {
   width: min(380px, 100%);
   padding: var(--space-5);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
   background: var(--color-bg);
   box-shadow: var(--shadow-menu);
   animation: pop-in var(--duration-normal) var(--ease-spring);
@@ -5085,15 +5292,15 @@ kbd {
 
 .prompt h2 {
   margin: 0 0 var(--space-3);
-  font-size: 18px;
+  font-size: var(--font-size-300);
 }
 
 .prompt input {
   width: 100%;
   min-height: 42px;
   padding: 0 var(--space-3);
-  border-radius: 12px;
-  font-size: 16px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-size-300);
 }
 
 .prompt-buttons {
@@ -5120,8 +5327,12 @@ kbd {
   margin: 0 var(--space-6) var(--space-5);
   padding: 0;
   overflow: hidden;
-  border-radius: 22px;
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
 }
 
 :root[data-panels='liquid']
@@ -5134,7 +5345,7 @@ kbd {
   backdrop-filter: blur(20px) saturate(170%);
   box-shadow:
     inset 0 1px 0 var(--glass-rim),
-    0 6px 20px rgb(0 0 0 / 10%);
+    var(--shadow-soft);
 }
 
 .settings-row {
@@ -5157,9 +5368,34 @@ kbd {
   flex: none;
   width: 32px;
   height: 32px;
-  border-radius: 9px;
-  color: #fff;
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 30%);
+  border-radius: var(--radius-pill);
+  color: var(--color-mood-text);
+  background: var(--color-badge);
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.settings-icon[data-mood='neutral'] {
+  color: var(--color-text);
+}
+
+.settings-icon[data-mood='focus'] {
+  background: var(--color-mood-focus);
+}
+
+.settings-icon[data-mood='calm'] {
+  background: var(--color-mood-calm);
+}
+
+.settings-icon[data-mood='stress'] {
+  background: var(--color-mood-stress);
+}
+
+.settings-icon[data-mood='distraction'] {
+  background: var(--color-mood-distraction);
+}
+
+.settings-icon[data-mood='sunny'] {
+  background: var(--color-mood-sunny);
 }
 
 .settings-row-text {
@@ -5170,7 +5406,7 @@ kbd {
 }
 
 .settings-row-text .title {
-  font-size: 16px;
+  font-size: var(--font-size-300);
 }
 
 .settings-row-text .subtitle {
@@ -5185,8 +5421,8 @@ kbd {
 
 :is(.settings-page, .sound-view, .sync-view, .folders-view) .settings-group {
   margin: 0 var(--space-6) var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border-radius: 22px;
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-xl);
 }
 
 /* One kind of section heading in every card page (Settings, Sound, Sync, Folders, Repair). */
@@ -5194,11 +5430,10 @@ kbd {
 :is(.settings-page, .sound-view) .settings-group > .check-row.heading > h2,
 .repair-card:not(.repair-album) > h2 {
   margin: 0 0 var(--space-3);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+  color: var(--color-text);
 }
 
 .about-list {
@@ -5228,7 +5463,7 @@ kbd {
   background: var(--color-badge);
   box-shadow: inset 0 0 0 1px var(--color-separator);
   cursor: pointer;
-  transition: background-color 220ms;
+  transition: background-color var(--duration-normal);
 }
 
 :is(.settings-page, .sound-view, .sync-view, .folders-view) input[type='checkbox']::before {
@@ -5239,13 +5474,13 @@ kbd {
   width: 24px;
   height: 24px;
   border-radius: var(--radius-pill);
-  background: #fff;
+  background: var(--color-knob);
   box-shadow:
-    0 2px 6px rgb(0 0 0 / 25%),
+    var(--shadow-knob),
     inset 0 1px 0 rgb(255 255 255 / 80%);
   transition:
-    translate 320ms var(--ease-spring),
-    width 220ms var(--ease-spring);
+    translate var(--duration-slow) var(--ease-spring),
+    width var(--duration-normal) var(--ease-spring);
 }
 
 :is(.settings-page, .sound-view, .sync-view, .folders-view) input[type='checkbox']:checked {
@@ -5288,11 +5523,11 @@ kbd {
 :is(.settings-page, .sound-view) input[type='range']::-webkit-slider-thumb {
   width: 24px;
   height: 24px;
-  background: #fff;
+  background: var(--color-knob);
   box-shadow:
-    0 2px 8px rgb(0 0 0 / 30%),
+    var(--shadow-knob),
     inset 0 1px 0 rgb(255 255 255 / 90%);
-  transition: scale 260ms var(--ease-spring);
+  transition: scale var(--duration-normal) var(--ease-spring);
 }
 
 :is(.settings-page, .sound-view) input[type='range']:active::-webkit-slider-thumb {
@@ -5348,17 +5583,17 @@ kbd {
   overflow: hidden;
   border-radius: var(--radius-pill);
   transition:
-    width 460ms var(--ease-spring),
-    padding 300ms,
-    scale 320ms var(--ease-spring);
+    width var(--duration-slow) var(--ease-spring),
+    padding var(--duration-normal),
+    scale var(--duration-slow) var(--ease-spring);
 }
 
 :root[data-panels='liquid'] .phone-dock[data-collapsed] .phone-search-button:not([data-open]) {
-  animation: bubble-settle-a 560ms var(--ease-spring);
+  animation: bubble-settle-a var(--duration-slow) var(--ease-spring);
 }
 
 :root[data-panels='liquid'] .phone-dock:not([data-collapsed]) .phone-search-button {
-  animation: bubble-settle-b 560ms var(--ease-spring);
+  animation: bubble-settle-b var(--duration-slow) var(--ease-spring);
 }
 
 @keyframes bubble-settle-a {
@@ -5397,8 +5632,8 @@ kbd {
   outline: none;
   background: none;
   color: var(--color-text);
-  font-size: 17px;
-  animation: fade-in 260ms 120ms both;
+  font-size: var(--font-size-300);
+  animation: fade-in var(--duration-normal) var(--duration-fast) both;
 }
 
 .phone-search-button input::-webkit-search-cancel-button {
@@ -5435,20 +5670,20 @@ kbd {
   place-items: center;
   width: 92px;
   height: 92px;
-  border-radius: 46px;
+  border-radius: var(--radius-pill);
   translate: -50% 0;
   pointer-events: none;
   color: var(--color-text);
-  font-size: 46px;
-  font-weight: 800;
+  font-size: var(--font-size-900);
+  font-weight: var(--font-weight-bold);
   background: color-mix(in srgb, var(--color-surface-glass) 60%, transparent);
   backdrop-filter: blur(6px) saturate(200%) brightness(1.08);
   box-shadow:
     inset 0 1px 0 var(--glass-rim, rgb(255 255 255 / 40%)),
     inset 0 -2px 6px rgb(255 255 255 / 10%),
     inset 0 0 18px rgb(255 255 255 / 8%),
-    0 12px 36px rgb(0 0 0 / 30%);
-  animation: island-in 460ms var(--ease-spring);
+    var(--shadow-float);
+  animation: island-in var(--duration-slow) var(--ease-spring);
 }
 
 :root[data-refraction] .letter-island {
@@ -5456,11 +5691,11 @@ kbd {
 }
 
 .letter-island[data-leaving] {
-  animation: island-out 240ms ease-in forwards;
+  animation: island-out var(--duration-normal) ease-in forwards;
 }
 
 .letter-island span {
-  animation: letter-pop 260ms var(--ease-spring);
+  animation: letter-pop var(--duration-normal) var(--ease-spring);
   text-shadow: 0 2px 10px rgb(0 0 0 / 25%);
 }
 
@@ -5554,11 +5789,20 @@ kbd {
   grid-row: 1 / -1;
 }
 
+:root:not([data-panels='solid'], [data-player^='top']) .app:not([data-phone]) {
+  grid-template-rows: 1fr calc(var(--player-height) + var(--space-3));
+}
+
+/* A frosted pill floating over the page's end. */
 :root:not([data-panels='solid'], [data-player^='top']) .app:not([data-phone]) .player-bar {
   position: relative;
   z-index: 2;
-  background-color: color-mix(in srgb, var(--color-surface-glass) 66%, transparent);
-  border-top-color: color-mix(in srgb, var(--color-separator) 60%, transparent);
+  margin: 0 var(--space-3) var(--space-3);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-surface-glass);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-float);
 }
 
 :root:not([data-panels='solid'], [data-player^='top'])
@@ -5617,51 +5861,23 @@ kbd {
 
 /* ---- Auto mixes (views/Mixes.tsx) ---- */
 .mix-cover[data-mix='theme'] {
-  --mix-tint: rgb(255 140 60 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-sunny) 70%, transparent);
 }
 
 .mix-cover[data-mix='tempoEnergy'] {
-  --mix-tint: rgb(90 110 255 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-calm) 70%, transparent);
 }
 
 .mix-cover[data-mix='timeOfDay'] {
-  --mix-tint: rgb(200 80 220 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-stress) 70%, transparent);
 }
 
 .mix-cover[data-mix='history'] {
-  --mix-tint: rgb(40 190 150 / 55%);
+  --mix-tint: color-mix(in srgb, var(--color-mood-focus) 70%, transparent);
 }
 
 .mix-cover[data-mix='rediscover'] {
-  --mix-tint: rgb(232 52 78 / 55%);
-}
-
-.mix-card .subtitle.small {
-  display: block;
-}
-
-.mix-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--space-6);
-  display: grid;
-  gap: var(--space-4);
-}
-
-.mix-entry {
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
-
-.mix-entry .mix-card .subtitle {
-  display: none;
-}
-
-.mix-empty {
-  flex: none;
-  border-radius: var(--radius-m);
-  background: var(--color-hover);
+  --mix-tint: color-mix(in srgb, var(--color-mood-distraction) 70%, transparent);
 }
 
 .mix-entry-text {
@@ -5669,10 +5885,6 @@ kbd {
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
-}
-
-.mix-entry-text .title {
-  font-weight: 600;
 }
 
 .mix-past {
@@ -5762,7 +5974,7 @@ kbd {
   box-shadow: var(--shadow-menu);
   border: 1px solid var(--color-separator);
   pointer-events: auto;
-  animation: pop-in 0.18s ease-out;
+  animation: pop-in 0.18s var(--ease-standard);
 }
 
 .voice-close {
@@ -5830,7 +6042,7 @@ kbd {
   flex-direction: column;
   align-items: flex-start;
   padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-s, 8px);
+  border-radius: var(--radius-s);
   border: 1px solid var(--color-separator);
   background: transparent;
   color: inherit;
@@ -5839,7 +6051,7 @@ kbd {
 
 .voice-option:hover,
 .voice-option:focus-visible {
-  background: var(--color-fill, rgb(127 127 127 / 12%));
+  background: var(--color-badge);
 }
 
 .voice-option small {
@@ -5878,12 +6090,12 @@ kbd {
   word-break: break-word;
   font-size: var(--font-size-100);
   padding: var(--space-2);
-  border-radius: var(--radius-s, 8px);
-  background: var(--color-fill, rgb(127 127 127 / 10%));
+  border-radius: var(--radius-s);
+  background: var(--color-badge);
 }
 
 .ai-report .error {
-  color: var(--color-danger, #ff453a);
+  color: var(--color-danger);
 }
 
 .plain-list {
@@ -5899,7 +6111,7 @@ kbd {
 
 .settings-group > summary {
   cursor: pointer;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .field-col {
@@ -5920,13 +6132,13 @@ kbd {
 .wake-pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 8px;
+  gap: var(--space-1);
+  padding: 2px var(--space-2);
   border: 1px solid var(--color-separator);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: 11px;
+  font-size: var(--font-size-75);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -5938,8 +6150,8 @@ kbd {
 /* Settings → AI: the questions are answered with big choices, not drop-downs. */
 .settings-group h3 {
   margin: var(--space-3) 0 var(--space-2);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
 }
 
 .settings-group > h2 + p + h3,
@@ -5957,9 +6169,9 @@ kbd {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--space-1);
   padding: var(--space-3);
-  border: 1.5px solid var(--color-border, rgb(127 127 127 / 25%));
+  border: 1.5px solid var(--color-separator);
   border-radius: var(--radius-m);
   text-align: left;
   background: none;
@@ -5983,8 +6195,8 @@ kbd {
 .ai-uses legend {
   margin-bottom: var(--space-2);
   padding: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
 }
 
 .ai-status {
@@ -5995,7 +6207,7 @@ kbd {
 }
 
 .ai-status.on {
-  background: color-mix(in srgb, #30d158 16%, transparent);
+  background: color-mix(in srgb, var(--color-success) 16%, transparent);
 }
 
 /* The voice button: large, round, always in the dock beside the player. */
@@ -6020,15 +6232,15 @@ kbd {
   height: 58px;
   margin-left: auto;
   border-radius: 50%;
-  color: #fff;
+  color: var(--color-accent-text);
   background: var(--color-accent);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  box-shadow: var(--shadow-float);
 }
 
 .phone-voice-button[data-live] {
   box-shadow:
     0 0 0 4px color-mix(in srgb, var(--color-accent) 35%, transparent),
-    0 8px 24px rgb(0 0 0 / 25%);
+    var(--shadow-float);
 }
 
 :root[data-panels='liquid'] .phone-dock-top {
@@ -6047,7 +6259,7 @@ kbd {
 }
 
 :root[data-panels='liquid'] .app[data-phone] .phone-voice-button[data-live] {
-  color: #fff;
+  color: var(--color-accent-text);
   background-color: var(--color-accent);
 }
 
@@ -6069,7 +6281,7 @@ kbd {
     color-mix(in srgb, var(--color-bg) 70%, transparent) 75%,
     color-mix(in srgb, var(--color-bg) 92%, transparent)
   );
-  animation: fade-in 200ms both;
+  animation: fade-in var(--duration-normal) both;
 }
 
 .assistant-panel {
@@ -6081,7 +6293,7 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: var(--space-3);
-  padding: 0 var(--space-4) calc(env(safe-area-inset-bottom, 0px) + 8px);
+  padding: 0 var(--space-4) calc(env(safe-area-inset-bottom, 0px) + var(--space-2));
   pointer-events: none;
 }
 
@@ -6098,8 +6310,8 @@ kbd {
   min-height: 1.3em;
   margin: 0;
   max-width: 100%;
-  font-size: 26px;
-  font-weight: 600;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
   line-height: 1.25;
   text-align: center;
   color: var(--color-text);
@@ -6114,14 +6326,14 @@ kbd {
   margin: 0;
   padding: 0;
   list-style: none;
-  animation: fade-in 200ms both;
+  animation: fade-in var(--duration-normal) both;
 }
 
 .assistant-choices button {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 8px 14px;
+  padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-surface) 80%, transparent);
   backdrop-filter: blur(12px);
@@ -6150,7 +6362,7 @@ kbd {
 }
 
 .assistant[data-choosing] .assistant-words {
-  font-size: 34px;
+  font-size: var(--font-size-700);
 }
 
 .assistant[data-choosing] .assistant-choices {
@@ -6195,15 +6407,15 @@ kbd {
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  font-size: 24px;
-  color: #fff;
+  font-size: var(--font-size-500);
+  color: var(--color-accent-text);
   background: var(--color-accent);
 }
 
 .assistant[data-choosing] .assistant-choices span {
   overflow: hidden;
-  font-size: 27px;
-  font-weight: 700;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-bold);
   line-height: 1.15;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6212,7 +6424,7 @@ kbd {
 .assistant[data-choosing] .assistant-choices small {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 19px;
+  font-size: var(--font-size-400);
   line-height: 1.25;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -6261,7 +6473,7 @@ kbd {
 .selection-count {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6278,7 +6490,7 @@ kbd {
 .selection-bar .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -6286,7 +6498,7 @@ kbd {
 .view-controls .pill[aria-pressed] {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 /* A phone: a card above the dock; the count line on top, then up to four equal buttons with
@@ -6296,9 +6508,9 @@ kbd {
   align-items: stretch;
   gap: var(--space-3);
   padding: var(--space-3);
-  margin: 0 var(--space-3) calc(var(--dock-height, 140px) + var(--space-2));
+  margin: 0 var(--space-3) calc(var(--dock-height, var(--space-12)) + var(--space-2));
   border: 1px solid var(--color-separator);
-  border-radius: 22px;
+  border-radius: var(--radius-l);
 }
 
 .app[data-phone] .selection-top {
@@ -6314,12 +6526,12 @@ kbd {
 .app[data-phone] .selection-action {
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   min-height: 64px;
-  padding: var(--space-2) 4px;
-  border-radius: 16px;
-  font-size: 12px;
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-75);
   line-height: 1.2;
 }
 
@@ -6357,7 +6569,7 @@ kbd {
   border-radius: 50%;
   background: var(--color-accent);
   color: var(--color-accent-text);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  box-shadow: var(--shadow-knob);
 }
 
 .album-card.chosen .artwork,
@@ -6375,8 +6587,8 @@ kbd {
 .picture-other {
   margin: var(--space-3) 0 0;
   padding: var(--space-2) var(--space-3);
-  border-radius: 14px;
-  background: color-mix(in srgb, #ff9f0a 16%, transparent);
+  border-radius: var(--radius-m);
+  background: color-mix(in srgb, var(--color-warning) 16%, transparent);
 }
 
 /* ---- Dialogs on a phone: a sheet up from the bottom, the screen's width, every part inside
@@ -6391,7 +6603,7 @@ kbd {
   max-width: 100vw;
   max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px);
   min-width: 0;
-  border-radius: 22px 22px 0 0;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   border-bottom: none;
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
@@ -6428,8 +6640,8 @@ kbd {
 .app[data-phone] .sheet .tabs button {
   flex: 1 1 0;
   min-width: 0;
-  padding-left: 4px;
-  padding-right: 4px;
+  padding-left: var(--space-1);
+  padding-right: var(--space-1);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -6542,9 +6754,9 @@ kbd {
 
 /* ---------- Album of the Day ---------- */
 
-.daily-album.off p {
+.daily-intro p {
   max-width: 60ch;
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-4);
 }
 
 .daily-body {
@@ -6584,7 +6796,7 @@ kbd {
 
 .daily-buttons .pill {
   white-space: nowrap;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .app[data-phone] .daily-buttons .pill {
@@ -6660,12 +6872,12 @@ kbd {
 
 /* Phone cards are rounded like the phone's settings cards, to sit with the round buttons. */
 .app[data-phone] .repair-card {
-  border-radius: 22px;
+  border-radius: var(--radius-l);
 }
 
 .app[data-phone] .repair-view {
   /* Clear of the dock, the mini player and the microphone button. */
-  padding-bottom: calc(var(--dock-height, 140px) + 88px);
+  padding-bottom: calc(var(--dock-height, var(--space-12)) + var(--space-12));
 }
 
 .repair-view > .repair-card,
@@ -6686,21 +6898,25 @@ kbd {
 .repair-view .view-controls .pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .repair-card {
   min-width: 0;
   padding: var(--space-4);
-  border-radius: var(--radius-l);
-  background: var(--color-surface);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
   overflow-wrap: anywhere;
 }
 
 .repair-card h2 {
   margin: 0 0 var(--space-3);
-  font-size: 15px;
-  font-weight: 600;
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-semibold);
 }
 
 .repair-card p {
@@ -6744,11 +6960,11 @@ kbd {
 }
 
 .repair-activity.done p svg {
-  color: #30d158;
+  color: var(--color-success);
 }
 
 .repair-activity.done.warn p svg {
-  color: #ff9f0a;
+  color: var(--color-warning);
 }
 
 .repair-activity-actions {
@@ -6768,12 +6984,12 @@ kbd {
 .repair-step {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
   border-radius: var(--radius-pill);
   background: var(--color-badge);
   color: var(--color-accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   text-align: left;
 }
 
@@ -6802,12 +7018,12 @@ kbd {
 .repair-tab {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
   background: var(--color-badge);
   color: var(--color-text);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -6822,7 +7038,7 @@ kbd {
 }
 
 .repair-tab.warn:not(.on) .repair-count {
-  color: #ff9f0a;
+  color: var(--color-warning);
   opacity: 1;
 }
 
@@ -6840,10 +7056,10 @@ kbd {
 .repair-finding {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   padding: var(--space-3) 0;
   border-top: 1px solid var(--color-separator);
-  animation: repair-in var(--duration-fast) ease-out;
+  animation: repair-in var(--duration-fast) var(--ease-standard);
 }
 
 .repair-finding:first-child {
@@ -6867,22 +7083,22 @@ kbd {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 2px var(--space-2);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* How sure, as coloured words rather than another badge shape. */
 .repair-sure {
   font-size: var(--font-size-100);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--color-text-secondary);
 }
 
 .repair-sure.high {
-  color: #30d158;
+  color: var(--color-success);
 }
 
 .repair-sure.medium {
-  color: #ff9f0a;
+  color: var(--color-warning);
 }
 
 .repair-reason {
@@ -6894,9 +7110,9 @@ kbd {
 .repair-state {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--space-1);
   font-size: var(--font-size-100);
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .repair-state svg {
@@ -6905,11 +7121,11 @@ kbd {
 }
 
 .repair-state.applied {
-  color: #30d158;
+  color: var(--color-success);
 }
 
 .repair-state.failed {
-  color: #ff9f0a;
+  color: var(--color-warning);
 }
 
 .repair-state.writing {
@@ -6920,8 +7136,8 @@ kbd {
 .repair-changes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
 }
 
 .repair-changes li {
@@ -6933,7 +7149,7 @@ kbd {
 
 .repair-field {
   color: var(--color-text-secondary);
-  font-size: 12px;
+  font-size: var(--font-size-75);
 }
 
 .repair-changes del {
@@ -6942,7 +7158,7 @@ kbd {
 
 .repair-changes ins {
   text-decoration: none;
-  font-weight: 500;
+  font-weight: var(--font-weight-medium);
 }
 
 .repair-cover {
@@ -6964,11 +7180,989 @@ kbd {
 
 .repair-decide .pill {
   justify-content: center;
-  gap: 6px;
+  gap: var(--space-1);
   white-space: nowrap;
 }
 
 .app[data-phone] .repair-decide .pill {
   flex: 1 1 0;
   min-height: 44px;
+}
+
+/* ==========================================================================
+ * The desktop shell (Aurora and Night redesign)
+ * The library rail is a frosted card floating on the gradient, running the full height; the
+ * player is a frosted pill floating over the page's end, centred under the content, with the
+ * play button as the one raised accent circle.
+ * ========================================================================== */
+
+.app:not([data-phone]) {
+  padding: var(--space-3) var(--space-3) 0;
+  column-gap: var(--space-3);
+}
+
+.app:not([data-phone]) .sidebar {
+  grid-row: 1 / -1;
+  margin-bottom: var(--space-3);
+  padding: var(--space-5) var(--space-3) var(--space-3);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-float);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-5);
+}
+
+.brand-orb {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.brand-name {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+:root[data-sidebar='collapsed'] .brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+:root:not([data-player^='top']) .app:not([data-phone]) .player-bar {
+  grid-column: 2;
+  justify-self: center;
+  width: min(960px, 100%);
+  margin: 0 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-float);
+}
+
+/* Round artwork in the player, like a record. */
+.app:not([data-phone]) .player-bar .np-open .artwork {
+  border-radius: 50%;
+}
+
+.player-bar .icon-button.play {
+  width: 48px;
+  height: 48px;
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.player-bar .icon-button.play:hover:not(:disabled) {
+  background: var(--gradient-accent);
+  filter: brightness(1.05);
+}
+
+/* Pages scroll under the floating player and clear it at the end. */
+.app:not([data-phone]) .toolbar {
+  padding-top: var(--space-3);
+}
+
+/* ==========================================================================
+ * Home
+ * A big two-weight greeting, then the album to pick up again as a wide artwork tile beside
+ * the library at a glance, then the shelves.
+ * ========================================================================== */
+
+/* The feature tile. */
+
+/* Grain over the blurred artwork. */
+
+/* The rest of Home's shelves: the album play overlays stay quiet so the feature's button is
+ * the one accent. */
+.home-view .play-overlay {
+  background: var(--color-surface-glass);
+  color: var(--color-text);
+}
+
+/* Phones: the greeting smaller, the feature full width, the stats as a row. */
+
+/* Album of the Day, before it's turned on: the explanation and its button side by side. */
+.daily-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.daily-intro p {
+  flex: 1;
+  margin: 0;
+}
+
+.app[data-phone] .daily-intro {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/* ==========================================================================
+ * Now Playing
+ * Desktop: the artwork on the left, and beside it the title set large with the controls on a
+ * frosted panel under it. Phone: artwork and title at the top, the panel at the bottom.
+ * The panel ends in a pill toolbar (voice, lyrics, queue) and, on desktop, the volume.
+ * ========================================================================== */
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-main {
+  display: grid;
+  grid-template-columns: auto minmax(320px, 520px);
+  grid-template-rows: 1fr auto;
+  align-content: center;
+  justify-content: center;
+  column-gap: var(--space-12);
+  row-gap: var(--space-6);
+  padding: 0 var(--space-8);
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-art {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: min(calc(62vh * var(--np-art-scale, 1)), calc(560px * var(--np-art-scale, 1)), 46vw);
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-info-row {
+  grid-column: 2;
+  align-self: end;
+  align-items: flex-end;
+  width: auto;
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-info h1 {
+  font-size: var(--font-size-900);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.05;
+  letter-spacing: var(--letter-spacing-display);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-controls {
+  grid-column: 2;
+  width: 100%;
+}
+
+.np-info .np-artist {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-300);
+  color: var(--color-text);
+}
+
+.np-info .np-album {
+  margin-top: 0;
+}
+
+/* The play button: the one raised accent circle. */
+.now-playing-view .np-transport .np-play {
+  width: 72px;
+  height: 72px;
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.now-playing-view .np-transport .np-play svg {
+  width: 30px;
+  height: 30px;
+}
+
+.np-controls-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.np-controls-foot .volume {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 220px;
+}
+
+.np-controls-foot .volume .slider {
+  flex: 1;
+}
+
+/* The pill toolbar of secondary actions; the open panel's button is filled with the accent. */
+.np-controls .np-panel-toggles {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-on-art) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-on-art) 18%, transparent);
+}
+
+.np-controls .np-panel-toggles .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.np-controls .np-panel-toggles .icon-button.active {
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.app[data-phone] .np-controls-foot {
+  justify-content: center;
+}
+
+/* ==========================================================================
+ * Album, playlist and mix pages
+ * The header is a big rounded card: the album's own artwork blurred behind it (a mood
+ * gradient for playlists and mixes), the cover and title on it. The songs sit on one frosted
+ * card under it, with the playing song on an accent-tinted row rather than in accent text.
+ * ========================================================================== */
+
+.album-hero {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  overflow: hidden;
+  margin: var(--space-3) var(--space-6) var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(at 0% 0%, var(--color-mood-stress), transparent 60%),
+    radial-gradient(at 100% 100%, var(--color-mood-calm), transparent 60%),
+    var(--color-mood-distraction);
+  box-shadow: var(--shadow-float);
+}
+
+.album-hero .hero-bg {
+  position: absolute;
+  inset: -60px;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(56px) saturate(1.3);
+}
+
+/* A veil so the title reads on any artwork, then grain. */
+.album-hero::before,
+.album-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.album-hero::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-bg) 70%, transparent),
+    transparent 85%
+  );
+}
+
+.album-hero::after {
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2.5);
+  mix-blend-mode: overlay;
+}
+
+.album-hero .hero-art {
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-hero);
+}
+
+.album-hero h1 {
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.album-hero .artist-link {
+  color: var(--color-text);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-medium);
+}
+
+.album-hero .album-meta {
+  text-transform: none;
+  color: var(--color-text-secondary);
+}
+
+.album-hero .hero-buttons {
+  margin-top: var(--space-4);
+}
+
+.tracklist {
+  flex: none;
+  margin: 0 var(--space-6) var(--space-6);
+  padding: var(--space-2);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.tracklist .track-row {
+  height: 48px;
+  padding: 0 var(--space-2);
+  border-bottom: none;
+  border-radius: var(--radius-m);
+}
+
+.tracklist .track-row.playing {
+  background: var(--color-accent-soft);
+}
+
+.tracklist .track-row.playing .track-title {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tracklist .disc-header {
+  margin: var(--space-3) var(--space-3) var(--space-1);
+}
+
+.album-footer {
+  padding-inline: var(--space-6);
+}
+
+.app[data-phone] .album-hero {
+  margin: var(--space-2) var(--space-4) var(--space-5);
+  padding: var(--space-5);
+}
+
+.app[data-phone] .tracklist {
+  margin-inline: var(--space-3);
+}
+
+/* ==========================================================================
+ * Your mixes on Home: a mosaic of mood tiles
+ * The first mix is a big tile, the rest smaller ones beside and under it. Each cover is
+ * washed in its group's mood colour, with grain and a frosted label.
+ * ========================================================================== */
+
+.mix-mosaic {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-auto-rows: 160px;
+  grid-auto-flow: dense;
+  gap: var(--space-4);
+  padding: 0 var(--space-6) var(--space-2);
+}
+
+.mix-tile {
+  --wash: var(--color-mood-stress);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+}
+
+.mix-tile.big {
+  grid-column: span 2;
+  grid-row: span 2;
+  border-radius: var(--radius-xl);
+}
+
+.mix-tile[data-group='timeOfDay'] {
+  --wash: var(--color-mood-sunny);
+}
+
+.mix-tile[data-group='tempoEnergy'] {
+  --wash: var(--color-mood-focus);
+}
+
+.mix-tile[data-group='history'] {
+  --wash: var(--color-mood-calm);
+}
+
+.mix-tile[data-group='rediscover'] {
+  --wash: var(--color-mood-distraction);
+}
+
+.mix-tile-open {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.mix-tile-art {
+  position: absolute;
+  inset: -24px;
+  display: block;
+  background: var(--wash);
+}
+
+/* Two of the mix's covers, blurred into a soft field of their colours. */
+.mix-tile-art .artwork {
+  position: absolute;
+  width: 70% !important;
+  height: 70% !important;
+  border-radius: 50%;
+  filter: blur(22px) saturate(1.3);
+  opacity: 0.85;
+}
+
+.mix-tile-art .artwork:first-child {
+  left: 0;
+  top: 0;
+}
+
+.mix-tile-art .artwork + .artwork {
+  right: 0;
+  bottom: 0;
+  mix-blend-mode: soft-light;
+}
+
+.mix-tile-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--wash) 55%, transparent),
+    transparent 75%
+  );
+}
+
+.mix-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2.5);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.mix-tile-label {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.mix-tile.big .mix-tile-label {
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+}
+
+.mix-tile-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.mix-tile-title,
+.mix-tile-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mix-tile-title {
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mix-tile.big .mix-tile-title {
+  font-size: var(--font-size-300);
+}
+
+.mix-tile-subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.mix-tile-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.mix-tile.big .mix-tile-play {
+  width: 44px;
+  height: 44px;
+}
+
+.mix-tile-play:active {
+  scale: var(--press-scale);
+}
+
+.app[data-phone] .mix-mosaic {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 150px;
+  gap: var(--space-3);
+  padding-inline: var(--space-4);
+}
+
+.app[data-phone] .mix-tile-play {
+  width: 44px;
+  height: 44px;
+}
+
+/* ==========================================================================
+ * Library lists and grids
+ * ========================================================================== */
+
+/* Songs: the whole table on one frosted card, no lines; the playing song on a tinted row. */
+.app:not([data-phone]) .song-table {
+  margin: 0 var(--space-6) var(--space-3);
+  padding: var(--space-2) 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.app:not([data-phone]) .song-head {
+  border-bottom: none;
+  font-size: var(--font-size-75);
+  padding-inline: var(--space-5);
+}
+
+.app:not([data-phone]) .song-row {
+  padding-inline: var(--space-5);
+}
+
+/* Artist page header: the same big rounded card as albums, on the mood gradient. */
+.artist-hero {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  overflow: hidden;
+  margin: var(--space-3) var(--space-6) var(--space-6);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(at 0% 0%, var(--color-mood-calm), transparent 60%),
+    radial-gradient(at 100% 100%, var(--color-mood-distraction), transparent 60%),
+    var(--color-mood-stress);
+  color: var(--color-mood-text);
+  box-shadow: var(--shadow-float);
+}
+
+.artist-hero .muted {
+  color: var(--color-mood-text);
+  opacity: 0.8;
+}
+
+.artist-hero .hero-art {
+  box-shadow: var(--shadow-hero);
+}
+
+.artist-hero h1 {
+  font-size: var(--font-size-900);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+/* Playlists: tiles with a frosted label over the cover. */
+.playlist-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.playlist-card:active {
+  scale: var(--press-scale);
+}
+
+.playlist-card .mix-cover,
+.playlist-card .new-tile {
+  margin-bottom: 0;
+}
+
+.playlist-label {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: grid;
+  min-height: 44px;
+  align-content: center;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.playlist-label .subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.new-tile {
+  border: none;
+  border-radius: var(--radius-l);
+  background:
+    radial-gradient(at 20% 15%, var(--color-mood-calm), transparent 60%),
+    radial-gradient(at 85% 80%, var(--color-mood-distraction), transparent 60%),
+    var(--color-mood-stress);
+  color: var(--color-mood-text);
+}
+
+.new-tile-chip {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-8);
+  border-radius: 50%;
+  background: var(--color-knob);
+  box-shadow: var(--shadow-soft);
+}
+
+/* ---------- Mixes page ---------- */
+
+.mixes-intro {
+  max-width: 60ch;
+  margin: 0 0 var(--space-6);
+  padding: 0 var(--space-6);
+  color: var(--color-text-secondary);
+}
+
+/* Groups sit side by side as columns, each stacking its own mixes. */
+.mix-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+  gap: var(--space-8) var(--space-6);
+  padding: 0 var(--space-6) var(--space-8);
+}
+
+.mix-group .section-title {
+  padding: 0;
+  margin: 0 0 var(--space-3);
+}
+
+.mix-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+}
+
+.mix-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mix-entry .mix-tile {
+  aspect-ratio: 4 / 3;
+}
+
+.mix-tile.waiting .mix-tile-art {
+  background: var(--wash);
+  opacity: 0.55;
+}
+
+.mix-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.mix-entry-about {
+  color: var(--color-text);
+}
+
+.mix-entry-text .row-actions {
+  margin-top: var(--space-2);
+}
+
+.app[data-phone] .mix-groups {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: var(--space-4);
+}
+
+.app[data-phone] .mix-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* Album facts sit side by side with space between, not joined by dots. */
+.album-hero .album-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+
+/* ==========================================================================
+ * Phone layouts
+ * Built for a screen about 390 px wide: pages start below the status bar, end clear of the
+ * bottom bar, keep headers compact and give titles room for two lines.
+ * ========================================================================== */
+
+/* Top-level pages (no back button above them) start below the status bar. */
+.app[data-phone] .page-layer > .view:first-child:not(.search-view) {
+  padding-top: var(--safe-top);
+}
+
+/* Every page's end scrolls clear of the bottom bar and the gesture bar. */
+.app[data-phone] .phone-main .view.scroll {
+  padding-bottom: calc(var(--dock-height, 140px) + var(--safe-bottom) + var(--space-6));
+  scroll-padding-bottom: calc(var(--dock-height, 140px) + var(--space-4));
+}
+
+.app[data-phone] .view-header {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-3);
+}
+
+.app[data-phone] .view-header h1 {
+  font-size: var(--font-size-700);
+}
+
+/* Home */
+
+/* The feature as one row: cover, what it is, play. A veil keeps the text readable over the
+ * blurred artwork. */
+
+/* Stats: a compact row of three, number over label. */
+
+/* Mixes on Home: a row you swipe, each cover with its full name below it. */
+.app[data-phone] .mix-mosaic {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+  padding: 0 var(--space-4) var(--space-2);
+  scrollbar-width: none;
+}
+
+.app[data-phone] .mix-mosaic .mix-tile {
+  flex: none;
+  width: 148px;
+  scroll-snap-align: start;
+}
+
+/* On phones a mix tile is a rounded cover with its name below, not over it. */
+.app[data-phone] .mix-tile {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: auto;
+}
+
+.app[data-phone] .mix-tile::after {
+  display: none;
+}
+
+.app[data-phone] .mix-tile-open,
+.app[data-phone] .mix-tile.waiting .mix-tile-art {
+  position: relative;
+  inset: auto;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+}
+
+.app[data-phone] .mix-tile.waiting .mix-tile-art {
+  display: block;
+}
+
+.app[data-phone] .mix-tile-label {
+  position: static;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0 var(--space-1);
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.app[data-phone] .mix-tile-title {
+  font-size: var(--font-size-100);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+}
+
+.app[data-phone] .mix-tile-subtitle {
+  display: none;
+}
+
+/* The play button sits on the cover's corner. */
+.app[data-phone] .mix-tile-play {
+  position: absolute;
+  right: var(--space-2);
+  top: calc(100cqw - 44px - var(--space-2));
+  width: 44px;
+  height: 44px;
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-soft);
+}
+
+/* Mixes page: two columns of covers per group. */
+.app[data-phone] .mix-groups {
+  gap: var(--space-6);
+}
+
+/* Each group is a row you swipe, like the mixes on Home. */
+.app[data-phone] .mix-groups {
+  padding-inline: 0;
+}
+
+.app[data-phone] .mix-group .section-title {
+  padding-inline: var(--space-4);
+}
+
+.app[data-phone] .mix-grid {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+  padding: 0 var(--space-4) var(--space-1);
+  scrollbar-width: none;
+}
+
+.app[data-phone] .mix-entry {
+  flex: none;
+  width: 156px;
+  gap: var(--space-1);
+  scroll-snap-align: start;
+}
+
+.app[data-phone] .mix-entry .mix-tile {
+  aspect-ratio: auto;
+}
+
+.app[data-phone] .mix-entry-text {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.app[data-phone] .mix-entry-about {
+  color: var(--color-text-secondary);
+}
+
+/* Library tab: shorter tiles with the icon beside the name. */
+.app[data-phone] .library-tiles {
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-6);
+}
+
+.app[data-phone] .library-tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3);
+  border-radius: var(--radius-l);
+}
+
+.app[data-phone] .library-tile-icon {
+  flex: none;
+}
+
+.app[data-phone] .library-tile-label {
+  font-size: var(--font-size-200);
+  line-height: 1.2;
+}
+
+.app[data-phone] .library-list {
+  margin: 0 var(--space-4) var(--space-6);
+  border-radius: var(--radius-l);
+}
+
+/* Library tab tiles: frosted glass like the panels, with a tinted icon chip. */
+.library-tile {
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur));
+  color: var(--color-text);
+}
+
+.library-tile::after {
+  display: none;
+}
+
+.library-tile-icon {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+/* Mixes page on phones: one two-column grid of every mix. */
+.app[data-phone] .mix-grid.flat {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-3);
+  overflow: visible;
+  padding: 0 var(--space-4);
+}
+
+.app[data-phone] .mix-grid.flat .mix-entry {
+  width: auto;
+}
+
+.mix-entry-group {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.app[data-phone] .mix-entry-about,
+.app[data-phone] .mix-entry-text .muted.small {
+  display: none;
 }

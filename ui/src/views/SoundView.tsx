@@ -97,7 +97,7 @@ export function SoundView() {
 
   const chooseIr = async () => {
     const path = await open({
-      title: 'Choose Impulse Response',
+      title: 'Choose impulse response',
       filters: [{ name: 'Audio', extensions: ['wav', 'flac', 'aif', 'aiff', 'wv'] }],
     });
     if (typeof path === 'string') setDsp({ convolutionPath: path, convolutionEnabled: true });
@@ -173,7 +173,7 @@ export function SoundView() {
             </p>
           ) : (
             <button className="pill" onClick={() => void attempt(api.analyzeLoudness())}>
-              Measure Tracks Without ReplayGain
+              Measure tracks without ReplayGain
             </button>
           )}
         </div>

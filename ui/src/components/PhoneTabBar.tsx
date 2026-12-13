@@ -30,7 +30,7 @@ const ICONS: Record<TabId, typeof House> = {
   settings: Settings,
 };
 
-const ROUTES: Record<TabId, Route> = {
+export const ROUTES: Record<TabId, Route> = {
   home: { name: 'home' },
   library: { name: 'library' },
   search: { name: 'search', query: '' },
@@ -73,7 +73,7 @@ export function tabOf(route: Route, tabs: TabId[]): TabId {
   return tab && tabs.includes(tab) ? tab : 'library';
 }
 
-function go(t: TabId, current: TabId, route: Route) {
+export function go(t: TabId, current: TabId, route: Route) {
   const store = useStore.getState();
   // Tapping the tab you're on goes back to its top page.
   if (current === t && route.name !== ROUTES[t].name) store.navigate(ROUTES[t]);

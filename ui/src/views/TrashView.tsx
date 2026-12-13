@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { attempt, useStore } from '../store';
 import type { TrashItem } from '../types';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const DAYS = 30;
 
@@ -33,7 +34,7 @@ export function TrashView() {
             disabled={items.length === 0}
             onClick={() => void attempt(api.emptyTrash()).then(done)}
           >
-            Delete All Now
+            Delete all now
           </button>
         </div>
       </header>
@@ -43,7 +44,9 @@ export function TrashView() {
         now only affects this device.
       </p>
       {items.length === 0 ? (
-        <p className="muted">The Trash is empty.</p>
+        <EmptyState title="The Trash is empty" compact>
+          Songs you move to the Trash show up here.
+        </EmptyState>
       ) : (
         <ul className="history-list">
           {items.map((t) => {
@@ -68,7 +71,7 @@ export function TrashView() {
                     Restore
                   </button>
                   <button className="pill" onClick={() => void attempt(api.purge(t.id)).then(done)}>
-                    Delete Now
+                    Delete now
                   </button>
                 </div>
               </li>

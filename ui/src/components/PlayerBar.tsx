@@ -65,8 +65,8 @@ export function PlayerBar() {
           <>
             <button
               className="np-open"
-              aria-label="Open Now Playing"
-              title="Now Playing"
+              aria-label="Open now playing"
+              title="Now playing"
               onClick={() => useStore.getState().setNowPlaying(true)}
             >
               <Artwork hash={shown.artHash} size={PLAYER_ART[layout.playerSize]} alt="" />
@@ -246,7 +246,7 @@ export function Scrubber() {
   );
 }
 
-function VolumeControl() {
+export function VolumeControl() {
   const volume = useStore((s) => s.player?.volume ?? 1);
   const [local, setLocal] = useState<number | null>(null);
   const v = local ?? volume;

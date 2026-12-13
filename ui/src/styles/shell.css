@@ -1,0 +1,1128 @@
+/*
+ * Cadenza's shell and type system: the moving gradient, one type scale used by role, one
+ * corner, and the phone and desktop shells, each built for its own screen.
+ *
+ * Type roles (tokens.css): display 40 for page titles and hero moments, title 22 for section
+ * titles and big buttons, body 16, label 13. Headings are heavy (800).
+ * Corners: --radius on every surface and cover; --radius-pill on buttons, chips and bars.
+ */
+
+/* ---------- The moving gradient ---------- */
+
+body {
+  background: var(--color-bg);
+}
+
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Each glow is a soft radial gradient on its own compositor layer, moved only by transform: the
+ * GPU slides the finished layers, nothing is redrawn or re-blurred while they drift. */
+.atmosphere span {
+  position: absolute;
+  width: 110vmax;
+  height: 110vmax;
+  opacity: 0.7;
+  will-change: transform;
+  animation: drift var(--duration-drift) ease-in-out infinite alternate;
+}
+
+.atmosphere span:nth-child(1) {
+  top: -55vmax;
+  left: -50vmax;
+  background: radial-gradient(closest-side, var(--glow-1), transparent);
+}
+
+.atmosphere span:nth-child(2) {
+  top: -10vmax;
+  right: -60vmax;
+  background: radial-gradient(closest-side, var(--glow-2), transparent);
+  animation-delay: calc(var(--duration-drift) / -3);
+}
+
+.atmosphere span:nth-child(3) {
+  bottom: -65vmax;
+  left: -20vmax;
+  background: radial-gradient(closest-side, var(--glow-3), transparent);
+  opacity: 0.5;
+  animation-delay: calc(var(--duration-drift) / -1.5);
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+
+  to {
+    transform: translate3d(10vmax, 8vmax, 0);
+  }
+}
+
+:root[data-reduce-motion] .atmosphere span {
+  animation: none;
+}
+
+/* Phones: no background blur anywhere but the bottom sheet. Over a moving gradient every blurred
+ * panel is re-blurred on every frame, which is what made mid-range phones stutter; the
+ * gradient is already soft, so a tinted panel looks the same. */
+.app[data-phone] *:not(.p-bottom),
+.app[data-phone] *::before,
+.app[data-phone] *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.app[data-phone] .p-bottom {
+  backdrop-filter: blur(16px);
+}
+
+/* The shells are clear, so the gradient shows through every screen. */
+.app,
+.app .main,
+.app .workspace {
+  background: transparent;
+}
+
+/* ---------- Type, by role ---------- */
+
+.view-header h1,
+.home-greeting {
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+.section-title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+/* ---------- Home ---------- */
+
+.home-greeting {
+  padding: var(--space-8) var(--space-6) var(--space-6);
+}
+
+.home-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  margin: 0 var(--space-6) var(--space-8);
+}
+
+.home-view .home-feature {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--glow-1), var(--glow-3));
+  box-shadow: var(--shadow-float);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'art text play';
+  align-items: end;
+  gap: var(--space-6);
+  min-height: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius);
+  color: var(--color-on-art);
+}
+
+/* The cover itself, blown up and blurred, as the card's colour. */
+.home-feature-bg {
+  position: absolute;
+  inset: -40px;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) saturate(1.5);
+  scale: 1.2;
+}
+
+/* A veil from the bottom keeps the white text readable on any cover. */
+.home-view .home-feature::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--color-scrim), transparent 75%);
+}
+
+.home-view .home-feature-art {
+  grid-area: art;
+}
+
+.home-view .home-feature-art,
+.home-view .home-feature-art .artwork {
+  border-radius: var(--radius);
+}
+
+.home-view .home-feature-text {
+  grid-area: text;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.home-view .home-feature-kicker {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-art-secondary);
+}
+
+.home-view .home-feature-title {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: var(--shadow-on-art);
+}
+
+.home-view .home-feature-artist {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-art-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-view .home-feature-art {
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.home-view .home-feature-art:active,
+.home-view .home-feature-play:active {
+  scale: var(--press-scale);
+}
+
+.home-view .home-feature-art .artwork {
+  box-shadow: var(--shadow-hero);
+}
+
+.home-view .home-feature-play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+  box-shadow: var(--shadow-float);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+/* Big buttons into the library. */
+.home-jump {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.jump-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-height: 104px;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+  text-align: start;
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.jump-button:hover {
+  background: var(--color-surface-raised);
+}
+
+.jump-button:active {
+  scale: var(--press-scale);
+}
+
+.jump-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+}
+
+.jump-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.jump-label {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.jump-count {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Big rows (Library tab) ---------- */
+
+.big-rows {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-6) var(--space-8);
+  padding: 0;
+}
+
+.big-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 72px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+  text-align: start;
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.big-row:active {
+  scale: var(--press-scale);
+}
+
+.big-row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+}
+
+.big-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.big-row-count {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.big-row-chevron {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+ * Phone shell
+ * ========================================================================== */
+
+.app[data-phone] .home-greeting {
+  padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) var(--space-5);
+}
+
+.app[data-phone] .page-layer > .view:first-child:not(.search-view) {
+  padding-top: var(--safe-top);
+}
+
+.app[data-phone] .home-view {
+  padding-top: 0;
+}
+
+.app[data-phone] .view-header {
+  padding: var(--space-6) var(--space-4) var(--space-5);
+}
+
+.app[data-phone] .home-lead {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 var(--space-4) var(--space-8);
+  gap: var(--space-3);
+}
+
+/* Phone feature: cover and play along the top, the big title under them. */
+.app[data-phone] .home-view .home-feature {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'art play'
+    'text text';
+  align-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.app[data-phone] .home-view .home-feature-play {
+  justify-self: end;
+  width: 64px;
+  height: 64px;
+}
+
+.app[data-phone] .big-rows {
+  margin-inline: var(--space-4);
+}
+
+.app[data-phone] .section-title {
+  padding-inline: var(--space-4);
+}
+
+/* The bottom: the playing song and a full-width bar of tabs, on one frosted sheet. */
+.p-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) calc(var(--safe-bottom) + var(--space-2));
+  background: var(--color-surface-glass);
+  border-top: 1px solid var(--color-glass-edge);
+  border-radius: var(--radius) var(--radius) 0 0;
+  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+  box-shadow: var(--shadow-float);
+}
+
+.app[data-phone] .phone-main {
+  padding-bottom: 0;
+}
+
+.app[data-phone] .phone-main .view.scroll {
+  padding-bottom: calc(var(--dock-height, 160px) + var(--space-6));
+}
+
+.p-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+
+.p-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--tab-height);
+  border-radius: var(--radius);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
+}
+
+.p-tab:active {
+  scale: var(--press-scale);
+}
+
+.p-tab[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.p-tab[aria-current='page'] svg {
+  color: var(--color-accent);
+}
+
+.p-mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 68px;
+  padding: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
+.p-mini.empty {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+
+.p-mini-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  text-align: start;
+}
+
+.p-mini-open .artwork {
+  flex: none;
+  border-radius: calc(var(--radius) * 0.6);
+}
+
+.p-mini-text {
+  display: grid;
+  min-width: 0;
+}
+
+.p-mini-title,
+.p-mini-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-mini-title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.p-mini-artist {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.p-mini-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.p-mini-button:active {
+  scale: var(--press-scale);
+}
+
+.p-mini-button.main {
+  width: 52px;
+  height: 52px;
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.p-mini-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--gradient-accent);
+}
+
+.p-mini-voice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p-back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+}
+
+/* ==========================================================================
+ * Desktop shell
+ * ========================================================================== */
+
+.app:not([data-phone]) .sidebar {
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  border-radius: var(--radius);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.app:not([data-phone]) .nav-item {
+  min-height: 48px;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app:not([data-phone]) .nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app:not([data-phone]) .nav-item.active {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+  box-shadow: none;
+}
+
+.app:not([data-phone]) .nav-item.active svg {
+  color: var(--color-accent);
+}
+
+.app:not([data-phone]) .brand-name {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.app:not([data-phone]) .player-bar {
+  border-radius: var(--radius);
+}
+
+/* ==========================================================================
+ * Now Playing
+ * ========================================================================== */
+
+.app .now-playing-view .np-info h1,
+.app:not([data-phone]) .now-playing-view .np-body .np-info h1 {
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+.app .now-playing-view .np-info .np-artist {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.now-playing-view .np-album {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.now-playing-view .np-controls {
+  border-radius: var(--radius);
+}
+
+.now-playing-view .np-transport button {
+  min-width: 56px;
+  min-height: 56px;
+}
+
+.now-playing-view .np-transport .np-play {
+  width: 88px;
+  height: 88px;
+}
+
+.now-playing-view .np-panel-toggles button {
+  width: 56px;
+  height: 56px;
+}
+
+/* ==========================================================================
+ * Shared patterns, carried through every screen
+ * ========================================================================== */
+
+/* Buttons: full pills, 48 tall, bold. The primary one is the accent gradient. */
+.app .pill {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  gap: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: none;
+}
+
+.app .pill.primary {
+  background: var(--gradient-accent);
+  border-color: transparent;
+  color: var(--color-accent-text);
+}
+
+.app .view-controls {
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Cards and covers in grids and shelves: the one corner, bold titles. */
+.app .album-card .title,
+.app .album-card .link.title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.app .album-card .subtitle {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.app .artwork {
+  border-radius: var(--radius);
+}
+
+.app .artwork.round {
+  border-radius: 50%;
+}
+
+/* Album and playlist pages: the title as big as page titles. */
+.app .album-hero h1,
+.app .album-hero .album-hero-text h1 {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+.app .album-hero .artist-link {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+}
+
+.app .album-hero {
+  border-radius: var(--radius);
+}
+
+.app .tracklist {
+  border-radius: var(--radius);
+}
+
+.app .tracklist .track-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Songs: no stripes; each row a rounded highlight on hover and while playing. */
+.app .song-row {
+  border-radius: var(--radius);
+  background: none;
+}
+
+.app .song-row:nth-child(even) {
+  background: none;
+}
+
+.app .song-row .title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.app[data-phone] .song-table {
+  margin-inline: var(--space-2);
+}
+
+/* Settings: the same big rows as the Library tab, names only. */
+.app.app .settings-page .settings-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-6) var(--space-6);
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.app .settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.app .settings-row:active {
+  scale: var(--press-scale);
+}
+
+.app .settings-list li + li .settings-row {
+  border-top: 1px solid var(--color-glass-edge);
+}
+
+.app .settings-icon,
+.app .settings-icon[data-mood] {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.app .settings-row-text .title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.app .settings-row-text .subtitle {
+  display: none;
+}
+
+.app.app[data-phone] .settings-page .settings-list {
+  margin-inline: var(--space-4);
+}
+
+.app .album-hero .artist-link,
+.app .album-hero .artist-link:hover {
+  text-decoration: none;
+}
+
+/* ---------- Search ---------- */
+
+.app .phone-search {
+  padding: 0 var(--space-4) var(--space-4);
+  background: none;
+}
+
+.app .phone-search input {
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.search-start {
+  padding: 0 var(--space-6);
+}
+
+.app[data-phone] .search-start {
+  padding: 0;
+}
+
+.search-start .section-title {
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.app[data-phone] .search-filters {
+  padding: 0 var(--space-4);
+}
+
+.app .search-filter {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ---------- Artists ---------- */
+
+.app .artist-card > span:not([class]) {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ---------- Playlists: covers with their name on a dark veil, no pill ---------- */
+
+.app .playlist-card {
+  border-radius: var(--radius);
+}
+
+.app .playlist-label {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-8) var(--space-4) var(--space-4);
+  border-radius: 0;
+  background: linear-gradient(to top, var(--color-scrim), transparent);
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--color-on-art);
+}
+
+.app .playlist-label .title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.app .playlist-label .subtitle {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-art-secondary);
+}
+
+.app .new-tile {
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+}
+
+/* ---------- Mixes: the name in bold below each cover, everywhere ---------- */
+
+.app .mix-tile-title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.app:not([data-phone]) .mix-tile-label,
+.app:not([data-phone]) .mix-tile.big .mix-tile-label {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-8) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: 0;
+  background: linear-gradient(to top, var(--color-scrim), transparent);
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--color-on-art);
+}
+
+.app:not([data-phone]) .mix-tile.big .mix-tile-title {
+  font-size: var(--font-size-display);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.app:not([data-phone]) .mix-tile-subtitle {
+  color: var(--color-on-art-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app .mix-tile-play {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+}
+
+/* Desktop settings: big buttons in a grid, not stretched across the screen. */
+.app.app:not([data-phone]) .settings-page .settings-list {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}
+
+/* ==========================================================================
+ * Settings screens (every section, Sound, Music folders, Sync, Repair, Trash)
+ * One pattern: a bold section title, then each setting on its own big frosted row.
+ * Help text is one quiet label-size line under the row it explains.
+ * ========================================================================== */
+
+.app :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view) {
+  --settings-pad: var(--space-6);
+}
+
+.app[data-phone]
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view) {
+  --settings-pad: var(--space-4);
+}
+
+.app.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  .settings-group {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--settings-pad) var(--space-8);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  .settings-group
+  > h2,
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  .check-row.heading
+  h2 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+/* Each control on a big rounded row. */
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  :is(.check-row, .field-row, .slider-row, .shortcut-table tr, .layout-row, .about-list > div) {
+  min-height: 60px;
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  .check-row.heading {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+/* Help text: short, quiet, never a wall. */
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  p.muted {
+  margin: 0 var(--space-1);
+  max-width: 60ch;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Inputs and selects: 48 tall, the one corner. */
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  :is(
+    input[type='text'],
+    input[type='password'],
+    input[type='number'],
+    input:not([type]),
+    select,
+    textarea
+  ) {
+  min-height: 48px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-glass-edge);
+  font-size: var(--font-size-body);
+}
+
+.app
+  :is(.settings-page, .sound-view, .sync-view, .folders-view, .repair-view, .trash-view)
+  .action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+}
+
+/* Shortcuts: one row per action. */
+.app .settings-page .shortcut-table {
+  border-collapse: separate;
+  border-spacing: 0 var(--space-2);
+  width: 100%;
+}
+
+.app .settings-page .shortcut-table td {
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  background: var(--color-surface-glass);
+}
+
+.app .settings-page .shortcut-table td:first-child {
+  border-radius: var(--radius) 0 0 var(--radius);
+  padding-left: var(--space-4);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app .settings-page .shortcut-table td:last-child {
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+
+.app .settings-page .shortcut-table tr {
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* Segmented controls and theme cards: the one corner, bold. */
+.app :is(.settings-page, .sound-view) .segmented,
+.app :is(.settings-page, .sound-view) .ui-segmented {
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app .settings-page .theme-swatch {
+  border-radius: var(--radius);
+}
+
+.app .settings-page .theme-name {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Phones: the song and album titles a step down from display so they fit, wrapping onto a
+ * second line rather than being cut off. */
+.app[data-phone] .now-playing-view .np-info h1,
+.app[data-phone] .album-hero .album-hero-text h1 {
+  font-size: var(--font-size-headline);
+  line-height: 1.1;
+  white-space: normal;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.app[data-phone] .now-playing-view .np-info .np-artist {
+  font-size: var(--font-size-body);
+}
+
+/* Now Playing's round buttons: a visible frosted circle without the liquid lens. */
+.app .now-playing-view .icon-button:not(.np-play) {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-badge);
+}

@@ -1,0 +1,523 @@
+/*
+ * The shared components in components/ui. Every value comes from theme/tokens.css.
+ */
+
+/* ---------- Grain ---------- */
+
+/* Film grain over gradient artwork, orbs and pastel tiles, at the theme's grain strength
+ * (doubled: small areas need a little more to show). */
+:is(.ui-orb, .ui-stat, .artwork-placeholder) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.ui-orb, .ui-stat, .artwork-placeholder)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+/* ---------- Button ---------- */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition:
+    scale var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.ui-button:active:not(:disabled) {
+  scale: var(--press-scale);
+}
+
+.ui-button-primary {
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-button-secondary {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.ui-button-secondary:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+.ui-button-quiet {
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+}
+
+.ui-button-quiet:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.ui-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin calc(var(--duration-slow) * 2) linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+:root[data-reduce-motion] .ui-spinner {
+  animation: none;
+  border-right-color: currentColor;
+  opacity: 0.6;
+}
+
+/* ---------- IconButton ---------- */
+
+.ui-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  transition:
+    scale var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-icon-button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.ui-icon-button:active:not(:disabled) {
+  scale: var(--press-scale);
+}
+
+.ui-icon-chip {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.ui-icon-button.on {
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.app[data-phone] .ui-icon-button {
+  width: 48px;
+  height: 48px;
+}
+
+/* ---------- Card ---------- */
+
+.ui-card {
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.ui-card-solid {
+  background: var(--color-surface-solid);
+  backdrop-filter: none;
+}
+
+/* ---------- Chip ---------- */
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-badge);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-chip:hover:not(:disabled) {
+  background: var(--color-selected);
+}
+
+.ui-chip.on {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.ui-chip-check {
+  width: 0.5em;
+  height: 0.85em;
+  margin-right: var(--space-1);
+  border: solid var(--color-accent);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -10%;
+}
+
+/* ---------- EmptyState ---------- */
+
+.ui-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 420px;
+  margin: var(--space-12) auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.ui-empty.compact {
+  margin: var(--space-6) auto;
+}
+
+.ui-empty h2 {
+  margin: 0;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.ui-empty p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.ui-orb {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background:
+    var(--grain-image), radial-gradient(circle at 30% 30%, var(--color-mood-calm), transparent 60%),
+    radial-gradient(circle at 70% 60%, var(--color-mood-distraction), transparent 60%),
+    var(--color-mood-stress);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-empty.compact .ui-orb {
+  width: 64px;
+  height: 64px;
+}
+
+/* ---------- ArtworkTile ---------- */
+
+.ui-tile {
+  position: relative;
+  flex: none;
+}
+
+.ui-tile .artwork {
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-artwork);
+}
+
+.ui-tile-open {
+  display: block;
+  border-radius: var(--radius-l);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.ui-tile-open:active {
+  scale: var(--press-scale);
+}
+
+/* Glass over the artwork: blur plus a solid-enough surface that the label always reads. */
+.ui-tile-label {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+  pointer-events: none;
+}
+
+.ui-tile-text {
+  display: grid;
+  min-width: 0;
+  padding-right: var(--space-8);
+}
+
+.ui-tile-title,
+.ui-tile-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tile-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-tile-subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.ui-tile-action {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+}
+
+/* ---------- StatTile ---------- */
+
+.ui-stat {
+  --mood: var(--color-mood-stress);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  gap: var(--space-4);
+  min-height: 132px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--mood);
+  color: var(--color-mood-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.ui-stat[data-mood='focus'] {
+  --mood: var(--color-mood-focus);
+}
+
+.ui-stat[data-mood='calm'] {
+  --mood: var(--color-mood-calm);
+}
+
+.ui-stat[data-mood='distraction'] {
+  --mood: var(--color-mood-distraction);
+}
+
+.ui-stat[data-mood='sunny'] {
+  --mood: var(--color-mood-sunny);
+}
+
+.ui-stat[data-mood='glass'] {
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur));
+  color: var(--color-text);
+}
+
+.ui-stat[data-mood='glass'] .ui-stat-icon {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.ui-stat[data-mood='glass'] .ui-stat-label {
+  color: var(--color-text-secondary);
+}
+
+.ui-stat-label {
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-medium);
+}
+
+.ui-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-knob);
+  color: var(--color-mood-text);
+}
+
+.ui-stat-value {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+/* ---------- Style guide (views/StyleGuideView.tsx) ---------- */
+
+.style-guide .view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.sg-group {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+  padding-inline: var(--space-6);
+}
+
+.sg-group > .segmented {
+  justify-self: start;
+}
+
+.sg-group h2 {
+  margin: 0;
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.sg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-4);
+}
+
+.sg-grid.wide {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+
+.sg-item {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.sg-item code,
+.sg-type code,
+.sg-row code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.sg-swatch {
+  height: 72px;
+  border-radius: var(--radius-l);
+  box-shadow:
+    inset 0 0 0 1px var(--color-separator),
+    var(--shadow-soft);
+}
+
+.sg-grid.wide .sg-swatch {
+  height: 120px;
+}
+
+.sg-type {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+}
+
+.sg-w-regular {
+  font-weight: var(--font-weight-regular);
+}
+
+.sg-w-medium {
+  font-weight: var(--font-weight-medium);
+}
+
+.sg-w-semibold {
+  font-weight: var(--font-weight-semibold);
+}
+
+.sg-w-bold {
+  font-weight: var(--font-weight-bold);
+}
+
+.sg-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+}
+
+.sg-space {
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.sg-shape {
+  height: 96px;
+  background: var(--color-accent-soft);
+}
+
+.sg-raised {
+  background: var(--color-surface-solid);
+}
+
+.sg-glass {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.sg-glass p {
+  margin: var(--space-2) 0 0;
+}
+
+.sg-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.sg-slider {
+  max-width: 420px;
+}
+
+.sg-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--space-4);
+}
+
+/* ---------- Touch targets on phones ----------
+ * At least 48dp for anything pressed with a finger: older button styles and text links grow
+ * their hit area (with padding, so the look stays the same). */
+.app[data-phone] :is(.icon-button, .pill, .play-overlay) {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.app[data-phone] .icon-button.small {
+  width: 48px;
+  height: 48px;
+}
+
+.app[data-phone] .see-all {
+  min-height: 48px;
+  padding-inline: var(--space-2);
+}

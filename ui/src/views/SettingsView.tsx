@@ -22,17 +22,19 @@ import { AiSettings } from '../components/AiSettings';
 import { VoiceSettings } from '../components/VoiceSettings';
 import { GlobalShortcutSettings, ShortcutSettings } from '../components/ShortcutSettings';
 import { CustomCssSettings } from '../components/CustomCssSettings';
+import { StyleGuideView } from './StyleGuideView';
 import { api, isAndroid } from '../api';
 import { type Route, type SettingsSection, useStore } from '../store';
 import type { BuildInfo } from '../types';
+import type { Mood } from '../components/ui/StatTile';
 
 interface Entry {
   label: string;
   /// A short line under the label.
   detail: string;
   icon: typeof Palette;
-  /// The colour of the icon's tile, as in iOS Settings.
-  tint: string;
+  /// The mood colour of the icon's chip.
+  tint: Mood | 'neutral';
   to: Route;
 }
 
@@ -45,6 +47,7 @@ const TITLES: Record<SettingsSection, string> = {
   shortcuts: 'Keyboard',
   css: 'Custom CSS',
   about: 'About',
+  style: 'Style guide',
 };
 
 function entries(): Entry[][] {
@@ -53,35 +56,35 @@ function entries(): Entry[][] {
       label: 'Appearance',
       detail: 'Theme, accent, glass, text',
       icon: Palette,
-      tint: '#5e5ce6',
+      tint: 'stress',
       to: { name: 'settings', section: 'appearance' },
     },
     {
       label: 'Layout',
       detail: 'Tabs, player, Home shelves',
       icon: LayoutTemplate,
-      tint: '#0a84ff',
+      tint: 'calm',
       to: { name: 'settings', section: 'layout' },
     },
     {
       label: 'Mixes',
       detail: 'Which mixes, their times, what’s kept out, history',
       icon: Sparkles,
-      tint: '#bf5af2',
+      tint: 'stress',
       to: { name: 'settings', section: 'mixes' },
     },
     {
       label: 'Voice',
       detail: 'Spoken replies, other names for things',
       icon: Mic,
-      tint: '#ff9500',
+      tint: 'sunny',
       to: { name: 'settings', section: 'voice' },
     },
     {
       label: 'AI',
       detail: 'Optional models for voice and repair, keys, budget, log',
       icon: BrainCircuit,
-      tint: '#32ade6',
+      tint: 'calm',
       to: { name: 'settings', section: 'ai' },
     },
   ];
@@ -91,14 +94,14 @@ function entries(): Entry[][] {
         label: 'Keyboard',
         detail: 'Shortcuts in the app and system-wide',
         icon: Keyboard,
-        tint: '#8e8e93',
+        tint: 'neutral',
         to: { name: 'settings', section: 'shortcuts' },
       },
       {
         label: 'Custom CSS',
         detail: 'Your own styles over the theme',
         icon: Code2,
-        tint: '#30b0c7',
+        tint: 'focus',
         to: { name: 'settings', section: 'css' },
       },
     );
@@ -109,35 +112,35 @@ function entries(): Entry[][] {
         label: 'Sound',
         detail: 'Output, EQ, ReplayGain, crossfade',
         icon: SlidersHorizontal,
-        tint: '#ff375f',
+        tint: 'distraction',
         to: { name: 'sound' },
       },
       {
-        label: 'Music Folders',
+        label: 'Music folders',
         detail: 'Where your music is',
         icon: FolderOpen,
-        tint: '#ff9f0a',
+        tint: 'sunny',
         to: { name: 'folders' },
       },
       {
         label: 'Sync',
         detail: 'Other devices',
         icon: FolderSync,
-        tint: '#30d158',
+        tint: 'focus',
         to: { name: 'sync' },
       },
       {
         label: 'Library Repair',
         detail: 'Fix tags: broken characters, album artists, split albums',
         icon: Wrench,
-        tint: '#64d2ff',
+        tint: 'calm',
         to: { name: 'repair' },
       },
       {
         label: 'Trash',
         detail: 'Songs kept for 30 days',
         icon: Trash2,
-        tint: '#8e8e93',
+        tint: 'neutral',
         to: { name: 'trash' },
       },
     ],
@@ -146,8 +149,15 @@ function entries(): Entry[][] {
         label: 'About',
         detail: 'Version',
         icon: Info,
-        tint: '#64d2ff',
+        tint: 'calm',
         to: { name: 'settings', section: 'about' },
+      },
+      {
+        label: 'Style guide',
+        detail: 'Every colour, size and component in the app',
+        icon: Palette,
+        tint: 'calm',
+        to: { name: 'settings', section: 'style' },
       },
     ],
   ];
@@ -157,6 +167,7 @@ function entries(): Entry[][] {
 /// (with a back button and swipe back). Settings that only apply to the desktop or the phone
 /// show only there.
 export function SettingsView({ section }: { section?: SettingsSection }) {
+  if (section === 'style') return <StyleGuideView />;
   if (section) {
     return (
       <section className="view scroll settings-page" data-section={section}>
@@ -190,7 +201,7 @@ export function SettingsView({ section }: { section?: SettingsSection }) {
           {group.map((e) => (
             <li key={e.label}>
               <button className="settings-row" onClick={() => navigate(e.to)}>
-                <span className="settings-icon" style={{ background: e.tint }} aria-hidden>
+                <span className="settings-icon" data-mood={e.tint} aria-hidden>
                   <e.icon size={17} />
                 </span>
                 <span className="settings-row-text">

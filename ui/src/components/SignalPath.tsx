@@ -36,7 +36,7 @@ export function SignalPath({ quality, fallback }: { quality: Quality; fallback: 
       </button>
       {open && path && (
         <div className="popover signal-popover left" role="dialog" aria-label="Signal path">
-          <h2 className="popover-title">Signal Path</h2>
+          <h2 className="popover-title">Signal path</h2>
           <SignalPathDetails path={path} />
         </div>
       )}

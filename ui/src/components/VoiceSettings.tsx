@@ -123,7 +123,7 @@ export function VoiceSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Other Names</h2>
+        <h2>Other names</h2>
         <p className="muted small">
           Say these instead of the real name. Useful for long titles and names the recogniser
           mishears.

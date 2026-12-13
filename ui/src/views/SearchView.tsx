@@ -7,8 +7,18 @@ import { Artwork } from '../components/Artwork';
 import { CompactTracks } from '../components/CompactTracks';
 import { AlbumCard } from './AlbumGrid';
 import { usePhone } from '../hooks/usePhone';
-import { useLiquid } from '../hooks/useGlass';
-import { useLook } from '../hooks/useAppearance';
+import { EmptyState } from '../components/ui/EmptyState';
+import { Chip } from '../components/ui/Chip';
+
+/// Filters shown on an empty search, each with what it finds. Tapping one starts the query
+/// with it.
+const FILTERS: { text: string; finds: string }[] = [
+  { text: 'added:<30', finds: 'Added this month' },
+  { text: 'plays:>10', finds: 'Played 10+ times' },
+  { text: 'quality:hires', finds: 'Hi-res' },
+  { text: 'format:flac', finds: 'FLAC' },
+  { text: 'year:>2000', finds: 'After 2000' },
+];
 
 const HELP =
   'Try artist:"Name", year:>2000, format:flac, quality:hires, plays:>10, added:<30, -exclude';
@@ -25,9 +35,6 @@ export function SearchView({ query }: { query: string }) {
   const [savedQuery, setSavedQuery] = useState<string | null>(null);
   const saved = savedQuery === query;
   const phone = usePhone();
-  // With liquid glass the dock's Search bubble is the search field.
-  const liquid = useLiquid();
-  const dockSearch = useLook((s) => liquid && s.look.layout.phoneTabs.includes('search'));
 
   useEffect(() => {
     if (!query.trim()) return;
@@ -48,7 +55,7 @@ export function SearchView({ query }: { query: string }) {
   // The app's own dialog: the web view's prompt doesn't show on Android, and looks out of
   // place elsewhere.
   const save = () =>
-    useStore.getState().askText('Save Search', query, 'Save', (name) => {
+    useStore.getState().askText('Save search', query, 'Save', (name) => {
       if (!name.trim()) return;
       void attempt(api.saveSearch(name, query)).then((created) => {
         if (!created) return;
@@ -59,7 +66,12 @@ export function SearchView({ query }: { query: string }) {
 
   return (
     <section className="view scroll search-view">
-      {phone && !dockSearch && (
+      {phone && query === '' && (
+        <header className="view-header">
+          <h1>Search</h1>
+        </header>
+      )}
+      {phone && (
         <div className="phone-search">
           <input
             type="search"
@@ -79,12 +91,29 @@ export function SearchView({ query }: { query: string }) {
           <h1>{query ? `“${query}”` : 'Search'}</h1>
           <div className="view-controls">
             <button className="pill" onClick={() => void save()} disabled={saved || !query}>
-              <Bookmark size={14} aria-hidden /> {saved ? 'Saved' : 'Save Search'}
+              <Bookmark size={14} aria-hidden /> {saved ? 'Saved' : 'Save search'}
             </button>
           </div>
         </header>
       )}
-      {query === '' && <p className="muted search-help">{HELP}</p>}
+      {query === '' && (
+        <div className="search-start">
+          <h2 className="section-title">Try a filter</h2>
+          <div className="search-filters">
+            {FILTERS.map((f) => (
+              <Chip
+                key={f.text}
+                className="search-filter"
+                onClick={() =>
+                  useStore.setState({ route: { name: 'search', query: `${f.text} ` } })
+                }
+              >
+                {f.finds}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
       {error && (
         <p role="alert" className="muted">
           {error}
@@ -94,10 +123,9 @@ export function SearchView({ query }: { query: string }) {
         results.songCount === 0 &&
         results.albums.length === 0 &&
         results.artists.length === 0 && (
-          <div className="empty-state compact">
-            <p>No results.</p>
-            <p className="muted">{HELP}</p>
-          </div>
+          <EmptyState title="No results" compact>
+            {HELP}
+          </EmptyState>
         )}
 
       {results && results.artists.length > 0 && (

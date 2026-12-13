@@ -23,7 +23,7 @@ const DETAILS: FieldDef[] = [
   { field: 'title', label: 'Title' },
   { field: 'artist', label: 'Artist' },
   { field: 'album', label: 'Album' },
-  { field: 'albumartist', label: 'Album Artist' },
+  { field: 'albumartist', label: 'Album artist' },
   { field: 'composer', label: 'Composer' },
   { field: 'genre', label: 'Genre' },
   { field: 'date', label: 'Date' },
@@ -44,14 +44,14 @@ const CREDITS: FieldDef[] = [
   { field: 'engineer', label: 'Engineer' },
   { field: 'mixer', label: 'Mixer' },
   { field: 'label', label: 'Label' },
-  { field: 'catalognumber', label: 'Catalogue Number' },
+  { field: 'catalognumber', label: 'Catalogue number' },
   { field: 'barcode', label: 'Barcode' },
   { field: 'isrc', label: 'ISRC' },
-  { field: 'releasetype', label: 'Release Type' },
-  { field: 'releasecountry', label: 'Release Country' },
+  { field: 'releasetype', label: 'Release type' },
+  { field: 'releasecountry', label: 'Release country' },
   { field: 'media', label: 'Media' },
-  { field: 'originaldate', label: 'Original Date' },
-  { field: 'discsubtitle', label: 'Disc Subtitle' },
+  { field: 'originaldate', label: 'Original date' },
+  { field: 'discsubtitle', label: 'Disc subtitle' },
   { field: 'work', label: 'Work' },
   { field: 'movementname', label: 'Movement' },
   { field: 'movement', label: 'Movement No.', kind: 'number' },
@@ -64,11 +64,11 @@ const CREDITS: FieldDef[] = [
 ];
 
 const SORTING: FieldDef[] = [
-  { field: 'titlesort', label: 'Sort Title' },
-  { field: 'artistsort', label: 'Sort Artist' },
-  { field: 'albumsort', label: 'Sort Album' },
-  { field: 'albumartistsort', label: 'Sort Album Artist' },
-  { field: 'composersort', label: 'Sort Composer' },
+  { field: 'titlesort', label: 'Sort title' },
+  { field: 'artistsort', label: 'Sort artist' },
+  { field: 'albumsort', label: 'Sort album' },
+  { field: 'albumartistsort', label: 'Sort album artist' },
+  { field: 'composersort', label: 'Sort composer' },
 ];
 
 const TABS = [
@@ -447,7 +447,7 @@ function SongInfoDialog({
             <>
               <span>Discard your changes?</span>
               <button className="pill" onClick={() => setConfirmDiscard(false)} data-autofocus>
-                Keep Editing
+                Keep editing
               </button>
               <button className="pill primary" onClick={onClose}>
                 Discard
@@ -630,7 +630,7 @@ const COLUMNS: { field: string; label: string; narrow?: boolean }[] = [
   { field: 'title', label: 'Title' },
   { field: 'artist', label: 'Artist' },
   { field: 'album', label: 'Album' },
-  { field: 'albumartist', label: 'Album Artist' },
+  { field: 'albumartist', label: 'Album artist' },
   { field: 'discnumber', label: 'Disc', narrow: true },
   { field: 'date', label: 'Date', narrow: true },
   { field: 'genre', label: 'Genre' },
@@ -704,14 +704,14 @@ function TableEditor({
           onClick={() => focus && fillDown(focus.row, focus.col)}
           title="Copy the selected cell to every row below it (Ctrl+D)"
         >
-          Fill Down
+          Fill down
         </button>
         <button
           className="pill"
           onClick={numberTracks}
           title="Number the songs 1, 2, 3… in this order"
         >
-          Number Tracks
+          Number tracks
         </button>
         <span className="muted small">Paste a block copied from a spreadsheet into any cell.</span>
       </div>

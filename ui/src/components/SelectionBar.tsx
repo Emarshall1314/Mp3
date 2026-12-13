@@ -56,7 +56,7 @@ export function SelectionBar({
         </span>
         {n < count && (
           <button className="pill" onClick={selection.all}>
-            Select All
+            Select all
           </button>
         )}
         <button className="pill" onClick={selection.clear} aria-label="Done choosing">
@@ -128,7 +128,7 @@ export function songActions(ids: () => Promise<number[]>, what: () => string): B
   const withIds = (f: (ids: number[]) => unknown) => () => void attempt(ids().then(f));
   return [
     {
-      label: 'Edit Info…',
+      label: 'Edit info…',
       icon: <Pencil size={14} aria-hidden />,
       primary: true,
       run: withIds((i) => s().openSongInfo(i)),
@@ -139,12 +139,12 @@ export function songActions(ids: () => Promise<number[]>, what: () => string): B
       run: withIds((i) => api.playTracks(i, 0, false)),
     },
     {
-      label: 'Play Next',
+      label: 'Play next',
       icon: <ListEnd size={14} aria-hidden />,
       run: withIds((i) => api.playNext(i).then(() => s().showToast(`${what()} will play next`))),
     },
     {
-      label: 'Add to Playlist…',
+      label: 'Add to playlist…',
       icon: <ListPlus size={14} aria-hidden />,
       run: (e) => {
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -162,7 +162,7 @@ export function songActions(ids: () => Promise<number[]>, what: () => string): B
       ),
     },
     {
-      label: 'Move to Trash',
+      label: 'Move to trash',
       icon: <Trash2 size={14} aria-hidden />,
       run: withIds((i) => moveToTrash(i, what())),
     },

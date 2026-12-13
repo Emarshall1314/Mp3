@@ -4,17 +4,37 @@
  * chosen theme and look; the values here are Default Light and Dark for the first paint.
  */
 :root {
+  /* The phone's status bar and gesture bar, which pages run under. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
   color-scheme: light dark;
 
-  /* Inter is bundled; Apple platforms would use system-ui (San Francisco) but are out of scope. */
-  --font-sans: 'Inter Variable', 'Inter', system-ui, sans-serif;
+  /* Outfit (Aurora and Night) and Inter (the other themes) are bundled. */
+  --font-sans: 'Outfit Variable', 'Plus Jakarta Sans', 'Inter Variable', system-ui, sans-serif;
   --font-mono: ui-monospace, 'JetBrains Mono', 'Fira Code', monospace;
-  --font-size-100: 0.8125rem;
-  --font-size-200: 0.9375rem;
-  --font-size-400: 1.25rem;
-  --font-size-700: 2rem;
+  /* One type scale, four sizes, used by role everywhere: label 13, body 16, title 22,
+   * display 40. The numbered names are kept so every screen lands on one of the four. */
+  --font-size-label: 0.8125rem;
+  --font-size-body: 1rem;
+  --font-size-title: 1.375rem;
+  --font-size-display: 2.5rem;
+  /* Big titles in tight places on phones: Now Playing and album pages. */
+  --font-size-headline: 1.75rem;
+  --font-size-75: var(--font-size-label);
+  --font-size-100: var(--font-size-label);
+  --font-size-200: var(--font-size-body);
+  --font-size-300: var(--font-size-body);
+  --font-size-400: var(--font-size-title);
+  --font-size-500: var(--font-size-title);
+  --font-size-700: var(--font-size-display);
+  --font-size-900: var(--font-size-display);
   --font-weight-regular: 400;
-  --font-weight-bold: 700;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 700;
+  --font-weight-bold: 800;
+  --letter-spacing-heading: -0.02em;
+  --letter-spacing-display: -0.035em;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -23,57 +43,134 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
+  --space-12: 48px;
 
-  --radius-s: 6px;
-  --radius-m: 10px;
-  --radius-l: 16px;
+  /* One corner: every card, tile, panel, input and piece of artwork uses --radius. Buttons,
+   * chips, tabs and bars are full pills. The old sizes all point at the one value. */
+  --radius: 20px;
+  --radius-s: var(--radius);
+  --radius-m: var(--radius);
+  --radius-l: var(--radius);
+  --radius-xl: var(--radius);
   --radius-pill: 999px;
 
-  --blur-glass: 30px;
+  --blur-glass: 24px;
+  /* Film grain over big gradients: an SVG noise tile, shown at the theme's grain opacity. */
+  --grain-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1.4 -0.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   --sidebar-width: 236px;
   --player-height: 76px;
   --row-height: 34px;
-  --duration-fast: 120ms;
-  --duration-normal: 240ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
   --duration-slow: 420ms;
+  /* The slow drift of the now-playing gradient. */
+  --duration-ambient: 10s;
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Buttons shrink this much while pressed. */
+  --press-scale: 0.97;
+  /* Big, easy targets: navigation buttons and the main action. */
+  --control-height: 56px;
+  --tab-height: 64px;
+  /* The moving gradient behind every screen: three glows, taken from the playing song's
+   * artwork when there is one, drifting slowly. */
+  --glow-1: #6b4cff;
+  --glow-2: #2f7bff;
+  --glow-3: #e04fc8;
+  --duration-drift: 24s;
   /* Colours following the artwork fade over this long when the song changes. A fade isn't
    * movement, so Reduce Motion keeps it. */
   --duration-colour: 1800ms;
   --ease-spring: linear(0, 0.38 9%, 0.81 20%, 1.02 31%, 1.06 39%, 1.02 52%, 0.99 66%, 1);
 
-  /* Default Light */
-  --color-bg: #ffffff;
-  --color-surface: #f5f5f7;
-  --color-surface-glass: rgb(245 245 247 / 72%);
-  --color-text: #1d1d1f;
-  --color-text-secondary: #6e6e73;
-  --color-separator: rgb(0 0 0 / 10%);
-  --color-accent: #e8344e;
+  /* Aurora (light). The theme engine replaces these with the chosen theme's. */
+  --color-bg: #f6f4fb;
+  --color-surface: #ffffff;
+  --color-surface-glass: rgb(255 255 255 / 72%);
+  --color-surface-solid: #ffffff;
+  --color-surface-raised: rgb(255 255 255 / 88%);
+  --color-glass-edge: rgb(255 255 255 / 80%);
+  --color-text: #1c1830;
+  --color-text-secondary: #5a5572;
+  --color-separator: rgb(60 40 110 / 10%);
+  --color-accent: #b52fa5;
   --color-accent-text: #ffffff;
-  --color-hover: rgb(0 0 0 / 5%);
-  --color-selected: rgb(0 0 0 / 8%);
-  --color-placeholder: #e3e3e8;
-  --color-badge: rgb(0 0 0 / 7%);
-  --shadow-artwork: 0 4px 16px rgb(0 0 0 / 14%);
-  --shadow-menu: 0 8px 28px rgb(0 0 0 / 18%);
+  --color-hover: rgb(60 40 110 / 5%);
+  --color-selected: rgb(60 40 110 / 9%);
+  --color-placeholder: #e9e2f6;
+  --color-badge: rgb(60 40 110 / 7%);
+  --color-danger: #c43a3a;
+  --color-success: #2f8a54;
+  --color-warning: #b86e00;
+  --background-gradient:
+    radial-gradient(at 0% 0%, #d8c7fb, transparent 60%),
+    radial-gradient(at 100% 25%, #f5c4e8, transparent 55%),
+    radial-gradient(at 35% 100%, #c3ddf8, transparent 60%), #f6f4fb;
+  --grain-opacity: 0.04;
+  --shadow-artwork: 0 8px 24px rgb(90 60 150 / 16%);
+  --shadow-menu: 0 16px 40px rgb(90 60 150 / 18%);
+  --shadow-soft: 0 8px 24px rgb(90 60 150 / 8%);
+  --shadow-float: 0 16px 40px rgb(90 60 150 / 14%);
+
+  /* Mood colours: tags, chart bars, sliders and mood playlists. The same in every theme. */
+  --color-mood-focus: #a9cb6a;
+  --color-mood-calm: #9cc2ec;
+  --color-mood-stress: #b9a3ec;
+  --color-mood-distraction: #f2a6d0;
+  --color-mood-sunny: #f2d45e;
+  /* Dark ink that reads on every mood colour. */
+  --color-mood-text: #1c1830;
+
+  /* Over artwork and photos, whatever the theme: light text, a dark scrim behind dialogs. */
+  --color-on-art: #ffffff;
+  --color-on-art-secondary: rgb(255 255 255 / 72%);
+  --color-scrim: rgb(12 8 30 / 45%);
+  --shadow-on-art: 0 1px 6px rgb(0 0 0 / 40%);
+  /* Slider and switch knobs: white with a soft shadow, in every theme. */
+  --color-knob: #ffffff;
+  --shadow-knob: 0 2px 8px rgb(0 0 0 / 25%);
+  /* The selected segment of a segmented control. */
+  --shadow-control: 0 2px 8px rgb(40 20 80 / 14%);
+  /* The big now-playing artwork. */
+  --shadow-hero: 0 24px 60px rgb(0 0 0 / 40%);
+
+  /* Follow whatever accent is in use (theme, custom or artwork). */
+  --color-accent-soft: color-mix(in srgb, var(--color-accent) 16%, transparent);
+  --gradient-accent: linear-gradient(
+    135deg,
+    color-mix(in oklab, var(--color-accent), white 14%),
+    color-mix(in oklab, var(--color-accent), black 6%)
+  );
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    /* Default Dark */
-    --color-bg: #1c1c1e;
-    --color-surface: #242426;
-    --color-surface-glass: rgb(36 36 38 / 72%);
-    --color-text: #f5f5f7;
-    --color-text-secondary: #98989d;
-    --color-separator: rgb(255 255 255 / 12%);
-    --color-accent: #ff4d63;
-    --shadow-artwork: 0 4px 16px rgb(0 0 0 / 45%);
+    /* Night (dark) */
+    --color-bg: #0b0d17;
+    --color-surface: #161927;
+    --color-surface-glass: rgb(22 25 39 / 72%);
+    --color-surface-solid: #161927;
+    --color-surface-raised: rgb(255 255 255 / 10%);
+    --color-glass-edge: rgb(255 255 255 / 12%);
+    --color-text: #f2f1f8;
+    --color-text-secondary: #a3a3b8;
+    --color-separator: rgb(255 255 255 / 8%);
+    --color-accent: #e45bd6;
+    --color-accent-text: #1a0b1f;
     --color-hover: rgb(255 255 255 / 6%);
     --color-selected: rgb(255 255 255 / 10%);
-    --color-placeholder: #3a3a3c;
+    --color-placeholder: #23263a;
     --color-badge: rgb(255 255 255 / 10%);
-    --shadow-menu: 0 8px 28px rgb(0 0 0 / 50%);
+    --color-danger: #ff6b6b;
+    --color-success: #5fd08a;
+    --color-warning: #ffb547;
+    --background-gradient:
+      radial-gradient(at 15% 0%, rgb(75 68 214 / 45%), transparent 55%),
+      radial-gradient(at 95% 30%, rgb(47 123 255 / 26%), transparent 50%),
+      radial-gradient(at 60% 100%, rgb(255 111 181 / 14%), transparent 55%), #0b0d17;
+    --shadow-artwork: 0 8px 24px rgb(0 0 0 / 40%);
+    --shadow-menu: 0 16px 40px rgb(0 0 0 / 50%);
+    --shadow-soft: 0 8px 24px rgb(0 0 0 / 32%);
+    --shadow-float: 0 16px 40px rgb(0 0 0 / 45%);
   }
 }
 
@@ -82,9 +179,12 @@
   --duration-fast: 0ms;
   --duration-normal: 0ms;
   --duration-slow: 0ms;
+  --press-scale: 1;
 }
 
 :root[data-reduce-transparency] {
   --blur-glass: 0px;
   --color-surface-glass: var(--color-surface);
+  --color-surface-raised: var(--color-surface-solid);
+  --color-glass-edge: transparent;
 }

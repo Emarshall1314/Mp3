@@ -130,9 +130,9 @@ export function MixesSettings() {
           />
         </label>
         <label className="field-row">
-          <span>Wind Down made at</span>
+          <span>Wind down made at</span>
           <HourSelect
-            label="Wind Down refresh"
+            label="Wind down refresh"
             value={windDown}
             onChange={(h) => save(withConfig(s, 'windDown', 'refreshHour', h))}
           />
@@ -143,7 +143,7 @@ export function MixesSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Kept Out</h2>
+        <h2>Kept out</h2>
         {exclusions.length === 0 ? (
           <p className="muted small">
             Right-click a song (or press and hold on a phone) for Never in Mixes or Skip When
@@ -177,7 +177,7 @@ export function MixesSettings() {
       </div>
 
       <div className="settings-group">
-        <h2>Listening History</h2>
+        <h2>Listening history</h2>
         <p className="muted small">
           History mixes (On This Day, This Time Last Year, Rising and Fading, Comfort Rotation) need
           months or years of listening. Bring it from another player: Spotify’s extended streaming
@@ -212,7 +212,7 @@ export function MixesSettings() {
         />
         <div className="row-actions">
           <button className="pill" onClick={() => file.current?.click()}>
-            Import Listening History…
+            Import listening history…
           </button>
         </div>
         {report && (

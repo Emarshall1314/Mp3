@@ -5,6 +5,7 @@ import { api } from '../api';
 import { attempt, useStore } from '../store';
 import type { DailyAlbum } from '../types';
 import { Artwork } from '../components/Artwork';
+import { Card } from '../components/ui/Card';
 
 /// A YouTube search for the album (YouTube has nearly every album, free, on every device).
 export function youtubeLink(a: Pick<DailyAlbum, 'artist' | 'title'>): string {
@@ -82,15 +83,14 @@ export function AlbumOfTheDay() {
     return (
       <section className="shelf daily-album off" aria-label="Album of the Day">
         <h2 className="section-title">Album of the Day</h2>
-        <p className="muted">
-          Each day, one album you don’t have that you’d likely enjoy, from what’s in your library
-          and what you’ve been playing lately, with a little room for something different. Cadenza
-          asks Deezer which artists fans of yours also play, so a few of your artists’ names are
-          sent to Deezer once a day.
-        </p>
-        <button className="pill primary" disabled={busy} onClick={() => void turnOn()}>
-          Turn On Album of the Day
-        </button>
+        <Card className="daily-intro">
+          <p className="muted">
+            A new album to try each day. Turning it on sends a few of your artists’ names to Deezer.
+          </p>
+          <button className="pill" disabled={busy} onClick={() => void turnOn()}>
+            Turn on Album of the Day
+          </button>
+        </Card>
       </section>
     );
 
@@ -126,7 +126,7 @@ export function AlbumOfTheDay() {
             <p className="muted">{state.album.reason}</p>
             <div className="daily-buttons">
               <button
-                className="pill primary"
+                className="pill"
                 onClick={() => void attempt(openUrl(youtubeLink(state.album)))}
                 title="Search for the album on YouTube"
               >
@@ -138,7 +138,7 @@ export function AlbumOfTheDay() {
                 onClick={() => void notForMe()}
                 title="Something else, and never this artist again"
               >
-                <ThumbsDown size={16} aria-hidden /> Not for Me
+                <ThumbsDown size={16} aria-hidden /> Not for me
               </button>
             </div>
           </div>

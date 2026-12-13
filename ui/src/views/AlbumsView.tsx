@@ -103,7 +103,7 @@ export function AlbumsView({ recent = false }: { recent?: boolean }) {
                   { value: 'artist', label: 'Artist' },
                   { value: 'title', label: 'Title' },
                   { value: 'year', label: 'Year' },
-                  { value: 'added', label: 'Date Added' },
+                  { value: 'added', label: 'Date added' },
                 ]}
                 onChange={(v) => {
                   setSort(v);

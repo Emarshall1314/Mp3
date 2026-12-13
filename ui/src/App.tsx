@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight, LayoutTemplate } from 'lucide-react';
 import { api, onApiEvent, setPlayListener } from './api';
 import { attempt, type Route, useStore } from './store';
@@ -7,7 +7,7 @@ import { useCurrentTrack } from './hooks/useCurrentTrack';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
 import { presetMenu } from './components/LayoutSettings';
 import { handleShortcut } from './shortcuts';
-import { PhoneVoiceButton, VoiceSheet } from './voice/VoiceSheet';
+import { VoiceSheet } from './voice/VoiceSheet';
 import { Sidebar } from './components/Sidebar';
 import { PlayerBar } from './components/PlayerBar';
 import { Dock } from './components/Dock';
@@ -31,15 +31,15 @@ import { LibraryView } from './views/LibraryView';
 import { MixPage, MixesView } from './views/Mixes';
 import { PlaylistsView, PlaylistView } from './views/PlaylistsView';
 import { TextPrompt } from './components/TextPrompt';
-import { PhonePlayer } from './components/PhonePlayer';
-import { isTabTop, PhoneTabBar } from './components/PhoneTabBar';
+import { isTabTop } from './components/PhoneTabBar';
+import { Atmosphere } from './components/shell/Atmosphere';
+import { PhoneMiniPlayer } from './components/shell/PhoneMiniPlayer';
+import { PhoneNav } from './components/shell/PhoneNav';
 import { usePhone } from './hooks/usePhone';
 import { useLongPress } from './hooks/useLongPress';
 import type { TabId } from './theme/layout';
-import { useFullGlass, useGlassLight, useGlassTouch, useLiquid } from './hooks/useGlass';
+import { useFullGlass, useGlassLight, useLiquid } from './hooks/useGlass';
 import { useSwipeBack } from './hooks/useSwipeBack';
-import { dockAfterScroll, START } from './hooks/dockScroll';
-import { useDockPhysics } from './hooks/useDockPhysics';
 import { useAndroidBack } from './hooks/useAndroidBack';
 
 function useCoreEvents() {
@@ -221,34 +221,24 @@ function Toast() {
   );
 }
 
-/// The phone: one page at a time, the mini player and the tabs. A page reached from a tab's
-/// page has a back button.
+/// The phone: one page at a time over the moving gradient, and at the bottom the playing
+/// song and a full-width bar of big tabs. A page reached from a tab's page has a back button.
 function PhoneApp() {
-  const route = useStore((s) => s.route);
   const tabs = useLook((s) => s.look.layout.phoneTabs);
-  const liquid = useLiquid();
-  const playing = useStore((s) => s.player?.trackId != null);
-  const searching = liquid && tabs.includes('search') && route.name === 'search';
-  // The tilt-following light restyles the page many times a second: only with full glass.
-  const full = useFullGlass();
-  useGlassLight(liquid && full);
-  useGlassTouch(liquid);
-  const collapsed = useCollapseOnScroll(liquid, route);
   const app = useRef<HTMLDivElement>(null);
-  const dock = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
   const main = useRef<HTMLElement>(null);
   const atTabTop = useCallback(
     () => isTabTop(useStore.getState().route, useLook.getState().look.layout.phoneTabs),
     [],
   );
   useSwipeBack(main, true, atTabTop);
-  useDockPhysics(dock, liquid);
   useAndroidBack();
   // Remember where music is started from, for Now Playing's swipe back to it.
   useEffect(() => setPlayListener((album) => useStore.getState().notePlaySource(album)), []);
-  // Pages leave room at the bottom for the dock floating over them.
+  // Pages leave room at the bottom for the player and tabs.
   useLayoutEffect(() => {
-    const el = dock.current;
+    const el = bottom.current;
     if (!el) return;
     const fit = () =>
       app.current?.style.setProperty('--dock-height', `${Math.ceil(el.offsetHeight)}px`);
@@ -259,27 +249,13 @@ function PhoneApp() {
   }, []);
   return (
     <div className="app" data-phone="" ref={app}>
-      {liquid && <div className="phone-edge" aria-hidden />}
+      <Atmosphere />
       <main className="main phone-main" ref={main}>
-        <PageStack liquid={liquid} tabs={tabs} />
+        <PageStack tabs={tabs} />
       </main>
-      <div
-        className="phone-dock"
-        ref={dock}
-        data-collapsed={collapsed.value || searching || undefined}
-        data-searching={searching || undefined}
-        data-search={(liquid && tabs.includes('search')) || undefined}
-        data-player={playing || undefined}
-      >
-        <div className="phone-dock-top">
-          <PhonePlayer liquid={liquid} />
-          <PhoneVoiceButton liquid={liquid} />
-        </div>
-        <PhoneTabBar
-          liquid={liquid}
-          collapsed={collapsed.value || searching}
-          onExpand={collapsed.expand}
-        />
+      <div className="p-bottom" ref={bottom}>
+        <PhoneMiniPlayer />
+        <PhoneNav />
       </div>
       <NowPlaying />
       <ContextMenu />
@@ -297,7 +273,7 @@ function PhoneApp() {
 /// so swiping back reveals it already there, scrolled where it was, rather than building it
 /// afresh. Keys follow each page's place in the history, so React keeps the same instance as
 /// a page moves between current and underneath.
-function PageStack({ liquid, tabs }: { liquid: boolean; tabs: TabId[] }) {
+function PageStack({ tabs }: { tabs: TabId[] }) {
   const route = useStore((s) => s.route);
   const back = useStore((s) => s.back);
   const before = back.at(-1);
@@ -317,11 +293,11 @@ function PageStack({ liquid, tabs }: { liquid: boolean; tabs: TabId[] }) {
           {l.depth > 0 && !isTabTop(l.route, tabs) && (
             <div className="phone-top">
               <button
-                className={`icon-button${liquid ? ' glass-button glass-lit' : ''}`}
+                className="p-back"
                 aria-label="Back"
                 onClick={() => useStore.getState().goBack()}
               >
-                <ChevronLeft size={22} />
+                <ChevronLeft size={26} />
               </button>
             </div>
           )}
@@ -330,47 +306,6 @@ function PageStack({ liquid, tabs }: { liquid: boolean; tabs: TabId[] }) {
       ))}
     </>
   );
-}
-
-/// In liquid glass, scrolling a page down shrinks the tab bar (and brings the player alongside
-/// it); scrolling up, reaching the top or changing page opens it again, as on an iPhone.
-function useCollapseOnScroll(on: boolean, route: unknown) {
-  // The page the bar was shrunk on: on any other page it's open.
-  const [shrunkOn, setShrunkOn] = useState<unknown>(null);
-  const value = on && shrunkOn === route;
-  const page = useRef(route);
-  const current = useRef(value);
-  useLayoutEffect(() => {
-    page.current = route;
-    current.current = value;
-  });
-  const change = useCallback((next: boolean) => {
-    if (current.current === next) return;
-    current.current = next;
-    // The dock animates between its two arrangements itself (main.css), so this only flips it.
-    setShrunkOn(next ? page.current : null);
-  }, []);
-  useEffect(() => {
-    if (!on) return;
-    const last = new WeakMap<EventTarget, number>();
-    let travel = START;
-    const onScroll = (e: Event) => {
-      const el = e.target;
-      if (!(el instanceof HTMLElement) || !el.closest('.phone-main')) return;
-      const top = el.scrollTop;
-      const before = last.get(el);
-      last.set(el, top);
-      // Only up-and-down scrolling counts: a shelf scrolled sideways keeps scrollTop 0, which
-      // would read as "back at the top".
-      if (before === undefined || before === top) return;
-      const next = dockAfterScroll(current.current, travel, before, top, e.timeStamp);
-      travel = next.travel;
-      change(next.collapsed);
-    };
-    document.addEventListener('scroll', onScroll, true);
-    return () => document.removeEventListener('scroll', onScroll, true);
-  }, [on, change]);
-  return { value, expand: useCallback(() => change(false), [change]) };
 }
 
 export function App() {
@@ -392,6 +327,7 @@ export function App() {
   if (phone) return <PhoneApp />;
   return (
     <div className="app">
+      <Atmosphere />
       <Sidebar />
       <div className="workspace" data-dock={dockPosition}>
         <main className="main">

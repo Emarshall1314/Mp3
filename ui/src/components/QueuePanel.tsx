@@ -36,7 +36,7 @@ export function QueuePanel() {
   return (
     <aside className="queue-panel" aria-label="Queue">
       <header>
-        <h2>Playing Next</h2>
+        <h2>Playing next</h2>
         {upcoming > 0 && (
           <button className="text-button" onClick={() => void attempt(api.clearUpcoming())}>
             Clear

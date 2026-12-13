@@ -152,7 +152,7 @@ function Setup({ status }: { status: SyncStatus }) {
   return (
     <>
       <div className="settings-group">
-        <h2>Join a Device</h2>
+        <h2>Join a device</h2>
         {syncing.length === 0 ? (
           <p className="muted">
             No device that’s syncing is on this network yet. On your first device, choose Start
@@ -193,7 +193,7 @@ function Setup({ status }: { status: SyncStatus }) {
         )}
       </div>
       <div className="settings-group">
-        <h2>Start Syncing</h2>
+        <h2>Start syncing</h2>
         <p className="muted">
           On the first device: this makes a pairing code that your other devices use to join.
         </p>
@@ -271,7 +271,7 @@ function DeviceName({ status }: { status: SyncStatus }) {
   const [name, setName] = useState(saved);
   return (
     <div className="settings-group">
-      <h2>This Device</h2>
+      <h2>This device</h2>
       <input
         type="text"
         aria-label="This device’s name"
@@ -328,7 +328,7 @@ export function SyncView() {
             disabled={!on || status.settings.paused || status.syncing}
             onClick={() => void attempt(api.syncNow())}
           >
-            <RefreshCw size={14} aria-hidden /> Sync Now
+            <RefreshCw size={14} aria-hidden /> Sync now
           </button>
         </div>
       </header>
@@ -346,7 +346,7 @@ export function SyncView() {
       {on && (
         <>
           <div className="settings-group">
-            <h2>This Library</h2>
+            <h2>This library</h2>
             <div className="pairing-card">
               <span className="muted small">Pairing code</span>
               <span className="pairing-code">{status.pairingCode}</span>
@@ -398,7 +398,7 @@ export function SyncView() {
                     });
                 }}
               >
-                Stop Syncing
+                Stop syncing
               </button>
             </div>
           </div>
@@ -444,7 +444,7 @@ export function SyncView() {
 
           {status.handoffs.length > 0 && (
             <div className="settings-group">
-              <h2>Continue Listening</h2>
+              <h2>Continue listening</h2>
               <ul className="history-list">
                 {status.handoffs.map((h) => (
                   <li key={h.deviceId}>
@@ -465,7 +465,7 @@ export function SyncView() {
                       title={h.here === 0 ? 'None of those songs are on this device' : undefined}
                       onClick={() => void attempt(api.continueFrom(h.deviceId))}
                     >
-                      Continue Here
+                      Continue here
                     </button>
                   </li>
                 ))}
