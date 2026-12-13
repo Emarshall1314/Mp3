@@ -107,6 +107,8 @@ function apply() {
     `:root {\n${declarations}\n  color-scheme: ${theme.scheme};\n  font-size: ${s.look.fontSize}%;\n}\n`;
   styleElement('cadenza-custom-css').textContent =
     customCssOff || isAndroid ? '' : s.look.customCss;
+  // Liquid glass is desktop-only: on a phone its lens is too heavy, so panels are frosted.
+  if (isAndroid && attrs['data-panels'] === 'liquid') attrs['data-panels'] = 'glass';
   for (const [name, value] of Object.entries(attrs)) root.setAttribute(name, value);
   const flag = (name: string, on: boolean) => {
     if (on) root.setAttribute(name, '');
