@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Play, Shuffle } from 'lucide-react';
-import { api } from '../api';
+import { api, artUrl } from '../api';
 import { menuHandler, trackMenu } from '../actions';
 import { duration, longDuration, trackSpec } from '../format';
 import { attempt, useStore } from '../store';
@@ -66,6 +66,13 @@ export function AlbumView({ id }: { id: number }) {
   return (
     <section className="view scroll album-page">
       <header className="album-hero">
+        <div
+          className="hero-bg"
+          aria-hidden
+          style={
+            album.artHash ? { backgroundImage: `url("${artUrl(album.artHash, 300)}")` } : undefined
+          }
+        />
         <Artwork
           hash={album.artHash}
           size={heroSize}

@@ -124,6 +124,46 @@ export function MixCard({ mix, size = 170 }: { mix: MixInfo; size?: number }) {
   );
 }
 
+/// A mix as a mosaic tile on Home: its cover washed in the mood colour of its group, grainy,
+/// with a frosted label (title and what it is) and a quiet play button. The first tile is
+/// twice the size.
+function MixTile({ mix, big }: { mix: MixInfo; big: boolean }) {
+  const navigate = useStore((s) => s.navigate);
+  const e = mix.editions[0];
+  if (!e) return null;
+  return (
+    <div className={`mix-tile${big ? ' big' : ''}`} data-group={mix.group}>
+      <button
+        className="mix-tile-open"
+        onClick={() => navigate({ name: 'mix', id: mix.id })}
+        aria-label={`${e.title}: ${e.trackCount} songs`}
+      >
+        <span className="mix-tile-art" aria-hidden>
+          <Artwork hash={e.art[0] ?? null} size={big ? 360 : 170} alt="" />
+          {e.art[1] && <Artwork hash={e.art[1]} size={big ? 360 : 170} alt="" />}
+        </span>
+      </button>
+      <div className="mix-tile-label">
+        <span className="mix-tile-text">
+          <span className="mix-tile-title">{e.title}</span>
+          {big && (
+            <span className="mix-tile-subtitle">
+              {e.stillLearning ? 'Still learning' : e.subtitle}
+            </span>
+          )}
+        </span>
+        <button
+          className="mix-tile-play"
+          aria-label={`Play ${e.title}`}
+          onClick={() => void attempt(api.playEdition(e.id))}
+        >
+          <Play size={big ? 18 : 14} fill="currentColor" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 /// Home's "Your Mixes": every mix with a current edition that belongs on Home now (time-based
 /// ones during their window), time of day first.
 export function YourMixesShelf() {
@@ -148,9 +188,9 @@ export function YourMixesShelf() {
           morning and what you played this time last year.
         </p>
       ) : (
-        <div className="card-row mix-row">
-          {shown.map((m) => (
-            <MixCard key={m.id} mix={m} />
+        <div className="mix-mosaic">
+          {shown.map((m, i) => (
+            <MixTile key={m.id} mix={m} big={i === 0} />
           ))}
         </div>
       )}

@@ -7297,6 +7297,7 @@ kbd {
 }
 
 .home-top {
+  flex: none;
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
   gap: var(--space-5);
@@ -7634,4 +7635,435 @@ kbd {
 
 .app[data-phone] .np-controls-foot {
   justify-content: center;
+}
+
+/* ==========================================================================
+ * Album, playlist and mix pages
+ * The header is a big rounded card: the album's own artwork blurred behind it (a mood
+ * gradient for playlists and mixes), the cover and title on it. The songs sit on one frosted
+ * card under it, with the playing song on an accent-tinted row rather than in accent text.
+ * ========================================================================== */
+
+.album-hero {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  overflow: hidden;
+  margin: var(--space-3) var(--space-6) var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(at 0% 0%, var(--color-mood-stress), transparent 60%),
+    radial-gradient(at 100% 100%, var(--color-mood-calm), transparent 60%),
+    var(--color-mood-distraction);
+  box-shadow: var(--shadow-float);
+}
+
+.album-hero .hero-bg {
+  position: absolute;
+  inset: -60px;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(56px) saturate(1.3);
+}
+
+/* A veil so the title reads on any artwork, then grain. */
+.album-hero::before,
+.album-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.album-hero::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-bg) 70%, transparent),
+    transparent 85%
+  );
+}
+
+.album-hero::after {
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2.5);
+  mix-blend-mode: overlay;
+}
+
+.album-hero .hero-art {
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-hero);
+}
+
+.album-hero h1 {
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.1;
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.album-hero .artist-link {
+  color: var(--color-text);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-medium);
+}
+
+.album-hero .album-meta {
+  text-transform: none;
+  color: var(--color-text-secondary);
+}
+
+.album-hero .hero-buttons {
+  margin-top: var(--space-4);
+}
+
+.tracklist {
+  flex: none;
+  margin: 0 var(--space-6) var(--space-6);
+  padding: var(--space-2);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.tracklist .track-row {
+  height: 48px;
+  padding: 0 var(--space-2);
+  border-bottom: none;
+  border-radius: var(--radius-m);
+}
+
+.tracklist .track-row.playing {
+  background: var(--color-accent-soft);
+}
+
+.tracklist .track-row.playing .track-title {
+  color: var(--color-text);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tracklist .disc-header {
+  margin: var(--space-3) var(--space-3) var(--space-1);
+}
+
+.album-footer {
+  padding-inline: var(--space-6);
+}
+
+.app[data-phone] .album-hero {
+  margin: var(--space-2) var(--space-4) var(--space-5);
+  padding: var(--space-5);
+}
+
+.app[data-phone] .tracklist {
+  margin-inline: var(--space-3);
+}
+
+/* ==========================================================================
+ * Your mixes on Home: a mosaic of mood tiles
+ * The first mix is a big tile, the rest smaller ones beside and under it. Each cover is
+ * washed in its group's mood colour, with grain and a frosted label.
+ * ========================================================================== */
+
+.mix-mosaic {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-auto-rows: 160px;
+  grid-auto-flow: dense;
+  gap: var(--space-4);
+  padding: 0 var(--space-6) var(--space-2);
+}
+
+.mix-tile {
+  --wash: var(--color-mood-stress);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+}
+
+.mix-tile.big {
+  grid-column: span 2;
+  grid-row: span 2;
+  border-radius: var(--radius-xl);
+}
+
+.mix-tile[data-group='timeOfDay'] {
+  --wash: var(--color-mood-sunny);
+}
+
+.mix-tile[data-group='tempoEnergy'] {
+  --wash: var(--color-mood-focus);
+}
+
+.mix-tile[data-group='history'] {
+  --wash: var(--color-mood-calm);
+}
+
+.mix-tile[data-group='rediscover'] {
+  --wash: var(--color-mood-distraction);
+}
+
+.mix-tile-open {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.mix-tile-art {
+  position: absolute;
+  inset: -24px;
+  display: block;
+  background: var(--wash);
+}
+
+/* Two of the mix's covers, blurred into a soft field of their colours. */
+.mix-tile-art .artwork {
+  position: absolute;
+  width: 70% !important;
+  height: 70% !important;
+  border-radius: 50%;
+  filter: blur(22px) saturate(1.3);
+  opacity: 0.85;
+}
+
+.mix-tile-art .artwork:first-child {
+  left: 0;
+  top: 0;
+}
+
+.mix-tile-art .artwork + .artwork {
+  right: 0;
+  bottom: 0;
+  mix-blend-mode: soft-light;
+}
+
+.mix-tile-art::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--wash) 55%, transparent),
+    transparent 75%
+  );
+}
+
+.mix-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2.5);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.mix-tile-label {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.mix-tile.big .mix-tile-label {
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
+}
+
+.mix-tile-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.mix-tile-title,
+.mix-tile-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mix-tile-title {
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-semibold);
+}
+
+.mix-tile.big .mix-tile-title {
+  font-size: var(--font-size-300);
+}
+
+.mix-tile-subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.mix-tile-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.mix-tile.big .mix-tile-play {
+  width: 44px;
+  height: 44px;
+}
+
+.mix-tile-play:active {
+  scale: var(--press-scale);
+}
+
+.app[data-phone] .mix-mosaic {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 150px;
+  gap: var(--space-3);
+  padding-inline: var(--space-4);
+}
+
+.app[data-phone] .mix-tile-play {
+  width: 44px;
+  height: 44px;
+}
+
+/* ==========================================================================
+ * Library lists and grids
+ * ========================================================================== */
+
+/* Songs: the whole table on one frosted card, no lines; the playing song on a tinted row. */
+.app:not([data-phone]) .song-table {
+  margin: 0 var(--space-6) var(--space-3);
+  padding: var(--space-2) 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.app:not([data-phone]) .song-head {
+  border-bottom: none;
+  font-size: var(--font-size-75);
+  padding-inline: var(--space-5);
+}
+
+.app:not([data-phone]) .song-row {
+  padding-inline: var(--space-5);
+}
+
+/* Artist page header: the same big rounded card as albums, on the mood gradient. */
+.artist-hero {
+  position: relative;
+  isolation: isolate;
+  flex: none;
+  overflow: hidden;
+  margin: var(--space-3) var(--space-6) var(--space-6);
+  border-radius: var(--radius-xl);
+  background:
+    radial-gradient(at 0% 0%, var(--color-mood-calm), transparent 60%),
+    radial-gradient(at 100% 100%, var(--color-mood-distraction), transparent 60%),
+    var(--color-mood-stress);
+  color: var(--color-mood-text);
+  box-shadow: var(--shadow-float);
+}
+
+.artist-hero .muted {
+  color: var(--color-mood-text);
+  opacity: 0.8;
+}
+
+.artist-hero .hero-art {
+  box-shadow: var(--shadow-hero);
+}
+
+.artist-hero h1 {
+  font-size: var(--font-size-900);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+/* Playlists: tiles with a frosted label over the cover. */
+.playlist-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.playlist-card:active {
+  scale: var(--press-scale);
+}
+
+.playlist-card .mix-cover,
+.playlist-card .new-tile {
+  margin-bottom: 0;
+}
+
+.playlist-label {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: grid;
+  min-height: 44px;
+  align-content: center;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.playlist-label .subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.new-tile {
+  border: none;
+  border-radius: var(--radius-l);
+  background:
+    radial-gradient(at 20% 15%, var(--color-mood-calm), transparent 60%),
+    radial-gradient(at 85% 80%, var(--color-mood-distraction), transparent 60%),
+    var(--color-mood-stress);
+  color: var(--color-mood-text);
+}
+
+.new-tile-chip {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: var(--space-8);
+  border-radius: 50%;
+  background: var(--color-knob);
+  box-shadow: var(--shadow-soft);
 }

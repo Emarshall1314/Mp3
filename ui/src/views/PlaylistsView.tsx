@@ -94,9 +94,13 @@ export function PlaylistsView() {
         <li>
           <button className="playlist-card new" onClick={() => newPlaylist()}>
             <span className="new-tile" aria-hidden>
-              <Plus size={36} />
+              <span className="new-tile-chip">
+                <Plus size={28} />
+              </span>
             </span>
-            <span className="title">New playlist</span>
+            <span className="playlist-label">
+              <span className="title">New playlist</span>
+            </span>
           </button>
         </li>
         {lists?.map((p) => (
@@ -106,8 +110,10 @@ export function PlaylistsView() {
               onClick={() => navigate({ name: 'playlist', id: p.id })}
             >
               <Collage art={p.art} size={170} />
-              <span className="title">{p.name}</span>
-              <span className="subtitle">{songs(p.trackCount)}</span>
+              <span className="playlist-label">
+                <span className="title">{p.name}</span>
+                <span className="subtitle">{songs(p.trackCount)}</span>
+              </span>
             </button>
           </li>
         ))}
