@@ -71,7 +71,7 @@ describe('theme engine', () => {
     expect(vars['--color-accent']).toBe('#2f7cf6');
     expect(vars['--app-background']).toContain('linear-gradient');
     expect(vars['--row-height']).toBe('28px');
-    expect(vars['--radius-m']).toBe('5px');
+    expect(vars['--radius-m']).toBe('10px');
     expect(attrs['data-density']).toBe('compact');
 
     const solid = buildLook({ ...DEFAULT_LOOK, background: 'artwork' }, dark, [], true);

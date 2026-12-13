@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/outfit';
 import './main.css';
+import './styles/shell.css';
 import { App } from './App';
 import { MiniPlayer } from './MiniPlayer';
 

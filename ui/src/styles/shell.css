@@ -1,0 +1,647 @@
+/*
+ * Cadenza's shell and type system: the moving gradient, one type scale used by role, one
+ * corner, and the phone and desktop shells, each built for its own screen.
+ *
+ * Type roles (tokens.css): display 40 for page titles and hero moments, title 22 for section
+ * titles and big buttons, body 16, label 13. Headings are heavy (800).
+ * Corners: --radius on every surface and cover; --radius-pill on buttons, chips and bars.
+ */
+
+/* ---------- The moving gradient ---------- */
+
+body {
+  background: var(--color-bg);
+}
+
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.atmosphere span {
+  position: absolute;
+  width: 75vmax;
+  height: 75vmax;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.5;
+  transition: background-color var(--duration-colour) var(--ease-standard);
+  animation: drift var(--duration-drift) ease-in-out infinite alternate;
+}
+
+.atmosphere span:nth-child(1) {
+  top: -30vmax;
+  left: -25vmax;
+  background: var(--glow-1);
+}
+
+.atmosphere span:nth-child(2) {
+  top: 10vmax;
+  right: -35vmax;
+  background: var(--glow-2);
+  animation-delay: calc(var(--duration-drift) / -3);
+}
+
+.atmosphere span:nth-child(3) {
+  bottom: -40vmax;
+  left: 5vmax;
+  background: var(--glow-3);
+  opacity: 0.35;
+  animation-delay: calc(var(--duration-drift) / -1.5);
+}
+
+@keyframes drift {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+
+  to {
+    transform: translate(8vmax, 6vmax) scale(1.15);
+  }
+}
+
+:root[data-reduce-motion] .atmosphere span {
+  animation: none;
+}
+
+/* The shells are clear, so the gradient shows through every screen. */
+.app,
+.app .main,
+.app .workspace {
+  background: transparent;
+}
+
+/* ---------- Type, by role ---------- */
+
+.view-header h1,
+.home-greeting {
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+.section-title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+/* ---------- Home ---------- */
+
+.home-greeting {
+  padding: var(--space-8) var(--space-6) var(--space-6);
+}
+
+.home-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-4);
+  margin: 0 var(--space-6) var(--space-8);
+}
+
+.home-view .home-feature {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--glow-1), var(--glow-3));
+  box-shadow: var(--shadow-float);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'art text play';
+  align-items: end;
+  gap: var(--space-6);
+  min-height: 0;
+  padding: var(--space-6);
+  border-radius: var(--radius);
+  color: var(--color-on-art);
+}
+
+/* The cover itself, blown up and blurred, as the card's colour. */
+.home-feature-bg {
+  position: absolute;
+  inset: -40px;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) saturate(1.5);
+  scale: 1.2;
+}
+
+/* A veil from the bottom keeps the white text readable on any cover. */
+.home-view .home-feature::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, var(--color-scrim), transparent 75%);
+}
+
+.home-view .home-feature-art {
+  grid-area: art;
+}
+
+.home-view .home-feature-art,
+.home-view .home-feature-art .artwork {
+  border-radius: var(--radius);
+}
+
+.home-view .home-feature-text {
+  grid-area: text;
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.home-view .home-feature-kicker {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-art-secondary);
+}
+
+.home-view .home-feature-title {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-shadow: var(--shadow-on-art);
+}
+
+.home-view .home-feature-artist {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-art-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-view .home-feature-art {
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.home-view .home-feature-art:active,
+.home-view .home-feature-play:active {
+  scale: var(--press-scale);
+}
+
+.home-view .home-feature-art .artwork {
+  box-shadow: var(--shadow-hero);
+}
+
+.home-view .home-feature-play {
+  grid-area: play;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-pill);
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+  box-shadow: var(--shadow-float);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+/* Big buttons into the library. */
+.home-jump {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.jump-button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  min-height: 104px;
+  padding: var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+  text-align: start;
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.jump-button:hover {
+  background: var(--color-surface-raised);
+}
+
+.jump-button:active {
+  scale: var(--press-scale);
+}
+
+.jump-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+}
+
+.jump-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.jump-label {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.jump-count {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+/* ---------- Big rows (Library tab) ---------- */
+
+.big-rows {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-6) var(--space-8);
+  padding: 0;
+}
+
+.big-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 72px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+  text-align: start;
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.big-row:active {
+  scale: var(--press-scale);
+}
+
+.big-row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+}
+
+.big-row-label {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.big-row-count {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+}
+
+.big-row-chevron {
+  flex: none;
+  color: var(--color-text-secondary);
+}
+
+/* ==========================================================================
+ * Phone shell
+ * ========================================================================== */
+
+.app[data-phone] .home-greeting {
+  padding: calc(var(--safe-top) + var(--space-6)) var(--space-4) var(--space-5);
+}
+
+.app[data-phone] .page-layer > .view:first-child:not(.search-view) {
+  padding-top: var(--safe-top);
+}
+
+.app[data-phone] .home-view {
+  padding-top: 0;
+}
+
+.app[data-phone] .view-header {
+  padding: var(--space-6) var(--space-4) var(--space-5);
+}
+
+.app[data-phone] .home-lead {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 var(--space-4) var(--space-8);
+  gap: var(--space-3);
+}
+
+/* Phone feature: cover and play along the top, the big title under them. */
+.app[data-phone] .home-view .home-feature {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'art play'
+    'text text';
+  align-items: start;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.app[data-phone] .home-view .home-feature-play {
+  justify-self: end;
+  width: 64px;
+  height: 64px;
+}
+
+.app[data-phone] .big-rows {
+  margin-inline: var(--space-4);
+}
+
+.app[data-phone] .section-title {
+  padding-inline: var(--space-4);
+}
+
+/* The bottom: the playing song and a full-width bar of tabs, on one frosted sheet. */
+.p-bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) calc(var(--safe-bottom) + var(--space-2));
+  background: var(--color-surface-glass);
+  border-top: 1px solid var(--color-glass-edge);
+  border-radius: var(--radius) var(--radius) 0 0;
+  backdrop-filter: blur(var(--blur-glass)) saturate(140%);
+  box-shadow: var(--shadow-float);
+}
+
+.app[data-phone] .phone-main {
+  padding-bottom: 0;
+}
+
+.app[data-phone] .phone-main .view.scroll {
+  padding-bottom: calc(var(--dock-height, 160px) + var(--space-6));
+}
+
+.p-tabs {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--space-1);
+}
+
+.p-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  height: var(--tab-height);
+  border-radius: var(--radius);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    scale var(--duration-fast) var(--ease-standard);
+}
+
+.p-tab:active {
+  scale: var(--press-scale);
+}
+
+.p-tab[aria-current='page'] {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.p-tab[aria-current='page'] svg {
+  color: var(--color-accent);
+}
+
+.p-mini {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 68px;
+  padding: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+}
+
+.p-mini.empty {
+  display: flex;
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+
+.p-mini-open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  text-align: start;
+}
+
+.p-mini-open .artwork {
+  flex: none;
+  border-radius: calc(var(--radius) * 0.6);
+}
+
+.p-mini-text {
+  display: grid;
+  min-width: 0;
+}
+
+.p-mini-title,
+.p-mini-artist {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-mini-title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.p-mini-artist {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.p-mini-button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.p-mini-button:active {
+  scale: var(--press-scale);
+}
+
+.p-mini-button.main {
+  width: 52px;
+  height: 52px;
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.p-mini-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--gradient-accent);
+}
+
+.p-mini-voice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.p-back {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+}
+
+/* ==========================================================================
+ * Desktop shell
+ * ========================================================================== */
+
+.app:not([data-phone]) .sidebar {
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  border-radius: var(--radius);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.app:not([data-phone]) .nav-item {
+  min-height: 48px;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app:not([data-phone]) .nav-item svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app:not([data-phone]) .nav-item.active {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+  box-shadow: none;
+}
+
+.app:not([data-phone]) .nav-item.active svg {
+  color: var(--color-accent);
+}
+
+.app:not([data-phone]) .brand-name {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.app:not([data-phone]) .player-bar {
+  border-radius: var(--radius);
+}
+
+/* ==========================================================================
+ * Now Playing
+ * ========================================================================== */
+
+.app .now-playing-view .np-info h1,
+.app:not([data-phone]) .now-playing-view .np-body .np-info h1 {
+  margin: 0;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+.app .now-playing-view .np-info .np-artist {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.now-playing-view .np-album {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.now-playing-view .np-controls {
+  border-radius: var(--radius);
+}
+
+.now-playing-view .np-transport button {
+  min-width: 56px;
+  min-height: 56px;
+}
+
+.now-playing-view .np-transport .np-play {
+  width: 88px;
+  height: 88px;
+}
+
+.now-playing-view .np-panel-toggles button {
+  width: 56px;
+  height: 56px;
+}

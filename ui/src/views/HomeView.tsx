@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Clock3, Disc3, MicVocal, Play } from 'lucide-react';
+import { Disc3, ListMusic, MicVocal, Music2, Play } from 'lucide-react';
 import { api, artUrl } from '../api';
-import { attempt, useStore } from '../store';
+import { attempt, type Route, useStore } from '../store';
 import type { AlbumRow, Home, LibraryStats } from '../types';
 import { AlbumCard } from './AlbumGrid';
 import { EmptyLibrary } from './EmptyLibrary';
@@ -11,11 +11,10 @@ import { RediscoverShelf } from './Rediscover';
 import { YourMixesShelf } from './Mixes';
 import { AlbumOfTheDay } from './AlbumOfTheDay';
 import { Artwork } from '../components/Artwork';
-import { StatTile } from '../components/ui/StatTile';
 import { usePhone } from '../hooks/usePhone';
 
-/// Home: a greeting and the album to pick up again as the hero, the library at a glance, then
-/// the owner's shelves in their chosen order. Shelves without albums are left out.
+/// Home: a big greeting, the album to pick up again, big buttons into the library, then the
+/// owner's shelves in their chosen order. Shelves without albums are left out.
 export function HomeView() {
   const libraryVersion = useStore((s) => s.libraryVersion);
   // Plays change the shelves too; refetch when the track changes.
@@ -39,40 +38,32 @@ export function HomeView() {
 
   return (
     <section className="view scroll home-view">
-      <header className="home-hero">
-        <h1 className="greeting">
-          <span>{greeting()}</span>
-          {stats && <strong>{songsReady(stats.tracks)}</strong>}
-        </h1>
-      </header>
-
-      <div className="home-top">
+      <h1 className="home-greeting">{greeting()}</h1>
+      <div className="home-lead">
         {hero && <HeroAlbum album={hero} resume={!!resume} />}
-        {stats && (
-          <div className="home-stats" aria-label="Your library">
-            <StatTile
-              value={stats.albums.toLocaleString()}
-              label="Albums"
-              icon={<Disc3 size={18} />}
-              mood="glass"
-            />
-            <StatTile
-              value={stats.artists.toLocaleString()}
-              label="Artists"
-              icon={<MicVocal size={18} />}
-              mood="glass"
-            />
-            <StatTile
-              value={hoursOf(stats.durationMs)}
-              label="Hours of music"
-              icon={<Clock3 size={18} />}
-              mood="glass"
-            />
-          </div>
-        )}
+        <nav className="home-jump" aria-label="Your library">
+          <JumpButton
+            icon={<Disc3 />}
+            label="Albums"
+            count={stats?.albums}
+            route={{ name: 'albums' }}
+          />
+          <JumpButton
+            icon={<MicVocal />}
+            label="Artists"
+            count={stats?.artists}
+            route={{ name: 'artists' }}
+          />
+          <JumpButton
+            icon={<Music2 />}
+            label="Songs"
+            count={stats?.tracks}
+            route={{ name: 'songs' }}
+          />
+          <JumpButton icon={<ListMusic />} label="Playlists" route={{ name: 'playlists' }} />
+        </nav>
       </div>
 
-      <AlbumOfTheDay />
       {shelves.map((id) =>
         id === 'rediscover' ? (
           <RediscoverShelf key={id} />
@@ -87,21 +78,39 @@ export function HomeView() {
           />
         ),
       )}
+      <AlbumOfTheDay />
       {shelves.length === 0 && (
         <p className="muted home-hint">All shelves are hidden. Choose them in Settings, Layout.</p>
-      )}
-      {shelves.includes('recentlyPlayed') && home.recentlyPlayed.length === 0 && (
-        <p className="muted home-hint">
-          Play something and your recently and most played albums appear here.
-        </p>
       )}
     </section>
   );
 }
 
-/// The album to go back to (or the newest one, before anything's been played): its own
-/// artwork, blown up and blurred, as the tile's background, with a frosted label and the
-/// screen's one accent button.
+/// A big button into one part of the library, with how many there are.
+function JumpButton({
+  icon,
+  label,
+  count,
+  route,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  count?: number;
+  route: Route;
+}) {
+  return (
+    <button className="jump-button" onClick={() => useStore.getState().navigate(route)}>
+      <span className="jump-icon" aria-hidden>
+        {icon}
+      </span>
+      <span className="jump-label">{label}</span>
+      {count !== undefined && <span className="jump-count tabular">{count.toLocaleString()}</span>}
+    </button>
+  );
+}
+
+/// The album to go back to (or the newest one, before anything's been played), on a gradient
+/// drawn from its own cover, with the screen's one accent button.
 function HeroAlbum({ album, resume }: { album: AlbumRow; resume: boolean }) {
   const navigate = useStore((s) => s.navigate);
   const phone = usePhone();
@@ -122,24 +131,20 @@ function HeroAlbum({ album, resume }: { album: AlbumRow; resume: boolean }) {
         onClick={() => navigate({ name: 'album', id: album.id })}
         aria-label={`Open ${album.title}`}
       >
-        <Artwork hash={album.artHash} size={phone ? 88 : 152} alt="" />
+        <Artwork hash={album.artHash} size={phone ? 112 : 168} alt="" />
       </button>
-      <div className="home-feature-label">
-        <div className="home-feature-text">
-          <span className="home-feature-kicker">
-            {resume ? 'Pick up where you left off' : 'Newly added'}
-          </span>
-          <span className="home-feature-title">{album.title}</span>
-          <span className="home-feature-artist">{album.albumartist}</span>
-        </div>
-        <button
-          className="home-feature-play"
-          aria-label={`Play ${album.title}`}
-          onClick={() => void attempt(api.playAlbum(album.id, 0))}
-        >
-          <Play size={22} fill="currentColor" />
-        </button>
+      <div className="home-feature-text">
+        <span className="home-feature-kicker">{resume ? 'Keep listening' : 'Just added'}</span>
+        <span className="home-feature-title">{album.title}</span>
+        <span className="home-feature-artist">{album.albumartist}</span>
       </div>
+      <button
+        className="home-feature-play"
+        aria-label={`Play ${album.title}`}
+        onClick={() => void attempt(api.playAlbum(album.id, 0))}
+      >
+        <Play size={28} fill="currentColor" />
+      </button>
     </article>
   );
 }
@@ -154,14 +159,6 @@ function greeting(): string {
       : h < 18
         ? 'Good afternoon'
         : 'Good evening';
-}
-
-function songsReady(tracks: number): string {
-  return `${tracks.toLocaleString()} ${tracks === 1 ? 'song' : 'songs'} ready to play`;
-}
-
-function hoursOf(ms: number): string {
-  return Math.round(ms / 3_600_000).toLocaleString();
 }
 
 export function Shelf({

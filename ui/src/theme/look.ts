@@ -141,19 +141,19 @@ export const THEME_TOKENS: {
 ];
 
 const shape = {
-  'radius-s': '6px',
-  'radius-m': '10px',
-  'radius-l': '16px',
+  'radius-s': '20px',
+  'radius-m': '20px',
+  'radius-l': '20px',
   'radius-xl': '20px',
   'font-sans': "'Inter Variable', 'Inter', system-ui, sans-serif",
 };
 
 /// Aurora and Night: very rounded, in Outfit.
 const auroraShape = {
-  'radius-s': '12px',
-  'radius-m': '16px',
-  'radius-l': '24px',
-  'radius-xl': '28px',
+  'radius-s': '20px',
+  'radius-m': '20px',
+  'radius-l': '20px',
+  'radius-xl': '20px',
   'font-sans': "'Outfit Variable', 'Plus Jakarta Sans', 'Inter Variable', system-ui, sans-serif",
 };
 
