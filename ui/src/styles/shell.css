@@ -645,3 +645,291 @@ body {
   width: 56px;
   height: 56px;
 }
+
+/* ==========================================================================
+ * Shared patterns, carried through every screen
+ * ========================================================================== */
+
+/* Buttons: full pills, 48 tall, bold. The primary one is the accent gradient. */
+.app .pill {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  gap: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+  box-shadow: none;
+}
+
+.app .pill.primary {
+  background: var(--gradient-accent);
+  border-color: transparent;
+  color: var(--color-accent-text);
+}
+
+.app .view-controls {
+  gap: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Cards and covers in grids and shelves: the one corner, bold titles. */
+.app .album-card .title,
+.app .album-card .link.title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.app .album-card .subtitle {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.app .artwork {
+  border-radius: var(--radius);
+}
+
+.app .artwork.round {
+  border-radius: 50%;
+}
+
+/* Album and playlist pages: the title as big as page titles. */
+.app .album-hero h1,
+.app .album-hero .album-hero-text h1 {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-display);
+  line-height: 1.05;
+}
+
+.app .album-hero .artist-link {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+}
+
+.app .album-hero {
+  border-radius: var(--radius);
+}
+
+.app .tracklist {
+  border-radius: var(--radius);
+}
+
+.app .tracklist .track-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+/* Songs: no stripes; each row a rounded highlight on hover and while playing. */
+.app .song-row {
+  border-radius: var(--radius);
+  background: none;
+}
+
+.app .song-row:nth-child(even) {
+  background: none;
+}
+
+.app .song-row .title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.app[data-phone] .song-table {
+  margin-inline: var(--space-2);
+}
+
+/* Settings: the same big rows as the Library tab, names only. */
+.app.app .settings-page .settings-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-6) var(--space-6);
+  padding: 0;
+  overflow: visible;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.app .settings-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 72px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+}
+
+.app .settings-row:active {
+  scale: var(--press-scale);
+}
+
+.app .settings-list li + li .settings-row {
+  border-top: 1px solid var(--color-glass-edge);
+}
+
+.app .settings-icon,
+.app .settings-icon[data-mood] {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.app .settings-row-text .title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.app .settings-row-text .subtitle {
+  display: none;
+}
+
+.app.app[data-phone] .settings-page .settings-list {
+  margin-inline: var(--space-4);
+}
+
+.app .album-hero .artist-link,
+.app .album-hero .artist-link:hover {
+  text-decoration: none;
+}
+
+/* ---------- Search ---------- */
+
+.app .phone-search {
+  padding: 0 var(--space-4) var(--space-4);
+  background: none;
+}
+
+.app .phone-search input {
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur-glass));
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+.search-start {
+  padding: 0 var(--space-6);
+}
+
+.app[data-phone] .search-start {
+  padding: 0;
+}
+
+.search-start .section-title {
+  margin: var(--space-4) 0 var(--space-3);
+}
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.app[data-phone] .search-filters {
+  padding: 0 var(--space-4);
+}
+
+.app .search-filter {
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semibold);
+}
+
+/* ---------- Artists ---------- */
+
+.app .artist-card > span:not([class]) {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ---------- Playlists: covers with their name on a dark veil, no pill ---------- */
+
+.app .playlist-card {
+  border-radius: var(--radius);
+}
+
+.app .playlist-label {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-8) var(--space-4) var(--space-4);
+  border-radius: 0;
+  background: linear-gradient(to top, var(--color-scrim), transparent);
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--color-on-art);
+}
+
+.app .playlist-label .title {
+  font-size: var(--font-size-title);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.app .playlist-label .subtitle {
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-on-art-secondary);
+}
+
+.app .new-tile {
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+}
+
+/* ---------- Mixes: the name in bold below each cover, everywhere ---------- */
+
+.app .mix-tile-title {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.app:not([data-phone]) .mix-tile-label,
+.app:not([data-phone]) .mix-tile.big .mix-tile-label {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: var(--space-8) var(--space-3) var(--space-3) var(--space-4);
+  border-radius: 0;
+  background: linear-gradient(to top, var(--color-scrim), transparent);
+  backdrop-filter: none;
+  box-shadow: none;
+  color: var(--color-on-art);
+}
+
+.app:not([data-phone]) .mix-tile.big .mix-tile-title {
+  font-size: var(--font-size-display);
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.app:not([data-phone]) .mix-tile-subtitle {
+  color: var(--color-on-art-secondary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.app .mix-tile-play {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+}
+
+/* Desktop settings: big buttons in a grid, not stretched across the screen. */
+.app.app:not([data-phone]) .settings-page .settings-list {
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+}

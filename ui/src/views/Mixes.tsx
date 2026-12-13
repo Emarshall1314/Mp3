@@ -239,9 +239,6 @@ export function MixesView() {
       <header className="view-header">
         <h1>Mixes</h1>
       </header>
-      <p className="mixes-intro">
-        Made from your library on this device, and refreshed by themselves.
-      </p>
       {phone ? (
         <ul className="mix-grid flat">{GROUP_ORDER.flatMap(enabled).map((m) => entry(m, true))}</ul>
       ) : (

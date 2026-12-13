@@ -7,19 +7,17 @@ import { Artwork } from '../components/Artwork';
 import { CompactTracks } from '../components/CompactTracks';
 import { AlbumCard } from './AlbumGrid';
 import { usePhone } from '../hooks/usePhone';
-import { useLiquid } from '../hooks/useGlass';
-import { useLook } from '../hooks/useAppearance';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Chip } from '../components/ui/Chip';
 
 /// Filters shown on an empty search, each with what it finds. Tapping one starts the query
 /// with it.
 const FILTERS: { text: string; finds: string }[] = [
-  { text: 'year:>2000', finds: 'Released after 2000' },
-  { text: 'format:flac', finds: 'FLAC files' },
-  { text: 'quality:hires', finds: 'Hi-res audio' },
-  { text: 'plays:>10', finds: 'Played more than 10 times' },
-  { text: 'added:<30', finds: 'Added in the last 30 days' },
+  { text: 'added:<30', finds: 'Added this month' },
+  { text: 'plays:>10', finds: 'Played 10+ times' },
+  { text: 'quality:hires', finds: 'Hi-res' },
+  { text: 'format:flac', finds: 'FLAC' },
+  { text: 'year:>2000', finds: 'After 2000' },
 ];
 
 const HELP =
@@ -37,9 +35,6 @@ export function SearchView({ query }: { query: string }) {
   const [savedQuery, setSavedQuery] = useState<string | null>(null);
   const saved = savedQuery === query;
   const phone = usePhone();
-  // With liquid glass the dock's Search bubble is the search field.
-  const liquid = useLiquid();
-  const dockSearch = useLook((s) => liquid && s.look.layout.phoneTabs.includes('search'));
 
   useEffect(() => {
     if (!query.trim()) return;
@@ -71,7 +66,12 @@ export function SearchView({ query }: { query: string }) {
 
   return (
     <section className="view scroll search-view">
-      {phone && !dockSearch && (
+      {phone && query === '' && (
+        <header className="view-header">
+          <h1>Search</h1>
+        </header>
+      )}
+      {phone && (
         <div className="phone-search">
           <input
             type="search"
@@ -98,11 +98,7 @@ export function SearchView({ query }: { query: string }) {
       )}
       {query === '' && (
         <div className="search-start">
-          <h2 className="search-start-title">Find anything in your library</h2>
-          <p className="search-start-text">
-            Type a song, artist or album. Add a filter to narrow it down, and put a minus in front
-            of a word to leave it out.
-          </p>
+          <h2 className="section-title">Try a filter</h2>
           <div className="search-filters">
             {FILTERS.map((f) => (
               <Chip
@@ -112,8 +108,7 @@ export function SearchView({ query }: { query: string }) {
                   useStore.setState({ route: { name: 'search', query: `${f.text} ` } })
                 }
               >
-                <span className="search-filter-code">{f.text}</span>
-                <span className="search-filter-finds">{f.finds}</span>
+                {f.finds}
               </Chip>
             ))}
           </div>
