@@ -2,6 +2,26 @@
 
 Design: `docs/VOICE_AND_REPAIR.md`. Built step by step; each step adds its part here.
 
+## The page (reorganised 2026-12-13)
+
+- The header has **Check Library** (or **Check Again**) and **Settings**, which opens the online
+  lookups, automatic options and style guide; they're hidden otherwise.
+- The line under the header always says what's happening: "Checking your library…",
+  "Looking up on MusicBrainz: 12 of 300 albums · about 19 min left" (with **Stop**),
+  "AI tidying text: 3 of 40 albums", "Writing to your files: 10 of 42 songs", "Checking your
+  files…", then how it ended ("5 fixes applied and checked.", or "4 fixes applied; 1 fix didn't
+  fully apply.").
+- **Find more fixes**: Look Up on MusicBrainz, Tidy Text with AI, Check Genres with AI; each
+  shows a tick once done for every album.
+- Four lists: **To Review** (tick and apply), **Applied** (✓ applied to N songs, or "Writing to
+  your files…"), **Didn't Apply** (applied to 2 of 3 songs, with what the file holds instead; tick
+  and **Try Again**), **Notes** (things to look at, with nothing to change).
+- The bar at the bottom: how many fixes are ticked, **Tick sure ones**, **Untick all**, **Undo
+  Last Apply**, **Apply N Fixes**. Each album has **Tick all**.
+
+To see Didn't Apply: apply a fix to an album, then quickly change one of its songs back with
+another tagger before the check finishes (or apply to a read-only file).
+
 ## Step 4 (part 1): checks without the network
 
 Use a **copy** of some music the first time.
@@ -14,10 +34,11 @@ Use a **copy** of some music the first time.
    findings by album: what's wrong, a badge (**Sure**, **Likely**, **Check**), where the new
    value comes from (another tag, the file name, the spelling used elsewhere, your style guide),
    and before → after for each field.
-3. Sure fixes are ticked; tick the Likely ones you agree with. **Apply N changes**: the files are
-   written in the background (the edit history shows "Library Repair: N changes").
-4. **Revert Last Run** (or Revert in the toast, or Undo in the edit history): every file goes
-   back, except fields changed since.
+3. Sure fixes are ticked; tick the Likely ones you agree with. **Apply N Fixes**: the files are
+   written in the background (the edit history shows "Library Repair: N changes"), read back,
+   and the fixes move to **Applied** (or **Didn't Apply**).
+4. **Undo Last Apply** (or Undo in the toast or the edit history): every file goes back, except
+   fields changed since, and those fixes return to To Review.
 5. Clean names that look broken stay untouched: "99 Luftballons", "1979", "7 Seconds",
    Motörhead, The The.
 6. Optional: tick **Apply sure fixes automatically**; the next check applies Sure fixes itself
@@ -29,7 +50,7 @@ Use a **copy** of some music the first time.
 
 1. In **Library Repair**, tick **Look albums up on MusicBrainz** (optionally a contact for
    MusicBrainz). **Check Library**, then **Look Up on MusicBrainz**: about 4 seconds an album,
-   with progress and minutes left. **Stop** halfway; **Continue Lookup** carries on from there
+   with progress and minutes left. **Stop** halfway; **Continue MusicBrainz** carries on from there
    (also after restarting Cadenza).
 2. A clear match shows as **Matched online · Sure** with "MusicBrainz release <id>": titles,
    artists, date, label, catalogue number and ids, each before → after. Values already right

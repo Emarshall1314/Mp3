@@ -132,12 +132,45 @@ pub struct RepairReport {
     /// Albums whose genre the AI has already been asked about.
     #[serde(default)]
     pub genres_checked: Vec<i64>,
+    /// What became of each applied finding (by index), checked against the files once written.
+    #[serde(default)]
+    pub outcomes: BTreeMap<usize, Outcome>,
+}
+
+/// Where an applied finding stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OutcomeState {
+    /// Sent to the tag writer; not yet checked.
+    Writing,
+    /// Every song now holds the new values.
+    Applied,
+    /// Some songs do, some don't.
+    Partly,
+    /// No song does.
+    NotApplied,
+}
+
+/// An applied finding's result, from reading the files back after the write.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Outcome {
+    pub state: OutcomeState,
+    /// The edit batch that wrote it (undo).
+    pub batch: i64,
+    /// Songs now holding the new values, of those the finding changes.
+    pub done: usize,
+    pub total: usize,
+    /// For a song that didn't take: what its file holds instead, or why it can't be written.
+    pub note: Option<String>,
 }
 
 /// An online lookup in progress (or the last one's end).
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IdentifyStatus {
+    /// What's running: "lookup" (MusicBrainz), "tidy" or "genres" (the AI).
+    pub task: String,
     pub running: bool,
     pub done: usize,
     pub total: usize,
@@ -296,6 +329,7 @@ impl Cadenza {
             identified: Vec::new(),
             tidied: Vec::new(),
             genres_checked: Vec::new(),
+            outcomes: BTreeMap::new(),
         };
         self.repair.save(&report);
         *self
@@ -342,10 +376,25 @@ impl Cadenza {
             .as_mut()
             .filter(|r| r.made_at == made_at)
             .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
-        // In report order, so steps compose (an encoding fix, then a number stripped).
-        let mut chosen: Vec<usize> = findings.to_vec();
+        if self.editor.status().running {
+            return Err(Error::Other(
+                "Still writing the last changes; apply again when they're saved".into(),
+            ));
+        }
+        // In report order, so steps compose (an encoding fix, then a number stripped). Findings
+        // already applied (or being written) aren't applied twice.
+        let mut chosen: Vec<usize> = findings
+            .iter()
+            .copied()
+            .filter(|i| {
+                report.outcomes.get(i).is_none_or(|o| {
+                    o.state == OutcomeState::NotApplied || o.state == OutcomeState::Partly
+                })
+            })
+            .collect();
         chosen.sort_unstable();
         chosen.dedup();
+        let applying = chosen.clone();
         let mut per_track: BTreeMap<i64, BTreeMap<String, Vec<String>>> = BTreeMap::new();
         // Front covers (artwork-cache hashes) by track.
         let mut covers: BTreeMap<i64, String> = BTreeMap::new();
@@ -391,8 +440,178 @@ impl Cadenza {
             .editor
             .start(edits, &description, self.settings().tag_backups)?;
         report.applied.push(batch);
+        for i in applying {
+            let total = report.findings.get(i).map_or(0, |f| songs(f).len());
+            report.outcomes.insert(
+                i,
+                Outcome {
+                    state: OutcomeState::Writing,
+                    batch,
+                    done: 0,
+                    total,
+                    note: None,
+                },
+            );
+        }
         self.repair.save(report);
         Ok(batch)
+    }
+
+    /// Reads back the files of findings still marked as being written (once the tag writer is
+    /// done with their batch) and records what each now holds: applied, partly, or not.
+    pub fn repair_verify(&self, made_at: u64) -> Result<RepairReport> {
+        let writing = self.editor.status();
+        let report = self
+            .repair_report()
+            .filter(|r| r.made_at == made_at)
+            .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
+        let due: Vec<usize> = report
+            .outcomes
+            .iter()
+            .filter(|(_, o)| {
+                o.state == OutcomeState::Writing
+                    && !(writing.running && writing.batch == Some(o.batch))
+            })
+            .map(|(i, _)| *i)
+            .collect();
+        if due.is_empty() {
+            return Ok(report);
+        }
+        // Per batch, each song's final value per field: a later finding in the same batch may
+        // have changed what an earlier one wrote (an encoding fix, then a number stripped).
+        let mut expect: BTreeMap<(i64, String), Vec<String>> = BTreeMap::new();
+        let mut order: Vec<usize> = report.outcomes.keys().copied().collect();
+        order.sort_unstable();
+        for i in &order {
+            if let Some(f) = report.findings.get(*i) {
+                for c in &f.changes {
+                    expect.insert((c.track_id, c.field.clone()), c.after.clone());
+                }
+            }
+        }
+        let ids: Vec<i64> = due
+            .iter()
+            .filter_map(|i| report.findings.get(*i))
+            .flat_map(songs)
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
+        let files: BTreeMap<i64, crate::edit::TrackTags> = self
+            .editor
+            .tags(&ids)?
+            .into_iter()
+            .map(|t| (t.track_id, t))
+            .collect();
+        let mut results = Vec::new();
+        for i in due {
+            let Some(f) = report.findings.get(i) else {
+                continue;
+            };
+            let mut done = 0;
+            let mut note = None;
+            let tracks = songs(f);
+            for id in &tracks {
+                let Some(file) = files.get(id) else {
+                    note.get_or_insert_with(|| "a song is no longer in the library".to_owned());
+                    continue;
+                };
+                let mut ok = true;
+                for c in f.changes.iter().filter(|c| c.track_id == *id) {
+                    let want = expect
+                        .get(&(c.track_id, c.field.clone()))
+                        .unwrap_or(&c.after);
+                    if !holds(file, &c.field, want) {
+                        ok = false;
+                        note.get_or_insert_with(|| {
+                            if let Some(why) = &file.read_only {
+                                format!("can't write {}: {why}", file_name(&file.path))
+                            } else if c.field == "picture" {
+                                format!("{} still has its old cover", file_name(&file.path))
+                            } else {
+                                let has = file.fields.get(&c.field).cloned().unwrap_or_default();
+                                format!(
+                                    "{} has {} “{}”, not “{}”",
+                                    file_name(&file.path),
+                                    c.field,
+                                    if has.is_empty() {
+                                        "(empty)".to_owned()
+                                    } else {
+                                        has.join("; ")
+                                    },
+                                    want.join("; ")
+                                )
+                            }
+                        });
+                    }
+                }
+                if ok {
+                    done += 1;
+                }
+            }
+            let total = tracks.len();
+            let state = if done == total {
+                OutcomeState::Applied
+            } else if done == 0 {
+                OutcomeState::NotApplied
+            } else {
+                OutcomeState::Partly
+            };
+            results.push((
+                i,
+                state,
+                done,
+                total,
+                if state == OutcomeState::Applied {
+                    None
+                } else {
+                    note
+                },
+            ));
+        }
+        let mut guard = self
+            .repair
+            .report
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+            for (i, state, done, total, note) in results {
+                if let Some(o) = r.outcomes.get_mut(&i) {
+                    *o = Outcome {
+                        state,
+                        batch: o.batch,
+                        done,
+                        total,
+                        note,
+                    };
+                }
+            }
+            self.repair.save(r);
+        }
+        drop(guard);
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
+    /// Undoes the report's last apply (the whole batch) and forgets its outcomes, so its
+    /// findings can be applied again. Returns the undo's own batch.
+    pub fn repair_undo(&self, made_at: u64) -> Result<i64> {
+        let batch = self
+            .repair_report()
+            .filter(|r| r.made_at == made_at)
+            .and_then(|r| r.applied.last().copied())
+            .ok_or_else(|| Error::Other("Nothing applied to undo".into()))?;
+        let undo = self.undo_edit(batch)?;
+        let mut guard = self
+            .repair
+            .report
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+            r.applied.retain(|b| *b != batch);
+            r.outcomes.retain(|_, o| o.batch != batch);
+            self.repair.save(r);
+        }
+        Ok(undo)
     }
 
     /// Releases a few of the album's songs are on, by their sound: Chromaprint fingerprints
@@ -576,6 +795,7 @@ impl Cadenza {
             .collect();
         let total = todo.len();
         let mut status = IdentifyStatus {
+            task: "lookup".into(),
             running: true,
             total,
             eta_secs: total as u64 * per_album * MB_GAP.as_secs().max(1),
@@ -744,7 +964,34 @@ impl Cadenza {
             .filter(|id| !report.tidied.contains(id))
             .collect();
         self.repair.stop.store(false, Ordering::Release);
-        for id in todo {
+        let mut status = IdentifyStatus {
+            task: "tidy".into(),
+            running: true,
+            total: todo.len(),
+            ..IdentifyStatus::default()
+        };
+        self.repair_progress(&status);
+        let result = self.tidy_albums(made_at, &todo, &style, &mut status);
+        status.running = false;
+        if let Err(e) = &result {
+            status.error = Some(e.to_string());
+        }
+        self.repair_progress(&status);
+        result?;
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
+    fn tidy_albums(
+        &self,
+        made_at: u64,
+        todo: &[i64],
+        style: &Style,
+        status: &mut IdentifyStatus,
+    ) -> Result<()> {
+        let ai = self.ai();
+        let style = style.clone();
+        for &id in todo {
             if self.repair.stop.load(Ordering::Acquire) {
                 break;
             }
@@ -774,13 +1021,16 @@ impl Cadenza {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner);
             if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+                status.matched += found.len();
                 r.findings.extend(found);
                 r.tidied.push(id);
                 self.repair.save(r);
             }
+            drop(guard);
+            status.done += 1;
+            self.repair_progress(status);
         }
-        self.repair_report()
-            .ok_or_else(|| Error::Other("The repair report went away".into()))
+        Ok(())
     }
 
     /// Asks the Repair AI for the broad genre of albums whose genre nothing else settled
@@ -821,6 +1071,33 @@ impl Cadenza {
             .map(|g| (g.name, usize::try_from(g.album_count).unwrap_or(0)))
             .collect();
         self.repair.stop.store(false, Ordering::Release);
+        let mut status = IdentifyStatus {
+            task: "genres".into(),
+            running: true,
+            total: todo.len(),
+            ..IdentifyStatus::default()
+        };
+        self.repair_progress(&status);
+        let result = self.genre_albums(made_at, &todo, &style, &library, &mut status);
+        status.running = false;
+        if let Err(e) = &result {
+            status.error = Some(e.to_string());
+        }
+        self.repair_progress(&status);
+        result?;
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
+    fn genre_albums(
+        &self,
+        made_at: u64,
+        todo: &[i64],
+        style: &Style,
+        library: &BTreeMap<String, usize>,
+        status: &mut IdentifyStatus,
+    ) -> Result<()> {
+        let ai = self.ai();
         for batch in todo.chunks(repair_ai::GENRE_BATCH) {
             if self.repair.stop.load(Ordering::Acquire) {
                 break;
@@ -843,8 +1120,8 @@ impl Cadenza {
                     &items,
                     &answer.value,
                     &answer.model,
-                    &style,
-                    &library,
+                    style,
+                    library,
                 );
             }
             let mut guard = self
@@ -853,13 +1130,16 @@ impl Cadenza {
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner);
             if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+                status.matched += found.len();
                 r.findings.extend(found);
                 r.genres_checked.extend_from_slice(batch);
                 self.repair.save(r);
             }
+            drop(guard);
+            status.done += batch.len();
+            self.repair_progress(status);
         }
-        self.repair_report()
-            .ok_or_else(|| Error::Other("The repair report went away".into()))
+        Ok(())
     }
 
     /// Checks albums added since the last call (no network), and returns the inbox: the new
@@ -1055,4 +1335,58 @@ pub(crate) fn fingerprint(path: &std::path::Path) -> std::result::Result<(String
         .map(|f| f / u64::from(spec.sample_rate.max(1)))
         .unwrap_or(frames / u64::from(spec.sample_rate.max(1)));
     Ok((acoustid::encode(&compressed), secs))
+}
+
+/// The songs a finding changes, each once.
+fn songs(f: &Finding) -> Vec<i64> {
+    let mut ids: Vec<i64> = f.changes.iter().map(|c| c.track_id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids
+}
+
+fn file_name(path: &str) -> String {
+    std::path::Path::new(path)
+        .file_name()
+        .map_or_else(|| path.to_owned(), |n| n.to_string_lossy().into_owned())
+}
+
+/// Whether a file holds a change's new value. Numbers compare as numbers ("3" and "03/12" are
+/// both track 3); text compares exactly, ignoring surrounding spaces.
+fn holds(file: &crate::edit::TrackTags, field: &str, want: &[String]) -> bool {
+    if field == "picture" {
+        let Some(hash) = want.first().and_then(|w| w.strip_prefix("front:")) else {
+            return true;
+        };
+        return file
+            .pictures
+            .iter()
+            .any(|p| p.picture_type == 3 && p.hash.as_deref() == Some(hash));
+    }
+    let has: Vec<String> = file
+        .fields
+        .get(field)
+        .cloned()
+        .unwrap_or_default()
+        .into_iter()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+        .collect();
+    let want: Vec<String> = want
+        .iter()
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty())
+        .collect();
+    if matches!(
+        field,
+        "tracknumber" | "tracktotal" | "discnumber" | "disctotal"
+    ) {
+        let num = |v: &[String]| {
+            v.first()
+                .and_then(|x| x.split('/').next())
+                .and_then(|x| x.trim().parse::<u32>().ok())
+        };
+        return num(&has) == num(&want);
+    }
+    has == want
 }

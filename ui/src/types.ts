@@ -958,9 +958,24 @@ export interface RepairReport {
   tidied: number[];
   /** Albums whose genre the AI has been asked about. */
   genresChecked: number[];
+  /** What became of each applied finding, by its index (read back from the files). */
+  outcomes: Record<string, RepairOutcome>;
+}
+
+/** An applied finding: being written, or what the files hold once written. */
+export interface RepairOutcome {
+  state: 'writing' | 'applied' | 'partly' | 'notApplied';
+  batch: number;
+  /** Songs now holding the new values, of those it changes. */
+  done: number;
+  total: number;
+  /** Why a song didn't take: what its file holds instead, or why it can't be written. */
+  note: string | null;
 }
 
 export interface IdentifyStatus {
+  /** What's running: MusicBrainz lookups, or the AI tidying text or checking genres. */
+  task: 'lookup' | 'tidy' | 'genres' | '';
   running: boolean;
   done: number;
   total: number;

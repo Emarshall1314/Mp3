@@ -290,6 +290,10 @@ export const api = {
   hasAcoustidKey: () => invoke<boolean>('has_acoustid_key'),
   repairReviewInbox: () => invoke<RepairReport>('repair_review_inbox'),
   repairStop: () => invoke<null>('repair_stop'),
+  /** Reads back the files of applied findings once written; records what took. */
+  repairVerify: (madeAt: number) => invoke<RepairReport>('repair_verify', { madeAt }),
+  /** Undoes the report's last apply and lets its findings be applied again. */
+  repairUndo: (madeAt: number) => invoke<number>('repair_undo', { madeAt }),
   repairStatus: () => invoke<IdentifyStatus>('repair_status'),
   repairSettings: () => invoke<RepairSettings>('repair_settings'),
   setRepairSettings: (repair: RepairSettings) => invoke<null>('set_repair_settings', { repair }),

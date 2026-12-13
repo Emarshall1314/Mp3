@@ -204,8 +204,13 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
    sourced values or reformatting existing text.
 4. **Review**: a report grouped by album: before → after, the source (MusicBrainz release id,
    AcoustID, existing tag, style guide), confidence (high/medium/low) and a one-line reason.
-5. **Apply**: one edit batch through `edit.rs` (safe writes, history, sync); "Revert this run"
+5. **Apply**: one edit batch through `edit.rs` (safe writes, history, sync); "Undo Last Apply"
    undoes the batch.
+6. **Check back**: once the batch is written, each applied finding's files are read back and
+   the finding is recorded as applied, partly applied (n of m songs) or not applied, with what
+   the file holds instead or why it can't be written. Findings move between the report's lists
+   accordingly (To Review, Applied, Didn't Apply, Notes); a fully applied finding is never
+   written twice, a partly applied one can be tried again.
 
 ### Rules
 - **Grounding**: every factual value (dates, credits, track lists, ids) comes from a source record

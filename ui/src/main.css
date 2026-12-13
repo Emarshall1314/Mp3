@@ -5847,12 +5847,114 @@ kbd {
 
 /* ---------- library repair ---------- */
 
-.repair-summary {
+/* One line saying what's happening now, or how the last step ended. */
+.repair-activity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-6) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-s);
+  background: var(--color-badge);
+  font-size: var(--font-size-100);
+}
+
+.repair-activity > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.repair-activity.busy {
+  color: var(--color-accent);
+}
+
+.repair-activity.done svg {
+  color: #30d158;
+}
+
+.repair-activity.done.warn svg {
+  color: #ff9f0a;
+}
+
+.repair-view .spin {
+  animation: voice-spin 0.9s linear infinite;
+  flex: none;
+}
+
+.repair-view > .settings-group,
+.repair-view > .repair-settings,
+.repair-view > .repair-steps,
+.repair-view > .repair-tabs,
+.repair-view > .repair-empty,
+.repair-view > .empty-state {
+  margin-left: var(--space-6);
+  margin-right: var(--space-6);
+}
+
+/* Buttons the same size as the header's. */
+.repair-steps,
+.repair-bar {
+  font-size: var(--font-size-100);
+}
+
+.repair-steps {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
   align-items: center;
-  margin: var(--space-3) 0;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.repair-steps .pill,
+.repair-view .view-controls .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.repair-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: var(--space-3);
+}
+
+.repair-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.app[data-phone] .repair-tabs button {
+  padding: 4px 10px;
+}
+
+.repair-count {
+  min-width: 1.4em;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: rgb(127 127 127 / 18%);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.repair-count.warn {
+  background: color-mix(in srgb, #ff9f0a 35%, transparent);
+}
+
+.repair-album-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.repair-album-head .link {
+  flex: none;
+  white-space: nowrap;
 }
 
 .repair-findings,
@@ -5874,7 +5976,19 @@ kbd {
 .repair-head {
   display: flex;
   gap: var(--space-2);
-  align-items: center;
+  align-items: flex-start;
+}
+
+.repair-head input[type='checkbox'] {
+  margin-top: 3px;
+  flex: none;
+}
+
+.repair-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .repair-title {
@@ -5882,6 +5996,10 @@ kbd {
   display: flex;
   gap: var(--space-2);
   align-items: center;
+}
+
+.repair-reason {
+  overflow-wrap: anywhere;
 }
 
 .repair-badge {
@@ -5900,9 +6018,50 @@ kbd {
   background: color-mix(in srgb, #ff9f0a 25%, transparent);
 }
 
+.repair-state {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: var(--font-size-100);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.repair-state svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.repair-state.applied {
+  color: #30d158;
+}
+
+.repair-state.failed {
+  color: #ff9f0a;
+}
+
+.repair-state.writing {
+  color: var(--color-accent);
+}
+
+/* Before → after, the old value struck through; wraps on narrow screens. */
+.repair-changes {
+  margin: 4px 0 0 26px;
+}
+
 .repair-changes li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
   font-size: var(--font-size-100);
   overflow-wrap: anywhere;
+  padding: 1px 0;
+}
+
+.repair-field {
+  color: var(--color-text-secondary);
+  min-width: 6.5em;
 }
 
 .repair-changes del {
@@ -5912,6 +6071,50 @@ kbd {
 .repair-changes ins {
   text-decoration: none;
   font-weight: 500;
+}
+
+.repair-finding .link.small {
+  margin-left: 26px;
+}
+
+/* The selection and the buttons that act on it, always in reach at the bottom. */
+.repair-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-separator);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.repair-bar-gap {
+  flex: 1;
+}
+
+.app[data-phone] .repair-activity,
+.app[data-phone] .repair-view > .settings-group,
+.app[data-phone] .repair-view > .repair-settings,
+.app[data-phone] .repair-view > .repair-steps,
+.app[data-phone] .repair-view > .repair-tabs,
+.app[data-phone] .repair-view > .repair-empty,
+.app[data-phone] .repair-view > .empty-state {
+  margin-left: var(--space-4);
+  margin-right: var(--space-4);
+}
+
+/* Above the dock, which the page runs under. */
+.app[data-phone] .repair-bar {
+  padding: var(--space-3) var(--space-4);
+  bottom: calc(var(--dock-height, 140px) + var(--space-2));
+  margin: var(--space-4) var(--space-3) 0;
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-m);
 }
 
 .field-col {

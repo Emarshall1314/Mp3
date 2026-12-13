@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, CircleAlert, Loader2, Settings2 } from 'lucide-react';
 import { api, artUrl, onApiEvent } from '../api';
 import { attempt, useStore } from '../store';
-import { StyleGuide } from '../components/RepairStyle';
+import { RepairSettingsPanel } from '../components/RepairSettingsPanel';
 import type {
   IdentifyStatus,
-  RepairInbox,
   RepairCheck,
   RepairConfidence,
   RepairFinding,
+  RepairInbox,
+  RepairOutcome,
   RepairReport,
   RepairSettings,
   RepairSource,
@@ -30,7 +32,7 @@ const CHECK_NAMES: Record<RepairCheck, string> = {
   missingArtwork: 'No artwork',
   smallArtwork: 'Small artwork',
   differentArtwork: 'Different cover online',
-  identified: 'Matched online',
+  identified: 'Matched on MusicBrainz',
   textCleanup: 'Text tidy-up',
   versionInfo: 'Version info',
   originalYear: 'Original year',
@@ -54,7 +56,7 @@ function sourceText(s: RepairSource): string {
     case 'fileName':
       return 'from the file name';
     case 'library':
-      return 'spelling used elsewhere in your library';
+      return 'the spelling used elsewhere in your library';
     case 'styleGuide':
       return 'your style guide';
     case 'musicBrainz':
@@ -70,14 +72,68 @@ function sourceText(s: RepairSource): string {
   }
 }
 
+/** Where a finding stands, and so which list it's in. */
+type Bucket = 'review' | 'applied' | 'failed' | 'notes';
+
+function bucketOf(f: RepairFinding, o: RepairOutcome | undefined): Bucket {
+  if (f.changes.length === 0) return 'notes';
+  if (!o) return 'review';
+  if (o.state === 'writing' || o.state === 'applied') return 'applied';
+  return 'failed';
+}
+
+const BUCKETS: { id: Bucket; label: string; empty: string }[] = [
+  { id: 'review', label: 'To Review', empty: 'Nothing left to review.' },
+  { id: 'applied', label: 'Applied', empty: 'Nothing applied from this check yet.' },
+  { id: 'failed', label: 'Didn’t Apply', empty: 'Everything applied went through.' },
+  { id: 'notes', label: 'Notes', empty: 'No notes.' },
+];
+
+const plural = (n: number, one: string, many = `${one}s`) =>
+  `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
 const show = (v: string[]) => (v.length ? v.join('; ') : '(empty)');
+
+function OutcomeLine({ o }: { o: RepairOutcome }) {
+  switch (o.state) {
+    case 'writing':
+      return (
+        <span className="repair-state writing">
+          <Loader2 className="spin" size={14} aria-hidden /> Writing to your files…
+        </span>
+      );
+    case 'applied':
+      return (
+        <span className="repair-state applied">
+          <Check size={14} aria-hidden /> Applied to {plural(o.total, 'song')}
+        </span>
+      );
+    case 'partly':
+      return (
+        <span className="repair-state failed">
+          <CircleAlert size={14} aria-hidden /> Applied to {o.done} of {plural(o.total, 'song')}
+          {o.note ? ` — ${o.note}` : ''}
+        </span>
+      );
+    case 'notApplied':
+      return (
+        <span className="repair-state failed">
+          <CircleAlert size={14} aria-hidden /> Not applied{o.note ? ` — ${o.note}` : ''}
+        </span>
+      );
+  }
+}
 
 function Finding({
   f,
+  outcome,
+  selectable,
   checked,
   onCheck,
 }: {
   f: RepairFinding;
+  outcome: RepairOutcome | undefined;
+  selectable: boolean;
   checked: boolean;
   onCheck: (on: boolean) => void;
 }) {
@@ -94,45 +150,59 @@ function Finding({
     }
     return [...m.values()];
   }, [f]);
-  return (
-    <li className={`repair-finding confidence-${f.confidence}`}>
-      <label className="repair-head">
-        {!flag && (
-          <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
-        )}
-        <span className="repair-title">
-          {CHECK_NAMES[f.check]}
+  const body = (
+    <>
+      <span className="repair-title">
+        {CHECK_NAMES[f.check]}
+        {!outcome && (
           <span className={`repair-badge ${f.confidence}`}>{CONFIDENCE[f.confidence]}</span>
-        </span>
-      </label>
-      <p className="muted small">
+        )}
+      </span>
+      {outcome && <OutcomeLine o={outcome} />}
+      <span className="repair-reason muted small">
         {f.reason} · {sourceText(f.source)}
-        {flag ? ` · ${f.tracks.length} song${f.tracks.length === 1 ? '' : 's'}` : ''}
-      </p>
+        {flag ? ` · ${plural(f.tracks.length, 'song')}` : ''}
+      </span>
+    </>
+  );
+  return (
+    <li className={`repair-finding${checked ? ' chosen' : ''}`}>
+      {selectable ? (
+        <label className="repair-head">
+          <input type="checkbox" checked={checked} onChange={(e) => onCheck(e.target.checked)} />
+          <span className="repair-body">{body}</span>
+        </label>
+      ) : (
+        <div className="repair-head">
+          <span className="repair-body">{body}</span>
+        </div>
+      )}
       {!flag && (
         <>
           <ul className="repair-changes">
             {(open ? lines : lines.slice(0, 3)).map((l) => (
               <li key={`${l.field}${l.before}${l.after}`}>
-                <span className="muted">{l.field}</span> <del>{l.before}</del> →{' '}
+                <span className="repair-field">{l.field}</span>
+                <del>{l.before}</del>
+                <span aria-hidden>→</span>
                 {l.after.startsWith('front:') ? (
                   <img
                     className="repair-cover"
                     src={artUrl(l.after.slice('front:'.length), 128)}
-                    alt="The proposed front cover"
+                    alt="The new front cover"
                     width={64}
                     height={64}
                   />
                 ) : (
                   <ins>{l.after}</ins>
                 )}
-                {l.n > 1 && <span className="muted small"> ×{l.n}</span>}
+                {l.n > 1 && <span className="muted small">{plural(l.n, 'song')}</span>}
               </li>
             ))}
           </ul>
           {lines.length > 3 && (
             <button className="link small" onClick={() => setOpen(!open)}>
-              {open ? 'Fewer' : `${lines.length - 3} more`}
+              {open ? 'Show fewer' : `Show ${lines.length - 3} more`}
             </button>
           )}
         </>
@@ -141,399 +211,496 @@ function Finding({
   );
 }
 
-/// Library Repair: checks the tags for problems, proposes fixes with where each value comes
-/// from, and applies the chosen ones as one batch that "Revert" undoes.
+/** What's going on, in one line: the thing running now, or how the last one ended. */
+type Activity =
+  | { kind: 'idle' }
+  | { kind: 'busy'; text: string; stop?: boolean }
+  | { kind: 'done'; text: string; warn?: boolean };
+
+/// Library Repair: check the library, review what it proposes (with where each value comes
+/// from), apply the chosen fixes, and see which took. Undo takes back the last apply.
 export function RepairView() {
   const [report, setReport] = useState<RepairReport | null>(null);
   const [settings, setSettings] = useState<RepairSettings | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [chosen, setChosen] = useState<Set<number>>(new Set());
-  const [onlyChanges, setOnlyChanges] = useState(false);
-  const toast = useStore((s) => s.showToast);
-  const [status, setStatus] = useState<IdentifyStatus | null>(null);
   const [inbox, setInbox] = useState<RepairInbox | null>(null);
-  const [hasKey, setHasKey] = useState(false);
-  const [keyDraft, setKeyDraft] = useState('');
-
+  const [chosen, setChosen] = useState<Set<number>>(new Set());
+  const [bucket, setBucket] = useState<Bucket>('review');
+  const [showSettings, setShowSettings] = useState(false);
+  const [status, setStatus] = useState<IdentifyStatus | null>(null);
+  const [activity, setActivity] = useState<Activity>({ kind: 'idle' });
+  const edit = useStore((s) => s.edit);
+  const reportRef = useRef<RepairReport | null>(null);
   useEffect(() => {
-    void api
-      .hasAcoustidKey()
-      .then(setHasKey)
-      .catch(() => undefined);
+    reportRef.current = report;
+  }, [report]);
+
+  /** Sure fixes still to review start ticked; likely ones wait for a look. */
+  const pickSure = (r: RepairReport | null) =>
+    new Set(
+      (r?.findings ?? [])
+        .map((f, i) =>
+          f.confidence === 'high' && bucketOf(f, r?.outcomes[String(i)]) === 'review' ? i : -1,
+        )
+        .filter((i) => i >= 0),
+    );
+
+  /** Reads back what was written and says how it went. */
+  const verify = useCallback((r: RepairReport) => {
+    const writing = Object.values(r.outcomes).filter((o) => o.state === 'writing');
+    if (writing.length === 0) return;
+    setActivity({ kind: 'busy', text: 'Checking your files…' });
+    void attempt(api.repairVerify(r.madeAt)).then((next) => {
+      if (!next) return setActivity({ kind: 'idle' });
+      setReport(next);
+      const batch = writing[0]?.batch;
+      const mine = Object.values(next.outcomes).filter((o) => o.batch === batch);
+      // Still being written: checked again when the writer says it's done.
+      if (mine.some((o) => o.state === 'writing')) return setActivity({ kind: 'idle' });
+      const ok = mine.filter((o) => o.state === 'applied').length;
+      const bad = mine.length - ok;
+      if (bad > 0) {
+        setActivity({
+          kind: 'done',
+          warn: true,
+          text: `${plural(ok, 'fix', 'fixes')} applied; ${plural(bad, 'fix', 'fixes')} didn’t fully apply.`,
+        });
+        setBucket('failed');
+      } else {
+        setActivity({ kind: 'done', text: `${plural(ok, 'fix', 'fixes')} applied and checked.` });
+      }
+    });
   }, []);
 
   useEffect(() => {
+    void api.repairReport().then((r) => {
+      setReport(r);
+      setChosen(pickSure(r));
+      if (r) verify(r);
+    });
+    void api.repairSettings().then(setSettings);
+    void api.repairStatus().then(setStatus);
     void api
       .repairInbox()
       .then(setInbox)
       .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    void api.repairStatus().then(setStatus);
     const off = onApiEvent((e) => {
       if (e.kind === 'repairProgress') setStatus(e.status);
+      // A batch of this report's finished writing: read the files back.
+      if (e.kind === 'editFinished') {
+        const r = reportRef.current;
+        if (r && r.applied.includes(e.report.batch)) verify(r);
+      }
     });
     return () => void off.then((f) => f());
-  }, []);
+  }, [verify]);
 
   const saveSettings = (next: RepairSettings) => {
     setSettings(next);
     void attempt(api.setRepairSettings(next));
   };
 
-  const identify = () => {
+  /** A step that adds findings to the report (lookup, AI tidy, AI genres). */
+  const addFindings = (run: Promise<RepairReport>, label: string, ended: string) => {
     if (!report) return;
-    const keep = new Set(chosen);
-    void attempt(api.repairIdentify(report.madeAt)).then((r) => {
-      if (!r) return;
+    const before = report.findings.length;
+    setActivity({ kind: 'busy', text: label, stop: true });
+    void attempt(run).then((r) => {
+      if (!r) return setActivity({ kind: 'idle' });
       setReport(r);
-      // Matches found now start ticked like other sure fixes; earlier choices stay.
-      r.findings.forEach((f, i) => {
-        if (i >= report.findings.length && f.confidence === 'high' && f.changes.length) keep.add(i);
+      const added = r.findings.slice(before);
+      setChosen((s) => {
+        const n = new Set(s);
+        added.forEach((f, k) => {
+          if (f.confidence === 'high' && f.changes.length) n.add(before + k);
+        });
+        return n;
       });
-      setChosen(keep);
+      const fixes = added.filter((f) => f.changes.length).length;
+      setActivity({
+        kind: 'done',
+        text: `${ended}: ${fixes ? plural(fixes, 'new fix', 'new fixes') : 'nothing new'} to review.`,
+      });
+      setBucket('review');
     });
   };
 
-  const [tidying, setTidying] = useState(false);
-  const tidy = () => {
+  const check = (run: Promise<RepairReport>) => {
+    setActivity({ kind: 'busy', text: 'Checking your library…' });
+    void attempt(run).then((r) => {
+      if (!r) return setActivity({ kind: 'idle' });
+      setReport(r);
+      setChosen(pickSure(r));
+      setBucket('review');
+      const fixes = r.findings.filter((f) => f.changes.length).length;
+      const auto = Object.keys(r.outcomes).length;
+      setActivity({
+        kind: 'done',
+        text:
+          `Checked ${plural(r.albums, 'album')}: ${plural(fixes, 'fix', 'fixes')} found` +
+          (auto ? `, ${auto} sure ones being applied automatically.` : '.'),
+      });
+      verify(r);
+    });
+  };
+
+  const apply = () => {
     if (!report) return;
-    const keep = new Set(chosen);
-    setTidying(true);
-    void attempt(api.repairTidy(report.madeAt))
-      .then((r) => {
-        if (!r) return;
-        setReport(r);
-        setChosen(keep);
-      })
-      .finally(() => setTidying(false));
+    const picked = [...visibleChosen].sort((a, b) => a - b);
+    void attempt(api.repairApply(report.madeAt, picked)).then((batch) => {
+      if (batch === undefined) return;
+      const next: RepairReport = {
+        ...report,
+        applied: [...report.applied, batch],
+        outcomes: { ...report.outcomes },
+      };
+      for (const i of picked) {
+        const f = report.findings[i];
+        if (!f) continue;
+        next.outcomes[String(i)] = {
+          state: 'writing',
+          batch,
+          done: 0,
+          total: new Set(f.changes.map((c) => c.trackId)).size,
+          note: null,
+        };
+      }
+      setReport(next);
+      setChosen((s) => new Set([...s].filter((i) => !picked.includes(i))));
+      setActivity({ kind: 'busy', text: `Writing ${plural(picked.length, 'fix', 'fixes')}…` });
+      // A small batch can finish before this answer arrives; then nothing else would check it.
+      if (!useStore.getState().edit?.running) verify(next);
+    });
   };
 
-  const [genring, setGenring] = useState(false);
-  const checkGenres = () => {
+  const undo = () => {
     if (!report) return;
-    const keep = new Set(chosen);
-    setGenring(true);
-    void attempt(api.repairGenres(report.madeAt))
-      .then((r) => {
-        if (!r) return;
-        setReport(r);
-        setChosen(keep);
-      })
-      .finally(() => setGenring(false));
+    void attempt(api.repairUndo(report.madeAt)).then((b) => {
+      if (b === undefined) return;
+      const last = report.applied.at(-1);
+      const outcomes = Object.fromEntries(
+        Object.entries(report.outcomes).filter(([, o]) => o.batch !== last),
+      );
+      setReport({ ...report, applied: report.applied.slice(0, -1), outcomes });
+      setActivity({
+        kind: 'done',
+        text: 'Undoing the last apply; those fixes are back to review.',
+      });
+      setBucket('review');
+    });
   };
 
-  const choose = (r: RepairReport | null) => {
-    setReport(r);
-    // Sure fixes start ticked; likely ones wait for a look.
-    setChosen(
-      new Set(
-        (r?.findings ?? [])
-          .map((f, i) => (f.confidence === 'high' && f.changes.length ? i : -1))
-          .filter((i) => i >= 0),
-      ),
-    );
-  };
+  // The line at the top: what runs now wins over how the last thing ended.
+  const running: Activity | null = status?.running
+    ? {
+        kind: 'busy',
+        stop: true,
+        text:
+          status.task === 'tidy'
+            ? `AI tidying text: ${status.done} of ${plural(status.total, 'album')}`
+            : status.task === 'genres'
+              ? `AI checking genres: ${status.done} of ${plural(status.total, 'album')}`
+              : `Looking up on MusicBrainz: ${status.done} of ${plural(status.total, 'album')}` +
+                (status.etaSecs > 0 ? ` · about ${Math.ceil(status.etaSecs / 60)} min left` : ''),
+      }
+    : edit?.running && report?.applied.includes(edit.batch ?? -1)
+      ? {
+          kind: 'busy',
+          text: `Writing to your files: ${edit.done} of ${plural(edit.total, 'song')}`,
+        }
+      : null;
+  const shown = running ?? activity;
 
-  useEffect(() => {
-    void api.repairReport().then(choose);
-    void api.repairSettings().then(setSettings);
-  }, []);
-
-  const scan = () => {
-    setBusy(true);
-    void attempt(api.repairScan())
-      .then((r) => r && choose(r))
-      .finally(() => setBusy(false));
-  };
+  const counts = useMemo(() => {
+    const c: Record<Bucket, number> = { review: 0, applied: 0, failed: 0, notes: 0 };
+    report?.findings.forEach((f, i) => c[bucketOf(f, report.outcomes[String(i)])]++);
+    return c;
+  }, [report]);
 
   const groups = useMemo(() => {
     const m = new Map<number, number[]>();
     report?.findings.forEach((f, i) => {
-      if (onlyChanges && f.changes.length === 0) return;
+      if (bucketOf(f, report.outcomes[String(i)]) !== bucket) return;
       m.set(f.albumId, [...(m.get(f.albumId) ?? []), i]);
     });
     return [...m.entries()];
-  }, [report, onlyChanges]);
+  }, [report, bucket]);
 
-  const changeCount = report
-    ? [...chosen].reduce((n, i) => n + (report.findings[i]?.changes.length ?? 0), 0)
-    : 0;
-  const lastBatch = report?.applied.at(-1);
+  const selectable = bucket === 'review' || bucket === 'failed';
+  const visibleChosen = [...chosen].filter((i) => {
+    const f = report?.findings[i];
+    return f && bucketOf(f, report.outcomes[String(i)]) === bucket;
+  });
+  const changeCount = visibleChosen.reduce(
+    (n, i) => n + (report?.findings[i]?.changes.length ?? 0),
+    0,
+  );
+  const busy = shown.kind === 'busy';
 
-  const apply = () => {
-    if (!report) return;
-    void attempt(
-      api.repairApply(
-        report.madeAt,
-        [...chosen].sort((a, b) => a - b),
-      ),
-    ).then((batch) => {
-      if (batch === undefined) return;
-      setReport({ ...report, applied: [...report.applied, batch] });
-      setChosen(new Set());
-      toast(`Writing ${changeCount} change${changeCount === 1 ? '' : 's'}`, {
-        label: 'Revert',
-        run: () => void attempt(api.undoEdit(batch)),
-      });
+  const toggle = (i: number, on: boolean) =>
+    setChosen((s) => {
+      const n = new Set(s);
+      if (on) n.add(i);
+      else n.delete(i);
+      return n;
     });
-  };
+  const setMany = (ids: number[], on: boolean) =>
+    setChosen((s) => {
+      const n = new Set(s);
+      ids.forEach((i) => (on ? n.add(i) : n.delete(i)));
+      return n;
+    });
+
+  const steps = report && settings && (
+    <div className="repair-steps">
+      <span className="muted small">Find more fixes:</span>
+      <button
+        className="pill"
+        disabled={busy || !settings.online || report.identified.length >= report.albums}
+        title={
+          settings.online
+            ? 'Matches each album to a MusicBrainz release and proposes its tags, genre and cover'
+            : 'Turn on MusicBrainz lookups in Settings first'
+        }
+        onClick={() =>
+          addFindings(
+            api.repairIdentify(report.madeAt),
+            'Looking up on MusicBrainz…',
+            'MusicBrainz lookup done',
+          )
+        }
+      >
+        {report.identified.length >= report.albums ? (
+          <>
+            <Check size={14} aria-hidden /> Looked Up on MusicBrainz
+          </>
+        ) : report.identified.length > 0 ? (
+          `Continue MusicBrainz (${report.identified.length}/${report.albums})`
+        ) : (
+          'Look Up on MusicBrainz'
+        )}
+      </button>
+      <button
+        className="pill"
+        disabled={busy || report.tidied.length >= report.albums}
+        title="The AI fixes capitals, spacing and “feat.”; only changes keeping the same words are kept"
+        onClick={() =>
+          addFindings(api.repairTidy(report.madeAt), 'AI tidying text…', 'AI tidy-up done')
+        }
+      >
+        {report.tidied.length >= report.albums ? (
+          <>
+            <Check size={14} aria-hidden /> Text Tidied
+          </>
+        ) : (
+          'Tidy Text with AI'
+        )}
+      </button>
+      <button
+        className="pill"
+        disabled={busy || report.genresChecked.length >= report.albums}
+        title="The AI names each album’s broad genre (sends album titles, artists and genres only)"
+        onClick={() =>
+          addFindings(api.repairGenres(report.madeAt), 'AI checking genres…', 'AI genre check done')
+        }
+      >
+        {report.genresChecked.length >= report.albums ? (
+          <>
+            <Check size={14} aria-hidden /> Genres Checked
+          </>
+        ) : (
+          'Check Genres with AI'
+        )}
+      </button>
+      {!settings.online && (
+        <button className="link small" onClick={() => setShowSettings(true)}>
+          Turn on MusicBrainz
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <section className="view scroll repair-view">
       <header className="view-header">
         <h1>Library Repair</h1>
         <div className="view-controls">
-          <button className="pill" disabled={busy} onClick={scan}>
-            {busy ? 'Checking…' : report ? 'Check Again' : 'Check Library'}
+          <button
+            className={`pill${showSettings ? ' on' : ''}`}
+            aria-expanded={showSettings}
+            onClick={() => setShowSettings(!showSettings)}
+          >
+            <Settings2 size={14} aria-hidden /> Settings
+          </button>
+          <button className="pill primary" disabled={busy} onClick={() => check(api.repairScan())}>
+            {report ? 'Check Again' : 'Check Library'}
           </button>
         </div>
       </header>
-      <p className="muted">
-        Looks for broken characters, track numbers in titles, missing or mixed-up album artists,
-        albums split by their year, one artist spelled two ways, genres outside your list and
-        missing artwork. Every proposed value comes from your files (or, later, MusicBrainz) and
-        says so. Nothing changes until you apply; Revert undoes a whole run. Audio is never touched.
-      </p>
+
+      <div
+        className={`repair-activity ${shown.kind}${shown.kind === 'done' && shown.warn ? ' warn' : ''}`}
+        role="status"
+        aria-live="polite"
+      >
+        {shown.kind === 'busy' && <Loader2 className="spin" size={16} aria-hidden />}
+        {shown.kind === 'done' &&
+          (shown.warn ? <CircleAlert size={16} aria-hidden /> : <Check size={16} aria-hidden />)}
+        <span>
+          {shown.kind === 'idle'
+            ? report
+              ? `Last checked ${new Date(report.madeAt * 1000).toLocaleString()}: ${plural(report.albums, 'album')}, ${plural(report.tracks, 'song')}.`
+              : 'Nothing changes in your files until you apply. Audio is never touched.'
+            : shown.text}
+        </span>
+        {shown.kind === 'busy' && shown.stop && (
+          <button className="link small" onClick={() => void attempt(api.repairStop())}>
+            Stop
+          </button>
+        )}
+        {shown.kind === 'done' && (
+          <button className="link small" onClick={() => setActivity({ kind: 'idle' })}>
+            Dismiss
+          </button>
+        )}
+      </div>
+
+      {showSettings && settings && (
+        <RepairSettingsPanel settings={settings} onChange={saveSettings} />
+      )}
+
       {inbox && inbox.albums.length > 0 && (
         <div className="settings-group repair-inbox">
-          <h2>Needs Review</h2>
-          <ul>
-            {inbox.albums.map((a) => (
-              <li key={a.id}>
-                {a.title || `Album ${a.id}`}{' '}
-                <span className="muted small">
-                  {a.fixes} fix{a.fixes === 1 ? '' : 'es'}
-                  {a.flags ? `, ${a.flags} to check` : ''}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <h2>New Albums to Review</h2>
+          <p className="muted small">
+            {inbox.albums
+              .slice(0, 5)
+              .map((a) => a.title || `Album ${a.id}`)
+              .join(', ')}
+            {inbox.albums.length > 5 ? ` and ${inbox.albums.length - 5} more` : ''}
+          </p>
           <button
             className="pill"
-            onClick={() =>
-              void attempt(api.repairReviewInbox()).then((r) => {
-                if (!r) return;
-                choose(r);
-                setInbox({ ...inbox, albums: [] });
-              })
-            }
+            disabled={busy}
+            onClick={() => {
+              check(api.repairReviewInbox());
+              setInbox({ ...inbox, albums: [] });
+            }}
           >
-            Review {inbox.albums.length} New Album{inbox.albums.length === 1 ? '' : 's'}
+            Review {plural(inbox.albums.length, 'New Album')}
           </button>
         </div>
       )}
-      {settings && (
-        <div className="settings-group">
-          <h2>MusicBrainz</h2>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={settings.online}
-              onChange={(e) => saveSettings({ ...settings, online: e.target.checked })}
-            />
-            <span>Look albums up on MusicBrainz</span>
-          </label>
-          <p className="muted small">
-            Sends each album’s title, artist and number of songs to musicbrainz.org, then reads the
-            matching releases. One request a second, as MusicBrainz asks: about 4 seconds an album.
-            A clear match proposes its titles, artists, dates, label and ids; when several releases
-            fit, it says so and changes nothing.
+
+      {!report && (
+        <div className="empty-state">
+          <p>
+            Checks your tags for broken characters, track numbers in titles, mixed-up album artists,
+            split albums, artists spelled two ways, wrong genres and missing artwork.
           </p>
-          {settings.online && (
-            <>
-              <label className="check-row">
-                <input
-                  type="checkbox"
-                  checked={settings.fingerprints}
-                  onChange={(e) => saveSettings({ ...settings, fingerprints: e.target.checked })}
-                />
-                <span>Also identify songs by their sound (AcoustID)</span>
-              </label>
-              {settings.fingerprints && (
-                <>
-                  <p className="muted small">
-                    Fingerprints three songs an album here (from their first two minutes) and sends
-                    each fingerprint and song length to api.acoustid.org; audio never leaves the
-                    device. Helps with albums whose tags are too poor to search for. Needs an
-                    AcoustID application key (free from acoustid.org), kept in the keychain.
-                  </p>
-                  <label className="field-row">
-                    <span>AcoustID key {hasKey ? '(saved)' : ''}</span>
-                    <input
-                      type="password"
-                      autoComplete="off"
-                      value={keyDraft}
-                      placeholder={hasKey ? 'Enter a new key to replace it' : 'Paste the key'}
-                      onChange={(e) => setKeyDraft(e.target.value)}
-                    />
-                    <button
-                      className="pill"
-                      disabled={!keyDraft.trim()}
-                      onClick={() =>
-                        void attempt(api.setAcoustidKey(keyDraft.trim())).then((ok) => {
-                          if (ok !== undefined) setHasKey(ok);
-                          setKeyDraft('');
-                        })
-                      }
-                    >
-                      Save
-                    </button>
-                    {hasKey && (
-                      <button
-                        className="pill"
-                        onClick={() =>
-                          void attempt(api.setAcoustidKey(null)).then(() => setHasKey(false))
-                        }
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </label>
-                </>
-              )}
-            </>
-          )}
-          {settings.online && (
-            <label className="field-row">
-              <span>Contact (optional)</span>
-              <input
-                value={settings.contact}
-                placeholder="an email or web page, sent so MusicBrainz can reach you"
-                onChange={(e) => setSettings({ ...settings, contact: e.target.value })}
-                onBlur={() => saveSettings(settings)}
-              />
-            </label>
-          )}
+          <p className="muted small">
+            You review every proposed change and where it comes from before anything is written.
+          </p>
         </div>
       )}
-      {settings && (
-        <StyleGuide
-          style={settings.style}
-          onChange={(style) => saveSettings({ ...settings, style })}
-        />
-      )}
-      {settings && (
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={settings.autoApply}
-            onChange={(e) => {
-              const next = { ...settings, autoApply: e.target.checked };
-              setSettings(next);
-              void attempt(api.setRepairSettings(next));
-            }}
-          />
-          <span>Apply sure fixes automatically after each check</span>
-        </label>
-      )}
-      {settings && (
-        <label className="check-row">
-          <input
-            type="checkbox"
-            checked={settings.checkImports}
-            onChange={(e) => saveSettings({ ...settings, checkImports: e.target.checked })}
-          />
-          <span>Check new albums after each library scan (they wait under Needs Review)</span>
-        </label>
-      )}
+
       {report && (
         <>
-          <div className="repair-summary">
-            <span>
-              {report.albums} albums, {report.tracks} songs checked{' '}
-              {new Date(report.madeAt * 1000).toLocaleString()} · {report.findings.length} findings
-            </span>
-            <label className="check-row">
-              <input
-                type="checkbox"
-                checked={onlyChanges}
-                onChange={(e) => setOnlyChanges(e.target.checked)}
-              />
-              <span>Only fixes</span>
-            </label>
-            {settings?.online &&
-              (status?.running ? (
-                <button className="pill" onClick={() => void attempt(api.repairStop())}>
-                  Stop ({status.done}/{status.total}, ~{Math.ceil(status.etaSecs / 60)} min left)
-                </button>
-              ) : (
-                <button
-                  className="pill"
-                  disabled={report.identified.length >= report.albums}
-                  onClick={identify}
-                >
-                  {report.identified.length > 0 && report.identified.length < report.albums
-                    ? `Continue Lookup (${report.identified.length}/${report.albums})`
-                    : 'Look Up on MusicBrainz'}
-                </button>
-              ))}
-            <button
-              className="pill"
-              disabled={tidying || report.tidied.length >= report.albums}
-              title="Asks the AI set up for Library Repair to fix capitals, spacing and “feat.”; only changes that keep the same words are shown, and none start ticked"
-              onClick={tidy}
-            >
-              {tidying ? 'Tidying…' : 'Tidy Text with AI'}
-            </button>
-            <button
-              className="pill"
-              disabled={genring || report.genresChecked.length >= report.albums}
-              title="Asks the AI set up for Library Repair for each album’s broad genre (sends album titles, artists and genres only); albums MusicBrainz already placed are skipped, and none start ticked"
-              onClick={checkGenres}
-            >
-              {genring ? 'Checking Genres…' : 'Check Genres with AI'}
-            </button>
-            <button className="pill" disabled={chosen.size === 0} onClick={apply}>
-              Apply {changeCount} change{changeCount === 1 ? '' : 's'}
-            </button>
-            {lastBatch !== undefined && (
+          {steps}
+          <div className="segmented repair-tabs" role="tablist" aria-label="Findings">
+            {BUCKETS.map((b) => (
               <button
-                className="pill"
-                onClick={() =>
-                  void attempt(api.undoEdit(lastBatch)).then(() => toast('Reverting the last run'))
-                }
+                key={b.id}
+                role="tab"
+                aria-selected={bucket === b.id}
+                className={bucket === b.id ? 'on' : ''}
+                onClick={() => setBucket(b.id)}
               >
-                Revert Last Run
+                {b.label}
+                <span
+                  className={`repair-count${b.id === 'failed' && counts.failed ? ' warn' : ''}`}
+                >
+                  {counts[b.id]}
+                </span>
               </button>
-            )}
+            ))}
           </div>
-          {status && !status.running && status.total > 0 && (
-            <p className="muted small" role="status">
-              MusicBrainz: {status.matched} matched
-              {status.aiChose > 0 ? ` (${status.aiChose} chosen by AI)` : ''}, {status.close} with
-              several close releases
-              {status.error ? ` · stopped: ${status.error}` : ''}
-            </p>
+
+          {groups.length === 0 && (
+            <p className="muted repair-empty">{BUCKETS.find((b) => b.id === bucket)?.empty}</p>
           )}
-          {groups.length === 0 && <p className="muted">Nothing found.</p>}
-          {groups.map(([album, idx]) => (
-            <div className="settings-group" key={album}>
-              <h2>{report.albumTitles[String(album)] ?? `Album ${album}`}</h2>
-              <ul className="repair-findings">
-                {idx.map((i) => {
-                  const f = report.findings[i];
-                  if (!f) return null;
-                  return (
-                    <Finding
-                      key={i}
-                      f={f}
-                      checked={chosen.has(i)}
-                      onCheck={(on) =>
-                        setChosen((s) => {
-                          const n = new Set(s);
-                          if (on) n.add(i);
-                          else n.delete(i);
-                          return n;
-                        })
-                      }
-                    />
-                  );
-                })}
-              </ul>
+          {groups.map(([album, idx]) => {
+            const open = idx.filter((i) => selectable && report.findings[i]?.changes.length);
+            const all = open.length > 0 && open.every((i) => chosen.has(i));
+            return (
+              <div className="settings-group repair-album" key={album}>
+                <div className="repair-album-head">
+                  <h2>{report.albumTitles[String(album)] ?? `Album ${album}`}</h2>
+                  {open.length > 1 && (
+                    <button className="link small" onClick={() => setMany(open, !all)}>
+                      {all ? 'Untick all' : 'Tick all'}
+                    </button>
+                  )}
+                </div>
+                <ul className="repair-findings">
+                  {idx.map((i) => {
+                    const f = report.findings[i];
+                    if (!f) return null;
+                    return (
+                      <Finding
+                        key={i}
+                        f={f}
+                        outcome={report.outcomes[String(i)]}
+                        selectable={selectable && f.changes.length > 0}
+                        checked={chosen.has(i)}
+                        onCheck={(on) => toggle(i, on)}
+                      />
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+
+          {(selectable || report.applied.length > 0) && (
+            <div className="repair-bar">
+              {selectable && (
+                <span className="muted small">
+                  {visibleChosen.length
+                    ? `${plural(visibleChosen.length, 'fix', 'fixes')} ticked · ${plural(changeCount, 'change')}`
+                    : 'Tick the fixes you want'}
+                </span>
+              )}
+              {bucket === 'review' && counts.review > 0 && (
+                <button
+                  className="link small"
+                  onClick={() => setChosen((s) => new Set([...s, ...pickSure(report)]))}
+                >
+                  Tick sure ones
+                </button>
+              )}
+              {selectable && visibleChosen.length > 0 && (
+                <button className="link small" onClick={() => setMany(visibleChosen, false)}>
+                  Untick all
+                </button>
+              )}
+              <span className="repair-bar-gap" />
+              {report.applied.length > 0 && (
+                <button className="pill" disabled={busy} onClick={undo}>
+                  Undo Last Apply
+                </button>
+              )}
+              {selectable && (
+                <button
+                  className="pill primary"
+                  disabled={busy || visibleChosen.length === 0}
+                  onClick={apply}
+                >
+                  {bucket === 'failed' ? 'Try Again' : 'Apply'}
+                  {visibleChosen.length ? ` ${plural(visibleChosen.length, 'Fix', 'Fixes')}` : ''}
+                </button>
+              )}
             </div>
-          ))}
+          )}
         </>
       )}
     </section>

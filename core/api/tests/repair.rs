@@ -9,7 +9,9 @@ use cadenza_ai::secrets::MemoryStore;
 use cadenza_ai::{
     Ai, AiSettings, FeatureAi, Mode, ProviderKind, ProviderSettings, Replay, SecretStore,
 };
-use cadenza_api::{ApiEvent, Cadenza, RepairCheck, RepairConfidence, RepairSource, TrackEdit};
+use cadenza_api::{
+    ApiEvent, Cadenza, RepairCheck, RepairConfidence, RepairOutcomeState, RepairSource, TrackEdit,
+};
 use cadenza_engine::Capture;
 use cadenza_testkit::fixtures_dir;
 
@@ -144,10 +146,49 @@ fn scan_apply_and_revert() {
     assert!(history[0].description.starts_with("Library Repair:"));
     assert_eq!(app.repair_report().unwrap().applied, vec![batch]);
 
-    // Revert this run: the edit history's undo.
+    // Something else puts the old artist back on the last song before Repair checks.
+    let last = *ids.last().unwrap();
+    app.edit_tracks(
+        vec![TrackEdit {
+            track_id: last,
+            fields: [("artist".to_owned(), vec![broken_artist.clone()])].into(),
+            pictures: None,
+        }],
+        "Put back",
+    )
+    .unwrap();
+    wait("put back", || edits() == 3);
+
+    // Each applied finding is checked against the files. The number strip took; the encoding
+    // fix took on all songs but the last, and says what that file holds instead.
+    let checked = app.repair_verify(report.made_at).unwrap();
+    for i in &pick {
+        let o = &checked.outcomes[i];
+        assert_eq!(o.batch, batch);
+        if report.findings[*i].check == RepairCheck::TitleTrackNumber {
+            assert_eq!(o.state, RepairOutcomeState::Applied, "{o:?}");
+            assert_eq!(o.done, o.total);
+        } else {
+            assert_eq!(o.state, RepairOutcomeState::Partly, "{o:?}");
+            assert_eq!(o.done, o.total - 1);
+            let note = o.note.as_deref().unwrap();
+            assert!(note.contains("artist") && note.contains("BjÃ¶rk"), "{note}");
+        }
+    }
+    // A fully applied finding isn't written twice (a partly applied one may be tried again).
+    let done: Vec<usize> = pick
+        .iter()
+        .copied()
+        .filter(|i| checked.outcomes[i].state == RepairOutcomeState::Applied)
+        .collect();
+    assert!(app.repair_apply(report.made_at, &done).is_err());
+
+    // Undo through Repair: the batch is undone and its findings can be applied again.
     let before = scans();
-    app.undo_edit(batch).unwrap();
-    wait("revert", || edits() == 3);
+    app.repair_undo(report.made_at).unwrap();
+    assert!(app.repair_report().unwrap().outcomes.is_empty());
+    assert!(app.repair_report().unwrap().applied.is_empty());
+    wait("revert", || edits() == 4);
     wait("rescan", || scans() > before);
     let back = app.track_tags(&ids).unwrap();
     assert!(
@@ -343,6 +384,10 @@ fn identify_online_then_apply() {
             .iter()
             .all(|t| t.fields.get("label") == Some(&vec!["Fixture Records".to_owned()]))
     });
+    // Read back, every field of the match is in every file.
+    let checked = app.repair_verify(report.made_at).unwrap();
+    let o = &checked.outcomes[&i];
+    assert_eq!(o.state, RepairOutcomeState::Applied, "{o:?}");
 }
 
 #[test]

@@ -763,6 +763,21 @@ with AI → Repair without AI → Repair with AI.
       spelled the genre list's or library's way. Style guide: **specific genres** names the
       most-voted MusicBrainz genre instead ("Industrial Metal").
 
+### Library Repair page, reorganised (2026-12-13, owner's report: "convoluted and confusing… unclear if anything is happening… unclear what the changes were and whether or not they were applied")
+- [x] Applied findings are checked against the files once written (`repair_verify`): applied,
+      partly applied (n of m songs) or not applied, with the file's actual value or why it can't
+      be written. Several findings changing one field in one apply are judged by the final value.
+      A fully applied finding isn't written twice; **Undo Last Apply** (`repair_undo`) undoes the
+      batch and returns its findings to review. Tested end to end, including a song changed back
+      before the check (partly applied, the note names the file and its value) and every field
+      of a MusicBrainz match read back.
+- [x] The page: one status line for whatever is running (scan, MusicBrainz, AI tidy, AI genres,
+      writing, checking) with Stop where it can stop, and how the last step ended; the AI steps
+      now report progress too. Findings in four lists (To Review, Applied, Didn't Apply, Notes)
+      with counts; a sticky bar with the selection and Apply / Undo; "Find more fixes" buttons
+      that show when they're done; settings (online lookups, automation, style guide) behind a
+      Settings button. Checked in a browser preview at desktop and phone widths.
+
 ### Phone speed and the AI settings page (2026-12-12, owner's report: "CHUGGING on my A54")
 - [x] Playback position no longer redraws the app: the 250 ms position events update only a
       small `position` slice of the store; only the progress bars, lyrics and seek shortcuts read
