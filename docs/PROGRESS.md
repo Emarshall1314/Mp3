@@ -926,6 +926,24 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
   leaves the files alone and comes back with Undo; a fix approved while another is being
   written waits, then is written and checked. Seen in a browser preview; not on a device.
 
+### Library Repair on phones; sure fixes automatic; Album of the Day on YouTube (2026-12-13, owner's report: "a rats nest of half boxes half circles… half the ui is on top of each other or goes off the screen")
+- **Sure fixes apply automatically** (`RepairSettings.apply_sure`, on by default; the old
+  opt-in `autoApply` is dropped): any check that finds a sure fix (the scan, and each album of a
+  MusicBrainz lookup) approves it and writes it through the same path as Approve
+  (`approve_sure` → `write_approved`). Test: `sure_fixes_apply_on_their_own`; the other repair
+  tests turn it off to apply fixes themselves.
+- **No tick boxes**: every fix in To Review has Approve and Disapprove; in Didn't Apply, Try
+  Again and Disapprove. The sticky bottom bar (tick counts, Apply N Fixes) is gone; Undo Last
+  Write is a link in the status card.
+- **One shape language**: cards (status, Find More Fixes, each album) and pills (buttons, list
+  tabs, which wrap instead of squeezing into a segmented control). Confidence is coloured text,
+  not a badge; counts are plain numbers in the tab. On a phone: one column, Find More Fixes
+  full width, Approve/Disapprove sharing the width under the text, and room at the bottom for
+  the tabs and microphone button. Checked at 390×844 for anything past the right edge (none).
+- **Album of the Day**: Listen on Deezer and Another are gone; **Listen on YouTube** (a YouTube
+  search for the album; the opener now allows only `https://www.youtube.com/*`) and **Not for
+  Me** remain, and wrap rather than run off the screen. Earlier days open on YouTube too.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

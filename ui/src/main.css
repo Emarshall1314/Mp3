@@ -5845,278 +5845,6 @@ kbd {
   font-weight: 600;
 }
 
-/* ---------- library repair ---------- */
-
-/* One line saying what's happening now, or how the last step ended. */
-.repair-activity {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0 var(--space-6) var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-s);
-  background: var(--color-badge);
-  font-size: var(--font-size-100);
-}
-
-.repair-activity > span {
-  flex: 1;
-  min-width: 0;
-}
-
-.repair-activity.busy {
-  color: var(--color-accent);
-}
-
-.repair-activity.done svg {
-  color: #30d158;
-}
-
-.repair-activity.done.warn svg {
-  color: #ff9f0a;
-}
-
-.repair-view .spin {
-  animation: voice-spin 0.9s linear infinite;
-  flex: none;
-}
-
-.repair-view > .settings-group,
-.repair-view > .repair-settings,
-.repair-view > .repair-steps,
-.repair-view > .repair-tabs,
-.repair-view > .repair-empty,
-.repair-view > .empty-state {
-  margin-left: var(--space-6);
-  margin-right: var(--space-6);
-}
-
-/* Buttons the same size as the header's. */
-.repair-steps,
-.repair-bar {
-  font-size: var(--font-size-100);
-}
-
-.repair-steps {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.repair-steps .pill,
-.repair-view .view-controls .pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.repair-tabs {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-  margin-bottom: var(--space-3);
-}
-
-.repair-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  flex: none;
-  white-space: nowrap;
-}
-
-.app[data-phone] .repair-tabs button {
-  padding: 4px 10px;
-}
-
-.repair-count {
-  min-width: 1.4em;
-  padding: 0 5px;
-  border-radius: var(--radius-pill);
-  background: rgb(127 127 127 / 18%);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.repair-count.warn {
-  background: color-mix(in srgb, #ff9f0a 35%, transparent);
-}
-
-.repair-album-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.repair-album-head .link {
-  flex: none;
-  white-space: nowrap;
-}
-
-.repair-findings,
-.repair-changes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.repair-finding {
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--color-separator);
-}
-
-.repair-finding:first-child {
-  border-top: none;
-}
-
-.repair-head {
-  display: flex;
-  gap: var(--space-2);
-  align-items: flex-start;
-}
-
-.repair-head input[type='checkbox'] {
-  margin-top: 3px;
-  flex: none;
-}
-
-.repair-body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.repair-title {
-  font-weight: 600;
-  display: flex;
-  gap: var(--space-2);
-  align-items: center;
-}
-
-.repair-reason {
-  overflow-wrap: anywhere;
-}
-
-.repair-badge {
-  font-size: var(--font-size-100);
-  font-weight: 500;
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-pill);
-  background: var(--color-fill, rgb(127 127 127 / 15%));
-}
-
-.repair-badge.high {
-  background: color-mix(in srgb, #30d158 25%, transparent);
-}
-
-.repair-badge.medium {
-  background: color-mix(in srgb, #ff9f0a 25%, transparent);
-}
-
-.repair-state {
-  display: inline-flex;
-  align-items: flex-start;
-  gap: 4px;
-  font-size: var(--font-size-100);
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.repair-state svg {
-  flex: none;
-  margin-top: 2px;
-}
-
-.repair-state.applied {
-  color: #30d158;
-}
-
-.repair-state.failed {
-  color: #ff9f0a;
-}
-
-.repair-state.writing {
-  color: var(--color-accent);
-}
-
-/* Before → after, the old value struck through; wraps on narrow screens. */
-.repair-changes {
-  margin: 4px 0 0 26px;
-}
-
-.repair-changes li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 6px;
-  font-size: var(--font-size-100);
-  overflow-wrap: anywhere;
-  padding: 1px 0;
-}
-
-.repair-field {
-  color: var(--color-text-secondary);
-  min-width: 6.5em;
-}
-
-.repair-changes del {
-  color: var(--color-text-secondary);
-}
-
-.repair-changes ins {
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.repair-finding .link.small {
-  margin-left: 26px;
-}
-
-/* The selection and the buttons that act on it, always in reach at the bottom. */
-.repair-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  margin-top: var(--space-4);
-  padding: var(--space-3) var(--space-6);
-  border-top: 1px solid var(--color-separator);
-  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  backdrop-filter: blur(12px);
-}
-
-.repair-bar-gap {
-  flex: 1;
-}
-
-.app[data-phone] .repair-activity,
-.app[data-phone] .repair-view > .settings-group,
-.app[data-phone] .repair-view > .repair-settings,
-.app[data-phone] .repair-view > .repair-steps,
-.app[data-phone] .repair-view > .repair-tabs,
-.app[data-phone] .repair-view > .repair-empty,
-.app[data-phone] .repair-view > .empty-state {
-  margin-left: var(--space-4);
-  margin-right: var(--space-4);
-}
-
-/* Above the dock, which the page runs under. */
-.app[data-phone] .repair-bar {
-  padding: var(--space-3) var(--space-4);
-  bottom: calc(var(--dock-height, 140px) + var(--space-2));
-  margin: var(--space-4) var(--space-3) 0;
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-m);
-}
-
 .field-col {
   display: flex;
   flex-direction: column;
@@ -6129,12 +5857,6 @@ kbd {
   max-width: 480px;
   font: inherit;
   resize: vertical;
-}
-
-.repair-cover {
-  vertical-align: middle;
-  border-radius: var(--radius-1, 4px);
-  object-fit: cover;
 }
 
 /* The wake word is on: beside the microphone; tapping turns it off. */
@@ -6647,7 +6369,7 @@ kbd {
 
 .daily-text {
   flex: 1;
-  min-width: 220px;
+  min-width: min(220px, 100%);
 }
 
 .daily-text h3 {
@@ -6660,11 +6382,23 @@ kbd {
   font-size: var(--font-size-200);
 }
 
-.daily-text .pill {
+/* Wraps rather than running off a phone's edge. */
+.daily-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.daily-buttons .pill {
   white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+
+.app[data-phone] .daily-buttons .pill {
+  flex: 1 1 auto;
+  justify-content: center;
+  min-height: 44px;
 }
 
 .daily-history {
@@ -6725,41 +6459,208 @@ kbd {
   margin-bottom: var(--player-height);
 }
 
-/* Approve / Disapprove, for fixes that aren't sure. */
-.repair-head.decide {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--space-2) var(--space-3);
+/* ---------- library repair ----------
+ * One shape language: every block is a card (radius-m), every button a pill, nothing pinned
+ * over the list. On a phone everything is one column, buttons below the text they act on. */
+.repair-view {
+  padding-bottom: var(--space-6);
 }
 
-.repair-head.decide .repair-body {
-  flex: 1;
-  min-width: 220px;
-  /* Lined up with the ticked rows' text, past where their box sits. */
-  padding-left: 28px;
+.app[data-phone] .repair-view {
+  /* Clear of the dock, the mini player and the microphone button. */
+  padding-bottom: calc(var(--dock-height, 140px) + 88px);
 }
 
-.repair-decide {
-  display: flex;
-  gap: var(--space-2);
-  flex-shrink: 0;
+.repair-view > .repair-card,
+.repair-view > .repair-settings,
+.repair-view > .repair-tabs,
+.repair-view > .repair-empty {
+  margin: 0 var(--space-6) var(--space-4);
 }
 
-.repair-decide .pill {
+.app[data-phone] .repair-view > .repair-card,
+.app[data-phone] .repair-view > .repair-settings,
+.app[data-phone] .repair-view > .repair-tabs,
+.app[data-phone] .repair-view > .repair-empty {
+  margin-left: var(--space-4);
+  margin-right: var(--space-4);
+}
+
+.repair-view .view-controls .pill {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+}
+
+.repair-card {
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.repair-card h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.repair-card p {
+  margin: 0 0 var(--space-2);
+}
+
+.repair-card p:last-child {
+  margin-bottom: 0;
+}
+
+.repair-card > .pill {
+  margin-top: var(--space-2);
+}
+
+.repair-view .spin {
+  animation: voice-spin 0.9s linear infinite;
+  flex: none;
+}
+
+/* What's happening now, or how the last step ended; its links on their own line. */
+.repair-activity p {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--font-size-100);
+}
+
+.repair-activity p svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.repair-activity p > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.repair-activity.busy p {
+  color: var(--color-accent);
+}
+
+.repair-activity.done p svg {
+  color: #30d158;
+}
+
+.repair-activity.done.warn p svg {
+  color: #ff9f0a;
+}
+
+.repair-activity-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  padding-left: 24px;
+}
+
+.repair-activity-actions .link {
+  font-weight: 600;
+}
+
+/* More checks: a column of full-width rows on a phone, a wrapping row otherwise. */
+.repair-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.repair-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--color-badge);
+  color: var(--color-accent);
+  font-weight: 600;
+  text-align: left;
+}
+
+.repair-step:disabled {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+.app[data-phone] .repair-steps {
+  flex-direction: column;
+}
+
+.app[data-phone] .repair-step {
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+}
+
+/* Which list: pills that wrap onto a second line rather than squeeze or scroll. */
+.repair-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.repair-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--color-badge);
+  color: var(--color-text);
+  font-weight: 500;
   white-space: nowrap;
 }
 
-.repair-decide .approve {
+.repair-tab.on {
   background: var(--color-accent);
   color: var(--color-accent-text);
 }
 
+.repair-count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.7;
+}
+
+.repair-tab.warn:not(.on) .repair-count {
+  color: #ff9f0a;
+  opacity: 1;
+}
+
+.repair-empty {
+  padding: var(--space-2) 0;
+}
+
+.repair-findings,
+.repair-changes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
 .repair-finding {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-separator);
   animation: repair-in var(--duration-fast) ease-out;
+}
+
+.repair-finding:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.repair-finding:last-child {
+  padding-bottom: 0;
 }
 
 @keyframes repair-in {
@@ -6767,4 +6668,115 @@ kbd {
     opacity: 0;
     transform: translateY(6px);
   }
+}
+
+.repair-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px var(--space-2);
+  font-weight: 600;
+}
+
+/* How sure, as coloured words rather than another badge shape. */
+.repair-sure {
+  font-size: var(--font-size-100);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.repair-sure.high {
+  color: #30d158;
+}
+
+.repair-sure.medium {
+  color: #ff9f0a;
+}
+
+.repair-reason {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-100);
+}
+
+.repair-state {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: var(--font-size-100);
+  font-weight: 500;
+}
+
+.repair-state svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.repair-state.applied {
+  color: #30d158;
+}
+
+.repair-state.failed {
+  color: #ff9f0a;
+}
+
+.repair-state.writing {
+  color: var(--color-accent);
+}
+
+/* Each change: the field on one line, old → new under it. */
+.repair-changes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.repair-changes li {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: var(--font-size-100);
+}
+
+.repair-field {
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.repair-changes del {
+  color: var(--color-text-secondary);
+}
+
+.repair-changes ins {
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.repair-cover {
+  vertical-align: middle;
+  border-radius: var(--radius-s);
+  object-fit: cover;
+}
+
+.repair-more-lines {
+  align-self: flex-start;
+}
+
+.repair-decide {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.repair-decide .pill {
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.app[data-phone] .repair-decide .pill {
+  flex: 1 1 0;
+  min-height: 44px;
 }

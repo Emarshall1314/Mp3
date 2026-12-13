@@ -14,7 +14,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         {
-          "url": "https://www.deezer.com/*"
+          "url": "https://www.youtube.com/*"
         }
       ]
     }

@@ -204,14 +204,16 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
    sourced values or reformatting existing text.
 4. **Review**: a report grouped by album: before → after, the source (MusicBrainz release id,
    AcoustID, existing tag, style guide), confidence (high/medium/low) and a one-line reason.
-   Sure (high-confidence) fixes are ticked and applied together. Every other fix has
+   Sure (high-confidence) fixes are approved automatically as soon as any check finds them
+   (scan or MusicBrainz) and written without review (`approve_sure`, setting `applySure`, on by
+   default; the old opt-in `autoApply` is ignored). Every other fix has
    **Approve** and **Disapprove**: either takes it off the list at once and the rest move up.
    Approved fixes are written straight away, or, if a write is in progress, together as soon
    as it finishes (`repair_decide`; the waiting state is kept in the report, so it survives a
    restart). Disapproved ones are never written; they're listed under Disapproved, with Undo in
    the moment and Back to Review later (`repair_undecide`).
-5. **Apply**: one edit batch through `edit.rs` (safe writes, history, sync); "Undo Last Apply"
-   undoes the batch.
+5. **Apply**: one edit batch through `edit.rs` (safe writes, history, sync); "Undo Last Write"
+   undoes the batch. A fix that didn't fully apply has Try Again (approve again) and Disapprove.
 6. **Check back**: once the batch is written, each applied finding's files are read back and
    the finding is recorded as applied, partly applied (n of m songs) or not applied, with what
    the file holds instead or why it can't be written. Findings move between the report's lists
@@ -231,7 +233,8 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
   tags it replaces (case, spacing, punctuation and the form of "feat." aside); it is never above
   medium confidence.
 - **Online is opt-in**: MusicBrainz lookups are off until turned on in Library Repair.
-- **Auto-apply**: off by default; when on, only high-confidence changes apply; medium and low wait.
+- **Sure fixes apply automatically**: on by default (can be turned off); only high-confidence
+  changes apply; medium and low wait for Approve or Disapprove.
 - **Artwork**: front cover from the Cover Art Archive for the matched release, checked against the
   current artwork by perceptual hash (a different picture is flagged, not applied). Never generated
   or upscaled; if nothing better exists, flagged.

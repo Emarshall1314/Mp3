@@ -71,12 +71,14 @@ impl Fetch for Paced {
 }
 
 /// Repair's settings on this device.
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct RepairSettings {
     pub style: Style,
-    /// Apply high-confidence changes without review. Off unless the owner turns it on.
-    pub auto_apply: bool,
+    /// Write sure (high-confidence) fixes as soon as they're found, from any check; only the
+    /// others wait for Approve or Disapprove. On unless the owner turns it off. (Replaces the
+    /// old opt-in `autoApply`, whose saved value is ignored.)
+    pub apply_sure: bool,
     /// Look albums up on MusicBrainz. Off until the owner turns it on (it sends album titles,
     /// artists and track counts to musicbrainz.org).
     pub online: bool,
@@ -88,6 +90,19 @@ pub struct RepairSettings {
     /// Check newly added albums after each library scan; those with findings wait in the
     /// "Needs review" inbox. Off by default.
     pub check_imports: bool,
+}
+
+impl Default for RepairSettings {
+    fn default() -> Self {
+        Self {
+            style: Style::default(),
+            apply_sure: true,
+            online: false,
+            contact: String::new(),
+            fingerprints: false,
+            check_imports: false,
+        }
+    }
 }
 
 /// New albums with something to look at.
@@ -341,20 +356,11 @@ impl Cadenza {
             .report
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(report.clone());
-        if settings.auto_apply {
-            let high: Vec<usize> = report
-                .findings
-                .iter()
-                .enumerate()
-                .filter(|(_, f)| f.confidence == Confidence::High && !f.changes.is_empty())
-                .map(|(i, _)| i)
-                .collect();
-            if !high.is_empty() {
-                self.repair_apply(report.made_at, &high)?;
-                return self
-                    .repair_report()
-                    .ok_or_else(|| Error::Other("report missing".into()));
-            }
+        if settings.apply_sure {
+            self.approve_sure(report.made_at)?;
+            return self
+                .repair_report()
+                .ok_or_else(|| Error::Other("report missing".into()));
         }
         Ok(report)
     }
@@ -553,6 +559,52 @@ impl Cadenza {
             self.repair.save(report);
         }
         Ok(report.clone())
+    }
+
+    /// With "apply sure fixes" on, approves every sure fix nobody has decided on yet and writes
+    /// it (now, or after the write in progress).
+    fn approve_sure(&self, made_at: u64) -> Result<()> {
+        if !self.settings().repair.apply_sure {
+            return Ok(());
+        }
+        {
+            let mut guard = self
+                .repair
+                .report
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let Some(report) = guard.as_mut().filter(|r| r.made_at == made_at) else {
+                return Ok(());
+            };
+            let sure: Vec<(usize, usize)> = report
+                .findings
+                .iter()
+                .enumerate()
+                .filter(|(i, f)| {
+                    f.confidence == Confidence::High
+                        && !f.changes.is_empty()
+                        && !report.outcomes.contains_key(i)
+                })
+                .map(|(i, f)| (i, songs(f).len()))
+                .collect();
+            if sure.is_empty() {
+                return Ok(());
+            }
+            for (i, total) in sure {
+                report.outcomes.insert(
+                    i,
+                    Outcome {
+                        state: OutcomeState::Approved,
+                        batch: 0,
+                        done: 0,
+                        total,
+                        note: None,
+                    },
+                );
+            }
+            self.repair.save(report);
+        }
+        self.write_approved(made_at)
     }
 
     /// Writes approved fixes as one batch, if the tag writer is free.
@@ -1059,6 +1111,7 @@ impl Cadenza {
                     self.repair.save(r);
                 }
             }
+            self.approve_sure(made_at)?;
             status.done = i + 1;
             status.eta_secs = (total - status.done) as u64 * MB_REQUESTS_PER_ALBUM;
             self.repair_progress(&status);

@@ -2,27 +2,32 @@
 
 Design: `docs/VOICE_AND_REPAIR.md`. Built step by step; each step adds its part here.
 
-## The page (reorganised 2026-12-13)
+## The page (rebuilt 2026-12-13 for phones)
+
+Everything is a rounded card or a pill button; nothing is pinned over the list, and on a phone it
+is one column with the buttons below the text they act on, clear of the tabs and microphone.
+
 
 - The header has **Check Library** (or **Check Again**) and **Settings**, which opens the online
   lookups, automatic options and style guide; they're hidden otherwise.
-- The line under the header always says what's happening: "Checking your library…",
+- The status card under the header always says what's happening: "Checking your library…",
   "Looking up on MusicBrainz: 12 of 300 albums · about 19 min left" (with **Stop**),
   "AI tidying text: 3 of 40 albums", "Writing to your files: 10 of 42 songs", "Checking your
   files…", then how it ended ("5 fixes applied and checked.", or "4 fixes applied; 1 fix didn't
-  fully apply.").
-- **Find more fixes**: Look Up on MusicBrainz, Tidy Text with AI, Check Genres with AI; each
-  shows a tick once done for every album.
-- Fixes marked Likely or Check have **Approve** and **Disapprove** instead of a tick box. Press
-  either and the fix leaves the list straight away, the ones below moving up. Approved fixes are
-  written at once (or right after the write in progress); disapproved ones go to **Disapproved**
-  (Undo in the message, **Back to Review** there). Sure fixes are still ticked and applied
-  together.
-- Five lists: **To Review** (tick and apply), **Applied** (✓ applied to N songs, or "Writing to
-  your files…"), **Didn't Apply** (applied to 2 of 3 songs, with what the file holds instead; tick
-  and **Try Again**), **Disapproved**, **Notes** (things to look at, with nothing to change).
-- The bar at the bottom: how many fixes are ticked, **Tick sure ones**, **Untick all**, **Undo
-  Last Apply**, **Apply N Fixes**. Each album has **Tick all**.
+  fully apply."). Its links sit on their own line: **Stop**, **Undo Last Write**, **Dismiss**.
+- **Find More Fixes**: Look Up on MusicBrainz, Tidy Text with AI, Check Genres with AI (full
+  width on a phone); each shows a check mark once done for every album.
+- **Sure fixes are written automatically**, from every check (the scan, MusicBrainz), without
+  ticking anything: "Checked 3 albums: 2 fixes to review; 4 sure fixes written automatically."
+  Settings has **Write sure fixes automatically** (on) to make them wait for a decision too.
+- Every other fix has **Approve** and **Disapprove**. Press either and the fix leaves the list
+  straight away, the ones below moving up. Approved fixes are written at once (or right after
+  the write in progress); disapproved ones go to **Disapproved** (Undo in the message, **Back to
+  Review** there).
+- Five lists, as pills that wrap: **To Review**, **Applied** (✓ applied to N songs, or "Writing
+  to your files…"), **Didn't Apply** (applied to 2 of 3 songs, with what the file holds instead;
+  **Try Again** or **Disapprove**), **Disapproved**, **Notes** (things to look at, with nothing
+  to change).
 
 To see Didn't Apply: apply a fix to an album, then quickly change one of its songs back with
 another tagger before the check finishes (or apply to a read-only file).
@@ -39,15 +44,15 @@ Use a **copy** of some music the first time.
    findings by album: what's wrong, a badge (**Sure**, **Likely**, **Check**), where the new
    value comes from (another tag, the file name, the spelling used elsewhere, your style guide),
    and before → after for each field.
-3. Sure fixes are ticked; tick the Likely ones you agree with. **Apply N Fixes**: the files are
-   written in the background (the edit history shows "Library Repair: N changes"), read back,
-   and the fixes move to **Applied** (or **Didn't Apply**).
-4. **Undo Last Apply** (or Undo in the toast or the edit history): every file goes back, except
+3. The Sure fixes are already being written (the edit history shows "Library Repair: N
+   changes"), read back, and move to **Applied** (or **Didn't Apply**). **Approve** the Likely
+   ones you agree with; each is written the same way.
+4. **Undo Last Write** (or Undo in the toast or the edit history): every file goes back, except
    fields changed since, and those fixes return to To Review.
 5. Clean names that look broken stay untouched: "99 Luftballons", "1979", "7 Seconds",
    Motörhead, The The.
-6. Optional: tick **Apply sure fixes automatically**; the next check applies Sure fixes itself
-   (Likely and Check still wait).
+6. Optional: in Settings, untick **Write sure fixes automatically**; the next check leaves Sure
+   fixes in To Review with Approve and Disapprove like the rest.
 7. Flags without a fix: no artwork, small artwork, repeated track numbers, two MusicBrainz
    releases in one album, a genre outside your list.
 

@@ -46,7 +46,10 @@ opening Home, Cadenza picks one album the library doesn't have (`cadenza_repair:
 The day and its "Another" count seed the chance, so a day's pick is stable. Picks are kept in
 `discover.json` (two years) and never repeated. **Another** picks again; **Not for Me** also never
 suggests that artist again. The reason shown is built from what actually led to the pick.
-**Listen on Deezer** opens the album on deezer.com. Earlier days are listed under the card.
+**Listen on YouTube** opens a YouTube search for "artist album full album" (the YouTube app on
+Android, if installed); the opener may open only `https://www.youtube.com/*`. Earlier days are
+listed under the card and open the same way. The card's buttons are Listen on YouTube and Not for
+Me (the old Another button is gone; `another_album` remains in the core, used by Not for Me).
 
 What's sent: the names of up to eight library artists, then Deezer artist ids, once a day.
 

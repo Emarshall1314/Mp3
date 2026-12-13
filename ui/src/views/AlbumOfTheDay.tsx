@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { ExternalLink, RefreshCw, ThumbsDown } from 'lucide-react';
+import { Play, ThumbsDown } from 'lucide-react';
 import { api } from '../api';
 import { attempt, useStore } from '../store';
 import type { DailyAlbum } from '../types';
 import { Artwork } from '../components/Artwork';
+
+/// A YouTube search for the album (YouTube has nearly every album, free, on every device).
+export function youtubeLink(a: Pick<DailyAlbum, 'artist' | 'title'>): string {
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(`${a.artist} ${a.title} full album`)}`;
+}
 
 /// The owner's local date, "YYYY-MM-DD".
 export function today(now = new Date()): string {
@@ -58,13 +63,15 @@ export function AlbumOfTheDay() {
     setBusy(false);
   };
 
-  const another = async (notForMe: boolean) => {
+  /** Never this artist again; today gets another album. */
+  const notForMe = async () => {
     setBusy(true);
     try {
-      const album = await api.anotherAlbum(day, notForMe);
-      if (album) setState({ kind: 'album', album });
-      else showToast('Nothing else turned up today');
-      if (notForMe && album) showToast('Got it: that artist won’t be suggested again');
+      const album = await api.anotherAlbum(day, true);
+      if (album) {
+        setState({ kind: 'album', album });
+        showToast('Got it: that artist won’t be suggested again');
+      } else showToast('Noted; nothing else turned up today');
     } catch (e) {
       showToast(`Couldn't find another: ${String(e)}`);
     }
@@ -117,24 +124,21 @@ export function AlbumOfTheDay() {
               {state.album.year ? ` · ${state.album.year}` : ''}
             </p>
             <p className="muted">{state.album.reason}</p>
-            <div className="hero-buttons">
+            <div className="daily-buttons">
               <button
                 className="pill primary"
-                onClick={() => void attempt(openUrl(state.album.link))}
-                title="Open the album on deezer.com"
+                onClick={() => void attempt(openUrl(youtubeLink(state.album)))}
+                title="Search for the album on YouTube"
               >
-                <ExternalLink size={14} aria-hidden /> Listen on Deezer
-              </button>
-              <button className="pill" disabled={busy} onClick={() => void another(false)}>
-                <RefreshCw size={14} aria-hidden /> Another
+                <Play size={16} aria-hidden /> Listen on YouTube
               </button>
               <button
                 className="pill"
                 disabled={busy}
-                onClick={() => void another(true)}
+                onClick={() => void notForMe()}
                 title="Something else, and never this artist again"
               >
-                <ThumbsDown size={14} aria-hidden /> Not for Me
+                <ThumbsDown size={16} aria-hidden /> Not for Me
               </button>
             </div>
           </div>
@@ -169,7 +173,7 @@ function DailyHistory({ current }: { current: string | null }) {
       <ul>
         {earlier.slice(0, 60).map((d) => (
           <li key={d.day}>
-            <button className="link" onClick={() => void attempt(openUrl(d.link))}>
+            <button className="link" onClick={() => void attempt(openUrl(youtubeLink(d)))}>
               <Artwork hash={d.coverHash} size={44} alt="" />
               <span>
                 <span className="title">{d.title}</span>

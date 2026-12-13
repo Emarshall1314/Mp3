@@ -1043,7 +1043,8 @@ export interface RepairStyle {
 
 export interface RepairSettings {
   style: RepairStyle;
-  autoApply: boolean;
+  /** Sure fixes are written as soon as they're found. */
+  applySure: boolean;
   online: boolean;
   contact: string;
   /** Identify songs by their sound: fingerprints looked up on AcoustID (needs a key). */

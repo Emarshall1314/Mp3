@@ -22,6 +22,7 @@ Design: `docs/DISCOVER.md`.
 1. Home → **Turn On Album of the Day**. An album you don't have appears with why ("Because
    you've been playing …").
 2. Reopen Home: the same album (it's one a day).
-3. **Another** gives a different one; **Not for Me** also never suggests that artist again.
-4. **Listen on Deezer** opens it in the browser. Tomorrow's moves today's under "Earlier days".
+3. **Not for Me** gives a different one and never suggests that artist again. On a phone the two
+   buttons share the width (nothing is cut off).
+4. **Listen on YouTube** opens a YouTube search for the album. Tomorrow's moves today's under "Earlier days".
 5. **Turn off Album of the Day** at the bottom of the card stops it (nothing more is sent).

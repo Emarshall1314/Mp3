@@ -106,10 +106,10 @@ export function RepairSettingsPanel({
         <label className="check-row">
           <input
             type="checkbox"
-            checked={settings.autoApply}
-            onChange={(e) => onChange({ ...settings, autoApply: e.target.checked })}
+            checked={settings.applySure}
+            onChange={(e) => onChange({ ...settings, applySure: e.target.checked })}
           />
-          <span>Apply sure fixes automatically after each check</span>
+          <span>Write sure fixes automatically (the rest wait for Approve or Disapprove)</span>
         </label>
         <label className="check-row">
           <input

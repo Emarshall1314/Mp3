@@ -28,6 +28,13 @@ fn copy_dir(from: &std::path::Path, to: &std::path::Path) {
     }
 }
 
+/// Leaves every fix for the test to apply (sure fixes are otherwise written at once).
+fn manual(app: &Cadenza) {
+    let mut settings = app.repair_settings();
+    settings.apply_sure = false;
+    app.set_repair_settings(settings).unwrap();
+}
+
 fn wait(what: &str, cond: impl Fn() -> bool) {
     let start = Instant::now();
     while !cond() {
@@ -57,6 +64,7 @@ fn scan_apply_and_revert() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     let count =
         |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
     let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
@@ -309,6 +317,7 @@ fn identify_online_then_apply() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     let count =
         |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
     app.add_root(&music).unwrap();
@@ -408,6 +417,7 @@ fn close_releases_go_to_the_repair_ai() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     app.add_root(&music).unwrap();
     wait("first scan", || {
         events
@@ -512,6 +522,7 @@ fn tidy_text_with_the_repair_ai() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     let count =
         |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
     app.add_root(&music).unwrap();
@@ -620,6 +631,7 @@ fn genres_from_the_repair_ai() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     app.add_root(&music).unwrap();
     wait("first scan", || {
         events
@@ -711,6 +723,7 @@ fn covers_from_the_cover_art_archive() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     let count =
         |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
     let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
@@ -827,6 +840,7 @@ fn new_albums_land_in_the_inbox() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     let count =
         |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
     let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
@@ -977,6 +991,7 @@ fn fingerprints_identify_through_acoustid() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     app.add_root(&music).unwrap();
     wait("first scan", || {
         events
@@ -1091,6 +1106,7 @@ fn approve_and_disapprove_one_by_one() {
         move |e| sink.lock().unwrap().push(e),
     )
     .unwrap();
+    manual(&app);
     let count =
         |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
     let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
@@ -1202,4 +1218,75 @@ fn approve_and_disapprove_one_by_one() {
     assert_eq!(r.applied.len(), 2);
     // Decided fixes can't be decided again as if new.
     assert!(app.repair_decide(report.made_at, yes, false).is_err());
+}
+
+#[test]
+fn sure_fixes_apply_on_their_own() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    // On by default.
+    assert!(app.repair_settings().apply_sure);
+    let count =
+        |f: &dyn Fn(&ApiEvent) -> bool| events.lock().unwrap().iter().filter(|e| f(e)).count();
+    let scans = || count(&|e| matches!(e, ApiEvent::ScanFinished { .. }));
+    let edits = || count(&|e| matches!(e, ApiEvent::EditFinished { .. }));
+    app.add_root(&music).unwrap();
+    wait("first scan", || scans() >= 1);
+
+    let ids: Vec<i64> = {
+        let clean = app.repair_scan(None).unwrap();
+        assert!(clean.outcomes.is_empty(), "{:#?}", clean.outcomes);
+        let album_id = clean.album_titles.keys().next().copied().unwrap();
+        app.album(album_id).unwrap().tracks.iter().map(|t| t.id).collect()
+    };
+    let tags = app.track_tags(&ids).unwrap();
+    let artist = tags[0].fields["artist"][0].clone();
+    let breaks: Vec<TrackEdit> = tags
+        .iter()
+        .map(|t| TrackEdit {
+            track_id: t.track_id,
+            fields: [("artist".to_owned(), vec![format!("{artist} BjÃ¶rk")])].into(),
+            pictures: None,
+        })
+        .collect();
+    let before = scans();
+    app.edit_tracks(breaks, "Break").unwrap();
+    wait("break", || edits() == 1);
+    wait("rescan", || scans() > before);
+
+    // The scan itself starts writing the sure fix; nobody ticks or approves it.
+    let report = app.repair_scan(None).unwrap();
+    let (i, _) = report
+        .findings
+        .iter()
+        .enumerate()
+        .find(|(_, f)| f.check == RepairCheck::Mojibake && !f.changes.is_empty())
+        .unwrap();
+    assert_eq!(report.findings[i].confidence, RepairConfidence::High);
+    assert_eq!(report.outcomes[&i].state, RepairOutcomeState::Writing);
+    // Anything less than sure still waits for a decision.
+    for (j, f) in report.findings.iter().enumerate() {
+        if f.confidence != RepairConfidence::High {
+            assert!(!report.outcomes.contains_key(&j), "{f:#?}");
+        }
+    }
+    wait("written", || edits() >= 2 && !app.edit_status().running);
+    let r = app.repair_verify(report.made_at).unwrap();
+    assert_eq!(r.outcomes[&i].state, RepairOutcomeState::Applied);
+    let now = app.track_tags(&ids).unwrap();
+    assert!(now.iter().all(|t| t.fields["artist"][0] == format!("{artist} Björk")));
 }
