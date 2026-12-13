@@ -33,7 +33,7 @@ export type Route =
 
 /// A page of Settings; none is the list of them.
 export type SettingsSection =
-  'appearance' | 'layout' | 'mixes' | 'voice' | 'ai' | 'shortcuts' | 'css' | 'about';
+  'appearance' | 'layout' | 'mixes' | 'voice' | 'ai' | 'shortcuts' | 'css' | 'about' | 'style';
 
 export type DockTab = 'queue' | 'lyrics' | 'info' | 'signal' | 'tags';
 

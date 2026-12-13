@@ -8,8 +8,10 @@ This app (Cadenza) is a Tauri app with a React + TypeScript interface in `ui/`. 
 - **Theme engine:** `ui/src/theme/look.ts`, which sets the tokens on `<html>` from the chosen theme and look. Theme and look changes go through here.
 - **Shared components:** `ui/src/components/`. Screens are in `ui/src/views/`.
 - **Icons:** `lucide-react` (outline icons, which already match the direction).
-- **Font:** Inter is bundled today. The direction recommends Outfit. The setup step decides whether to switch.
-- **Style guide screen:** `TBD` (add its path here once it exists).
+- **Font:** Outfit (`@fontsource-variable/outfit`) is bundled and is the font of Aurora and Night. Inter stays bundled for the other themes.
+- **Built-in themes:** Aurora (light) and Night (dark) are the defaults, in `BUILT_IN_THEMES` in `look.ts`. The older themes are still there.
+- **Shared component library:** `ui/src/components/ui/` (Button, IconButton, Card, Chip, Segmented, EmptyState, ArtworkTile, StatTile), styled in `ui/src/components/ui/ui.css`.
+- **Style guide screen:** `ui/src/views/StyleGuideView.tsx`, opened from Settings, Style guide. It shows every token and shared component, with an Aurora and Night preview.
 
 **Keep the app's existing token names** (for example `--radius-s`, `--radius-m`, `--radius-l`, `--radius-pill`, `--color-text-secondary`, `--color-surface-glass`, `--blur-glass`, `--duration-fast`). The tables below describe the **roles and starting values** for the new look. Map them onto the existing names, and only add new tokens for roles that don't exist yet, such as mood colours, gradients, the glass edge and grain, following the same naming style.
 
@@ -65,19 +67,20 @@ Soft pastels for tags, chart bars, sliders and mood playlists. Same in both them
 
 ## Spacing
 
-Use a single scale based on 4. Don't use values in between.
+Use a single scale based on 4. Don't use values in between. In this app the token number is the multiple of 4px it stands for, and the Density setting scales them.
 
-| Token     | Value |
-| --------- | ----- |
-| `space-1` | 4     |
-| `space-2` | 8     |
-| `space-3` | 12    |
-| `space-4` | 16    |
-| `space-5` | 24    |
-| `space-6` | 32    |
-| `space-7` | 48    |
+| Token      | Value |
+| ---------- | ----- |
+| `space-1`  | 4     |
+| `space-2`  | 8     |
+| `space-3`  | 12    |
+| `space-4`  | 16    |
+| `space-5`  | 20    |
+| `space-6`  | 24    |
+| `space-8`  | 32    |
+| `space-12` | 48    |
 
-Screen margins are `space-5` (24) on most phones, or 20 if needed for small screens. Card padding is `space-4` to `space-5`.
+Screen margins are `space-6` (24), or `space-5` (20) on small screens. Card padding is `space-4` to `space-6`.
 
 ## Typography
 
@@ -114,6 +117,30 @@ Headings use about −1% letter spacing. Use tabular numbers for times and durat
 | `press-scale`     | 0.97                                                                          | Button press feedback                        |
 
 Adjust these names to match the conventions of the app's framework, but keep one token per purpose.
+
+## How the roles map onto this app's token names
+
+| Role in the tables above                                          | Token in `tokens.css`                                                                            |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `color-surface` (frosted)                                         | `--color-surface-glass` (built from `--color-surface` and the Transparency setting)              |
+| `color-surface-solid`, `color-surface-raised`, `color-glass-edge` | same names                                                                                       |
+| `color-border`                                                    | `--color-separator`                                                                              |
+| `color-text-muted`                                                | `--color-text-secondary`                                                                         |
+| `color-accent-contrast`                                           | `--color-accent-text`                                                                            |
+| `color-accent-soft`, `gradient-accent`                            | same names, derived from whatever accent is in use                                               |
+| `color-danger`, `color-success`                                   | same names, plus `--color-warning`                                                               |
+| `color-mood-*`                                                    | same names, plus `--color-mood-text` (ink that reads on every mood colour)                       |
+| `gradient-aurora`, `gradient-night`                               | `--background-gradient` of the Aurora and Night themes                                           |
+| `text-display`, `title`, `heading`, `body`, `label`, `caption`    | `--font-size-700`, `-500`, `-300`, `-200`, `-100`, `-75` (and `-400`, `-900` for rare cases)     |
+| Weights                                                           | `--font-weight-regular`, `-medium`, `-semibold`, `-bold`                                         |
+| `radius-sm`, `md`, `lg`, `xl`, `full`                             | `--radius-s`, `-m`, `-l`, `-xl`, `-pill`                                                         |
+| `shadow-soft`, `shadow-float`                                     | same names, plus `--shadow-artwork`, `-menu`, `-control`, `-knob`, `-hero`                       |
+| `grain-opacity`                                                   | same name, with `--grain-image` (an SVG noise tile)                                              |
+| `motion-fast`, `normal`, `ambient`                                | `--duration-fast`, `-normal`, `-ambient` (and `-slow`, `-colour`)                                |
+| `easing-standard`, `press-scale`                                  | `--ease-standard`, `--press-scale` (and `--ease-spring`)                                         |
+| Over artwork and dialogs                                          | `--color-on-art`, `--color-on-art-secondary`, `--shadow-on-art`, `--color-scrim`, `--color-knob` |
+
+Aurora's accent is `#B52FA5` rather than `#D63DC4`, so white labels on it reach 5.4:1. Its secondary text is `#5A5572`, which reaches 4.5:1 on the pastel gradient. Night's accent keeps `#E45BD6` with dark ink (`#1A0B1F`) on it instead of white.
 
 ## If the framework can't do an effect
 

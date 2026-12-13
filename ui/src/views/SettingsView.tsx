@@ -22,6 +22,7 @@ import { AiSettings } from '../components/AiSettings';
 import { VoiceSettings } from '../components/VoiceSettings';
 import { GlobalShortcutSettings, ShortcutSettings } from '../components/ShortcutSettings';
 import { CustomCssSettings } from '../components/CustomCssSettings';
+import { StyleGuideView } from './StyleGuideView';
 import { api, isAndroid } from '../api';
 import { type Route, type SettingsSection, useStore } from '../store';
 import type { BuildInfo } from '../types';
@@ -45,6 +46,7 @@ const TITLES: Record<SettingsSection, string> = {
   shortcuts: 'Keyboard',
   css: 'Custom CSS',
   about: 'About',
+  style: 'Style guide',
 };
 
 function entries(): Entry[][] {
@@ -149,6 +151,13 @@ function entries(): Entry[][] {
         tint: '#64d2ff',
         to: { name: 'settings', section: 'about' },
       },
+      {
+        label: 'Style guide',
+        detail: 'Every colour, size and component in the app',
+        icon: Palette,
+        tint: '#64d2ff',
+        to: { name: 'settings', section: 'style' },
+      },
     ],
   ];
 }
@@ -157,6 +166,7 @@ function entries(): Entry[][] {
 /// (with a back button and swipe back). Settings that only apply to the desktop or the phone
 /// show only there.
 export function SettingsView({ section }: { section?: SettingsSection }) {
+  if (section === 'style') return <StyleGuideView />;
   if (section) {
     return (
       <section className="view scroll settings-page" data-section={section}>

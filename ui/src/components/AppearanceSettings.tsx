@@ -17,42 +17,13 @@ import {
 import type { Appearance, Theme } from '../types';
 import { ThemeEditor } from './ThemeEditor';
 import { Select } from './Select';
-import { SegmentLens } from './SegmentLens';
+import { Segmented } from './ui/Segmented';
 
 const MODES: { theme: Theme; label: string }[] = [
   { theme: 'auto', label: 'Auto' },
   { theme: 'light', label: 'Light' },
   { theme: 'dark', label: 'Dark' },
 ];
-
-function Segmented<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (v: T) => void;
-}) {
-  return (
-    <div className="segmented" role="radiogroup" aria-label={label}>
-      <SegmentLens />
-      {options.map((o) => (
-        <button
-          key={o.value}
-          role="radio"
-          aria-checked={value === o.value}
-          className={value === o.value ? 'on' : ''}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
 
 function Slider({
   label,
