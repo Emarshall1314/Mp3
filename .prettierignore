@@ -8,3 +8,4 @@ fixtures-out
 
 # Real service answers, kept exactly as received.
 core/repair/tests/fixtures/recorded-*
+apps/cadenza/plugins/android/permissions/

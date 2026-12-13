@@ -6,6 +6,8 @@
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",
+    "cadenza-android:allow-registerListener",
+    "cadenza-android:allow-removeListener",
     "dialog:allow-open",
     "dialog:allow-save"
   ]

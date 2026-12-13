@@ -49,20 +49,12 @@ let started = false;
 export async function initWake(listen: () => Promise<void>) {
   if (!isAndroid || started) return;
   started = true;
-  await addPluginListener<{ state: WakePhase; done: number; total: number; error: string | null }>(
-    'cadenza-android',
-    'wakeState',
-    (p) => {
-      useWake.setState({ phase: p.state, done: p.done, total: p.total });
-      if (p.state === 'error') {
-        useStore.getState().showToast(p.error ?? 'The wake word stopped');
-        void setWake(false).catch(() => undefined);
-      }
-    },
-  );
-  await addPluginListener('cadenza-android', 'wakeWord', () => {
-    void listen().finally(() => void api.voiceWakeResume().catch(() => undefined));
-  });
+  // Each subscription on its own: one refused must not stop the others (a refusal is noted in
+  // the assistant's press log, where it shows up when the power button doesn't work).
+  const subscribe = <T,>(event: string, handler: (p: T) => void) =>
+    addPluginListener<T>('cadenza-android', event, handler).catch((e: unknown) => {
+      void api.assistantNote(`page can't hear "${event}": ${String(e)}`).catch(() => undefined);
+    });
   // Holding the power button, with Cadenza as the phone's digital assistant: listen at once.
   // Asked once at start too, for when the button is what launched the app.
   const assist = async () => {
@@ -71,15 +63,30 @@ export async function initWake(listen: () => Promise<void>) {
       void listen().finally(() => void api.voiceWakeResume().catch(() => undefined));
     }
   };
-  await addPluginListener('cadenza-android', 'assist', () => {
-    void api.assistantNote('page heard the button').catch(() => undefined);
-    void assist();
-  });
-  void assist();
   // And whenever Cadenza comes back on screen, in case the event came before the page woke.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void assist();
   });
+  void assist();
+  await Promise.all([
+    subscribe<{ state: WakePhase; done: number; total: number; error: string | null }>(
+      'wakeState',
+      (p) => {
+        useWake.setState({ phase: p.state, done: p.done, total: p.total });
+        if (p.state === 'error') {
+          useStore.getState().showToast(p.error ?? 'The wake word stopped');
+          void setWake(false).catch(() => undefined);
+        }
+      },
+    ),
+    subscribe('wakeWord', () => {
+      void listen().finally(() => void api.voiceWakeResume().catch(() => undefined));
+    }),
+    subscribe('assist', () => {
+      void api.assistantNote('page heard the button').catch(() => undefined);
+      void assist();
+    }),
+  ]);
   const settings = await api.voiceSettings();
   if (settings.wakeWord) {
     useWake.setState({ on: true });

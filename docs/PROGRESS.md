@@ -873,6 +873,13 @@ with AI → Repair without AI → Repair with AI.
 - [x] …opened Cadenza but didn't listen. The "listen" event was sent once, possibly before the
       page had woken; it's now sent again every 0.7 s until the page takes the request (7 s at
       most), and the page notes "page heard the button" in the log.
+- [x] **The cause** (from the owner's press log: "told to listen", then "asked the page again"
+      until "the page never took the request"): the app never granted the webview permission to
+      subscribe to the Android plugin's events (`registerListener`), so every
+      `addPluginListener` was refused. The voice setup stopped at its first one, before the
+      assistant listener and its start-up check. The plugin now declares the permission and the
+      app's capability grants it. This also un-breaks the wake word's "heard" event and the live
+      transcript and mic level while listening.
 
 ### Next
 1. **Owner tests**:
