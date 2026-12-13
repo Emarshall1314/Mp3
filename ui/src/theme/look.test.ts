@@ -93,4 +93,24 @@ describe('theme engine', () => {
     expect(a && contrast(a, white)).toBeGreaterThanOrEqual(3);
     expect(themeFor({ ...DEFAULT_LOOK, lightTheme: 'gone' }, 'light', []).id).toBe('aurora');
   });
+
+  it('moves a look saved before the redesign to the new defaults, keeping real choices', () => {
+    const moved = normaliseLook({
+      lightTheme: 'default-light',
+      darkTheme: 'midnight',
+      accent: '#e8344e',
+      background: 'solid',
+      blur: 30,
+    });
+    expect(moved.version).toBe(DEFAULT_LOOK.version);
+    expect(moved.lightTheme).toBe('aurora');
+    expect(moved.darkTheme).toBe('midnight');
+    expect(moved.accent).toBe(DEFAULT_LOOK.accent);
+    expect(moved.background).toBe('gradient');
+    expect(moved.blur).toBe(DEFAULT_LOOK.blur);
+    // Once saved under the new version, the old values are choices and stay.
+    const kept = normaliseLook({ version: 2, lightTheme: 'default-light', background: 'solid' });
+    expect(kept.lightTheme).toBe('default-light');
+    expect(kept.background).toBe('solid');
+  });
 });

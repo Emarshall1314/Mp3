@@ -31,6 +31,9 @@ export type ArtworkSize = 'small' | 'medium' | 'large';
 /// Everything about the look that isn't the theme's own tokens. Stored in the appearance
 /// settings (`look`), shared by every window.
 export interface Look {
+  /// Which defaults the look was saved under. Looks saved before the Aurora redesign have
+  /// none, and are moved to the new defaults wherever they still held the old ones.
+  version: number;
   lightTheme: string;
   darkTheme: string;
   accentSource: AccentSource;
@@ -61,7 +64,10 @@ export interface Look {
   customCss: string;
 }
 
+export const LOOK_VERSION = 2;
+
 export const DEFAULT_LOOK: Look = {
+  version: LOOK_VERSION,
   lightTheme: 'aurora',
   darkTheme: 'night',
   accentSource: 'theme',
@@ -371,14 +377,26 @@ export function normaliseLook(value: unknown): Look {
     typeof x === 'number' && Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : fallback;
   const str = (x: unknown, fallback: string) => (typeof x === 'string' && x ? x : fallback);
   const d = DEFAULT_LOOK;
+  // A look saved before the redesign keeps every choice the person made; only the values that
+  // were the old defaults move to the new ones.
+  const old = typeof v.version !== 'number' || v.version < LOOK_VERSION;
+  const was = (x: unknown, oldDefault: unknown, now: unknown) =>
+    old && x === oldDefault ? now : x;
   return {
-    lightTheme: str(v.lightTheme, d.lightTheme),
-    darkTheme: str(v.darkTheme, d.darkTheme),
+    version: LOOK_VERSION,
+    lightTheme: str(was(v.lightTheme, 'default-light', d.lightTheme), d.lightTheme),
+    darkTheme: str(was(v.darkTheme, 'default-dark', d.darkTheme), d.darkTheme),
     accentSource: pick(v.accentSource, ['theme', 'custom', 'artwork'], d.accentSource),
-    accent: parseColor(str(v.accent, '')) ? str(v.accent, d.accent) : d.accent,
-    background: pick(v.background, ['solid', 'gradient', 'artwork'], d.background),
+    accent: parseColor(str(v.accent, ''))
+      ? str(was(v.accent, '#e8344e', d.accent), d.accent)
+      : d.accent,
+    background: pick(
+      was(v.background, 'solid', d.background),
+      ['solid', 'gradient', 'artwork'],
+      d.background,
+    ),
     panels: pick(v.panels, ['glass', 'liquid', 'solid'], d.panels),
-    blur: num(v.blur, 0, 60, d.blur),
+    blur: num(was(v.blur, 30, d.blur), 0, 60, d.blur),
     transparency: num(v.transparency, 0, 90, d.transparency),
     radius: num(v.radius, 0, 200, d.radius),
     density: pick(v.density, ['compact', 'comfortable', 'spacious'], d.density),
