@@ -40,38 +40,44 @@ export function FoldersView() {
         Cadenza reads these folders, and changes a file only when you edit its tags. Changes on disk
         are picked up automatically.
       </p>
-      <ul className="folder-list">
-        {roots.map((r) => (
-          <li key={r.id}>
-            <span className="path">{r.path}</span>
-            <button
-              className="icon-button small"
-              aria-label={`Remove ${r.path} from the library`}
-              title="Remove from library (files are not touched)"
-              onClick={() =>
-                void attempt(api.removeRoot(r.id)).then(() => useStore.getState().libraryChanged())
-              }
-            >
-              <Trash2 size={14} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {stats && (
-        <p>
-          {stats.tracks.toLocaleString()} songs · {stats.albums.toLocaleString()} albums ·{' '}
-          {stats.artists.toLocaleString()} artists · {longDuration(stats.durationMs)}
-        </p>
-      )}
-      {scan.running && scan.progress && (
-        <p role="status">
-          Scanning: {scan.progress.read.toLocaleString()} of {scan.progress.toRead.toLocaleString()}{' '}
-          new or changed files read ({scan.progress.found.toLocaleString()} files found)
-        </p>
-      )}
+      <div className="settings-group">
+        <h2>Folders</h2>
+        <ul className="folder-list">
+          {roots.map((r) => (
+            <li key={r.id}>
+              <span className="path">{r.path}</span>
+              <button
+                className="icon-button small"
+                aria-label={`Remove ${r.path} from the library`}
+                title="Remove from library (files are not touched)"
+                onClick={() =>
+                  void attempt(api.removeRoot(r.id)).then(() =>
+                    useStore.getState().libraryChanged(),
+                  )
+                }
+              >
+                <Trash2 size={14} />
+              </button>
+            </li>
+          ))}
+        </ul>
+        {stats && (
+          <p className="muted">
+            {stats.tracks.toLocaleString()} songs · {stats.albums.toLocaleString()} albums ·{' '}
+            {stats.artists.toLocaleString()} artists · {longDuration(stats.durationMs)}
+          </p>
+        )}
+        {scan.running && scan.progress && (
+          <p role="status">
+            Scanning: {scan.progress.read.toLocaleString()} of{' '}
+            {scan.progress.toRead.toLocaleString()} new or changed files read (
+            {scan.progress.found.toLocaleString()} files found)
+          </p>
+        )}
+      </div>
       {report && !scan.running && (
-        <div className="scan-report">
-          <h2 className="section-title">Last scan</h2>
+        <div className="scan-report settings-group">
+          <h2>Last Scan</h2>
           <p>
             {report.added} added · {report.updated} updated · {report.moved} moved ·{' '}
             {report.missing} missing · {report.unchanged} unchanged ·{' '}
@@ -111,8 +117,8 @@ function TagChanges() {
   }, []);
 
   return (
-    <div className="tag-changes">
-      <h2 className="section-title">Tag Changes</h2>
+    <div className="tag-changes settings-group">
+      <h2>Tag Changes</h2>
       <label className="check-row">
         <input
           type="checkbox"

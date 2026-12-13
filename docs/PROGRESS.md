@@ -980,6 +980,18 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
   photo for them (on Wikimedia Commons), but this development environment can't reach the
   image server or get past Wikimedia's rate limit to test it.
 
+### One look for every settings-like page (2026-12-13, owner: "The ui HAS to be wholly cohesive")
+- Sync and Music Folders now use the same cards as Settings and Sound: This Device, Join a
+  Device, Start Syncing, This Library, Status, Continue Listening, Devices, Conflicts; Folders,
+  Last Scan, Tag Changes. Before, they were bare text under large headings. Their cards line up
+  with the page's text.
+- Every card title is the same small capitals heading: the AI page's "Where Should It Run?" and
+  "Which Service?" (they were a third style), Sound's Equalizer and Convolution (beside their
+  switches), and Library Repair's cards. "Use It For" matches the other questions.
+- File paths are in the normal font and wrap, not typewriter text. Convolution with no file says
+  "No impulse response chosen" instead of the browser's "No file chosen".
+- Checked at phone width (390 px) with liquid glass: no page scrolls sideways.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

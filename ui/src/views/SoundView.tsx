@@ -257,7 +257,11 @@ export function SoundView() {
           or one channel per output channel, up to 10 seconds. Adds 1024 samples of latency.
         </p>
         <div className="file-row">
-          <span className="path">{dsp.convolutionPath ?? 'No file chosen'}</span>
+          {dsp.convolutionPath ? (
+            <span className="path">{dsp.convolutionPath}</span>
+          ) : (
+            <span className="muted">No impulse response chosen</span>
+          )}
           <button className="pill" onClick={() => void chooseIr()}>
             Choose…
           </button>

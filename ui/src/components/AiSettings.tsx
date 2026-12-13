@@ -482,7 +482,7 @@ export function AiSettings() {
 
       {setup.on && (
         <div className="settings-group">
-          <h3>Where should it run?</h3>
+          <h2>Where Should It Run?</h2>
           <div className="ai-choices" role="radiogroup" aria-label="Where should it run?">
             {PLACES.map((p) => {
               const unavailable = p.id === 'device' && isAndroid;
@@ -507,7 +507,7 @@ export function AiSettings() {
 
       {setup.on && setup.where && setup.provider && (
         <div className="settings-group">
-          <h3>{setup.where === 'cloud' ? 'Which service?' : 'Which model?'}</h3>
+          <h2>{setup.where === 'cloud' ? 'Which Service?' : 'Which Model?'}</h2>
           <ModelFields
             key={setup.where}
             where={setup.where}
@@ -517,7 +517,7 @@ export function AiSettings() {
             onChange={(provider) => answer({ ...setup, provider })}
           />
           <fieldset className="ai-uses">
-            <legend className="small">Use it for</legend>
+            <legend>Use It For</legend>
             {FEATURES.map((f) => (
               <label key={f.id} className="check-row">
                 <input

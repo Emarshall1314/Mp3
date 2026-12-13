@@ -151,68 +151,71 @@ function Setup({ status }: { status: SyncStatus }) {
   const syncing = nearby.filter((d) => d.syncing);
   return (
     <>
-      <h2 className="section-title">Join a Device</h2>
-      {syncing.length === 0 ? (
-        <p className="muted">
-          No device that’s syncing is on this network yet. On your first device, choose Start
-          Syncing below; then open this page on the others.
-        </p>
-      ) : (
-        <ul className="history-list">
-          {syncing.map((d) => (
-            <li key={d.id}>
-              <div>
-                <span>{d.name}</span>
-                <span className="muted small">
-                  {platformName(d.platform)} · {d.address}
-                </span>
-              </div>
-              <button className="pill primary" onClick={() => setJoining(d)}>
-                Join…
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {joining && (
-        <JoinForm
-          key={joining === 'address' ? 'address' : joining.id}
-          device={joining === 'address' ? null : joining}
-          onDone={() => setJoining(null)}
-        />
-      )}
-      {joining === null && (
-        <p className="muted small">
-          Not listed? Some networks (guest Wi-Fi, some routers) hide devices from each other.{' '}
-          <button className="link-button" onClick={() => setJoining('address')}>
-            Enter its address
-          </button>{' '}
-          instead (shown on its Sync page).
-        </p>
-      )}
-
-      <h2 className="section-title">Start Syncing</h2>
-      <p className="muted">
-        On the first device: this makes a pairing code that your other devices use to join.
-      </p>
-      <div className="row-actions">
-        <button
-          className="pill primary"
-          disabled={busy}
-          onClick={() => {
-            setBusy(true);
-            void attempt(api.syncStart()).then((next) => {
-              setBusy(false);
-              if (next) useStore.getState().setSync(next);
-            });
-          }}
-        >
-          <Wifi size={14} aria-hidden /> {busy ? 'Starting…' : 'Start Syncing'}
-        </button>
+      <div className="settings-group">
+        <h2>Join a Device</h2>
+        {syncing.length === 0 ? (
+          <p className="muted">
+            No device that’s syncing is on this network yet. On your first device, choose Start
+            Syncing below; then open this page on the others.
+          </p>
+        ) : (
+          <ul className="history-list">
+            {syncing.map((d) => (
+              <li key={d.id}>
+                <div>
+                  <span>{d.name}</span>
+                  <span className="muted small">
+                    {platformName(d.platform)} · {d.address}
+                  </span>
+                </div>
+                <button className="pill primary" onClick={() => setJoining(d)}>
+                  Join…
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {joining && (
+          <JoinForm
+            key={joining === 'address' ? 'address' : joining.id}
+            device={joining === 'address' ? null : joining}
+            onDone={() => setJoining(null)}
+          />
+        )}
+        {joining === null && (
+          <p className="muted small">
+            Not listed? Some networks (guest Wi-Fi, some routers) hide devices from each other.{' '}
+            <button className="link-button" onClick={() => setJoining('address')}>
+              Enter its address
+            </button>{' '}
+            instead (shown on its Sync page).
+          </p>
+        )}
       </div>
-      {status.addresses.length > 0 && (
-        <p className="muted small">This device’s address: {status.addresses.join(', ')}</p>
-      )}
+      <div className="settings-group">
+        <h2>Start Syncing</h2>
+        <p className="muted">
+          On the first device: this makes a pairing code that your other devices use to join.
+        </p>
+        <div className="row-actions">
+          <button
+            className="pill primary"
+            disabled={busy}
+            onClick={() => {
+              setBusy(true);
+              void attempt(api.syncStart()).then((next) => {
+                setBusy(false);
+                if (next) useStore.getState().setSync(next);
+              });
+            }}
+          >
+            <Wifi size={14} aria-hidden /> {busy ? 'Starting…' : 'Start Syncing'}
+          </button>
+        </div>
+        {status.addresses.length > 0 && (
+          <p className="muted small">This device’s address: {status.addresses.join(', ')}</p>
+        )}
+      </div>
     </>
   );
 }
@@ -267,16 +270,18 @@ function DeviceName({ status }: { status: SyncStatus }) {
   const saved = status.settings.deviceName;
   const [name, setName] = useState(saved);
   return (
-    <label className="field-row">
-      <span>This device’s name</span>
+    <div className="settings-group">
+      <h2>This Device</h2>
       <input
+        type="text"
+        aria-label="This device’s name"
         value={name}
         maxLength={60}
         onChange={(e) => setName(e.target.value)}
         onBlur={() => name.trim() !== saved && void save(status, { deviceName: name })}
         onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
       />
-    </label>
+    </div>
   );
 }
 
@@ -340,100 +345,106 @@ export function SyncView() {
 
       {on && (
         <>
-          <div className="pairing-card">
-            <span className="muted small">Pairing code</span>
-            <span className="pairing-code">{status.pairingCode}</span>
-            <span className="muted small">
-              To add a device: on the same Wi-Fi, open Cadenza’s Sync page there, choose this device
-              ({deviceName}) and type this code.
-              {status.addresses.length > 0 &&
-                ` If it isn’t listed there, enter this device’s address: ${status.addresses.join(', ')}.`}
-            </span>
-          </div>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={status.settings.shareAudio}
-              onChange={(e) => void save(status, { shareAudio: e.target.checked })}
-            />
-            Let my other devices copy songs from this one that they don’t have
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={status.settings.downloadAudio}
-              onChange={(e) => void save(status, { downloadAudio: e.target.checked })}
-            />
-            Copy songs from my other devices that this one doesn’t have, into my first music folder
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={status.settings.shareKeys}
-              onChange={(e) => void save(status, { shareKeys: e.target.checked })}
-            />
-            Share AI and AcoustID keys with my other devices that share theirs (sent encrypted
-            between devices only; removing a key here doesn’t remove it on the others)
-          </label>
-          <Addresses status={status} />
-          <div className="row-actions">
-            <button
-              className="pill"
-              onClick={() => {
-                if (
-                  window.confirm(
-                    'Stop syncing this device? Its music and edits stay as they are; the other devices carry on without it. To sync again, join one of them with its pairing code.',
+          <div className="settings-group">
+            <h2>This Library</h2>
+            <div className="pairing-card">
+              <span className="muted small">Pairing code</span>
+              <span className="pairing-code">{status.pairingCode}</span>
+              <span className="muted small">
+                To add a device: on the same Wi-Fi, open Cadenza’s Sync page there, choose this
+                device ({deviceName}) and type this code.
+                {status.addresses.length > 0 &&
+                  ` If it isn’t listed there, enter this device’s address: ${status.addresses.join(', ')}.`}
+              </span>
+            </div>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={status.settings.shareAudio}
+                onChange={(e) => void save(status, { shareAudio: e.target.checked })}
+              />
+              Let my other devices copy songs from this one that they don’t have
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={status.settings.downloadAudio}
+                onChange={(e) => void save(status, { downloadAudio: e.target.checked })}
+              />
+              Copy songs from my other devices that this one doesn’t have, into my first music
+              folder
+            </label>
+            <label className="check-row">
+              <input
+                type="checkbox"
+                checked={status.settings.shareKeys}
+                onChange={(e) => void save(status, { shareKeys: e.target.checked })}
+              />
+              Share AI and AcoustID keys with my other devices that share theirs (sent encrypted
+              between devices only; removing a key here doesn’t remove it on the others)
+            </label>
+            <Addresses status={status} />
+            <div className="row-actions">
+              <button
+                className="pill"
+                onClick={() => {
+                  if (
+                    window.confirm(
+                      'Stop syncing this device? Its music and edits stay as they are; the other devices carry on without it. To sync again, join one of them with its pairing code.',
+                    )
                   )
-                )
-                  void attempt(api.syncLeave()).then((next) => {
-                    if (next) useStore.getState().setSync(next);
-                  });
-              }}
-            >
-              Stop Syncing
-            </button>
+                    void attempt(api.syncLeave()).then((next) => {
+                      if (next) useStore.getState().setSync(next);
+                    });
+                }}
+              >
+                Stop Syncing
+              </button>
+            </div>
           </div>
 
-          <h2 className="section-title">Status</h2>
-          <p role="status">
-            {status.settings.paused
-              ? 'Paused.'
-              : status.syncing
-                ? 'Syncing…'
-                : lastSync
-                  ? `Last synced ${when(lastSync)}.`
-                  : 'Not synced yet.'}{' '}
-            {status.pending > 0 &&
-              `${status.pending} ${status.pending === 1 ? 'change' : 'changes'} waiting to go.`}
-          </p>
-          {status.error && <p className="error-text">{status.error}</p>}
-          {t && (
-            <div className="sync-transfer">
-              <span>
-                {t.direction === 'upload' ? 'Sending' : 'Copying from another device'}: {t.name} (
-                {size(t.done)} of {size(t.total)})
-                {t.remaining > 0 && `, ${t.remaining} more after this`}
-              </span>
-              <progress value={t.done} max={Math.max(1, t.total)} />
-            </div>
-          )}
-          {status.problems.length > 0 && (
-            <details className="sync-problems">
-              <summary>
-                {status.problems.length} {status.problems.length === 1 ? 'thing' : 'things'}{' '}
-                couldn’t be synced
-              </summary>
-              <ul>
-                {status.problems.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-            </details>
-          )}
+          <div className="settings-group">
+            <h2>Status</h2>
+            <p role="status">
+              {status.settings.paused
+                ? 'Paused.'
+                : status.syncing
+                  ? 'Syncing…'
+                  : lastSync
+                    ? `Last synced ${when(lastSync)}.`
+                    : 'Not synced yet.'}{' '}
+              {status.pending > 0 &&
+                `${status.pending} ${status.pending === 1 ? 'change' : 'changes'} waiting to go.`}
+            </p>
+            {status.error && <p className="error-text">{status.error}</p>}
+            {t && (
+              <div className="sync-transfer">
+                <span>
+                  {t.direction === 'upload' ? 'Sending' : 'Copying from another device'}: {t.name} (
+                  {size(t.done)} of {size(t.total)})
+                  {t.remaining > 0 && `, ${t.remaining} more after this`}
+                </span>
+                <progress value={t.done} max={Math.max(1, t.total)} />
+              </div>
+            )}
+            {status.problems.length > 0 && (
+              <details className="sync-problems">
+                <summary>
+                  {status.problems.length} {status.problems.length === 1 ? 'thing' : 'things'}{' '}
+                  couldn’t be synced
+                </summary>
+                <ul>
+                  {status.problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
 
           {status.handoffs.length > 0 && (
-            <>
-              <h2 className="section-title">Continue Listening</h2>
+            <div className="settings-group">
+              <h2>Continue Listening</h2>
               <ul className="history-list">
                 {status.handoffs.map((h) => (
                   <li key={h.deviceId}>
@@ -459,80 +470,86 @@ export function SyncView() {
                   </li>
                 ))}
               </ul>
-            </>
+            </div>
           )}
 
-          <h2 className="section-title">Devices</h2>
-          {status.devices.length === 0 ? (
-            <p className="muted">Devices appear here once they’ve synced with this one.</p>
-          ) : (
-            <ul className="history-list">
-              {status.devices.map((d) => (
-                <li key={d.id}>
-                  <div>
-                    <span>
-                      {!d.thisDevice && (
-                        <span
-                          className="online-dot"
-                          data-on={d.online || undefined}
-                          title={d.online ? 'On this network now' : 'Not reached in the last sync'}
-                          aria-label={d.online ? 'Online' : 'Away'}
-                        />
-                      )}
-                      {d.name}
-                      {d.thisDevice && ' (this device)'}
-                    </span>
-                    <span className="muted small">
-                      {platformName(d.platform)} · last change {when(d.lastPushMs)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="settings-group">
+            <h2>Devices</h2>
+            {status.devices.length === 0 ? (
+              <p className="muted">Devices appear here once they’ve synced with this one.</p>
+            ) : (
+              <ul className="history-list">
+                {status.devices.map((d) => (
+                  <li key={d.id}>
+                    <div>
+                      <span>
+                        {!d.thisDevice && (
+                          <span
+                            className="online-dot"
+                            data-on={d.online || undefined}
+                            title={
+                              d.online ? 'On this network now' : 'Not reached in the last sync'
+                            }
+                            aria-label={d.online ? 'Online' : 'Away'}
+                          />
+                        )}
+                        {d.name}
+                        {d.thisDevice && ' (this device)'}
+                      </span>
+                      <span className="muted small">
+                        {platformName(d.platform)} · last change {when(d.lastPushMs)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
-          <h2 className="section-title">Conflicts</h2>
-          {conflicts.length === 0 ? (
-            <p className="muted">
-              When two devices change the same thing before syncing, the later change is kept and
-              the other is listed here, so nothing is lost.
-            </p>
-          ) : (
-            <ul className="conflict-list">
-              {conflicts.map((c) => (
-                <li key={`${c.audioHash}/${c.field}/${c.lostAtMs}`}>
-                  <p>
-                    <strong>{c.title ?? 'A song not on this device'}</strong>
-                    {c.artist && ` — ${c.artist}`}: {fieldName(c.field)}
-                  </p>
-                  <div className="conflict-choices">
-                    <button
-                      className="pill primary"
-                      onClick={() =>
-                        void attempt(api.resolveConflict(c.audioHash, c.field, c.kept))
-                      }
-                    >
-                      Keep “{shown(c.field, c.kept)}”
-                    </button>
-                    <span className="muted small">
-                      {c.keptDevice}, {when(c.keptAtMs)} (in use now)
-                    </span>
-                    <button
-                      className="pill"
-                      onClick={() =>
-                        void attempt(api.resolveConflict(c.audioHash, c.field, c.lost))
-                      }
-                    >
-                      Use “{shown(c.field, c.lost)}”
-                    </button>
-                    <span className="muted small">
-                      {c.lostDevice}, {when(c.lostAtMs)}
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="settings-group">
+            <h2>Conflicts</h2>
+            {conflicts.length === 0 ? (
+              <p className="muted">
+                When two devices change the same thing before syncing, the later change is kept and
+                the other is listed here, so nothing is lost.
+              </p>
+            ) : (
+              <ul className="conflict-list">
+                {conflicts.map((c) => (
+                  <li key={`${c.audioHash}/${c.field}/${c.lostAtMs}`}>
+                    <p>
+                      <strong>{c.title ?? 'A song not on this device'}</strong>
+                      {c.artist && ` — ${c.artist}`}: {fieldName(c.field)}
+                    </p>
+                    <div className="conflict-choices">
+                      <button
+                        className="pill primary"
+                        onClick={() =>
+                          void attempt(api.resolveConflict(c.audioHash, c.field, c.kept))
+                        }
+                      >
+                        Keep “{shown(c.field, c.kept)}”
+                      </button>
+                      <span className="muted small">
+                        {c.keptDevice}, {when(c.keptAtMs)} (in use now)
+                      </span>
+                      <button
+                        className="pill"
+                        onClick={() =>
+                          void attempt(api.resolveConflict(c.audioHash, c.field, c.lost))
+                        }
+                      >
+                        Use “{shown(c.field, c.lost)}”
+                      </button>
+                      <span className="muted small">
+                        {c.lostDevice}, {when(c.lostAtMs)}
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </>
       )}
     </section>
