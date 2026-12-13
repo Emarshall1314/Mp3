@@ -3806,7 +3806,6 @@ kbd {
 }
 
 .library-tile {
-  --tile: var(--color-mood-focus);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -3818,8 +3817,6 @@ kbd {
   min-height: 104px;
   padding: var(--space-4);
   border-radius: var(--radius-l);
-  background: var(--tile);
-  color: var(--color-mood-text);
   box-shadow: var(--shadow-soft);
   text-align: start;
   transition: transform var(--duration-fast) var(--ease-standard);
@@ -3837,22 +3834,6 @@ kbd {
 
 .library-tile:active {
   transform: scale(var(--press-scale));
-}
-
-.library-tile[data-mood='calm'] {
-  --tile: var(--color-mood-calm);
-}
-
-.library-tile[data-mood='stress'] {
-  --tile: var(--color-mood-stress);
-}
-
-.library-tile[data-mood='distraction'] {
-  --tile: var(--color-mood-distraction);
-}
-
-.library-tile[data-mood='sunny'] {
-  --tile: var(--color-mood-sunny);
 }
 
 .library-tile-icon {
@@ -8528,4 +8509,44 @@ kbd {
 .app[data-phone] .library-list {
   margin: 0 var(--space-4) var(--space-6);
   border-radius: var(--radius-l);
+}
+
+/* Library tab tiles: frosted glass like the panels, with a tinted icon chip. */
+.library-tile {
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  backdrop-filter: blur(var(--blur));
+  color: var(--color-text);
+}
+
+.library-tile::after {
+  display: none;
+}
+
+.library-tile-icon {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+/* Mixes page on phones: one two-column grid of every mix. */
+.app[data-phone] .mix-grid.flat {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5) var(--space-3);
+  overflow: visible;
+  padding: 0 var(--space-4);
+}
+
+.app[data-phone] .mix-grid.flat .mix-entry {
+  width: auto;
+}
+
+.mix-entry-group {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.app[data-phone] .mix-entry-about,
+.app[data-phone] .mix-entry-text .muted.small {
+  display: none;
 }

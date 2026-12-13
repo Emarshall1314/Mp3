@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 
 export type Mood = 'focus' | 'calm' | 'stress' | 'distraction' | 'sunny';
 
-/// A soft pastel card with a big number, a small label and a white icon chip in the corner.
+/// A card with a big number, a small label and an icon chip in the corner: a soft pastel in
+/// one of the mood colours, or frosted glass like the panels around it.
 export function StatTile({
   value,
   label,
@@ -12,7 +13,7 @@ export function StatTile({
   value: string;
   label: string;
   icon: ReactNode;
-  mood?: Mood;
+  mood?: Mood | 'glass';
 }) {
   return (
     <div className="ui-stat" data-mood={mood}>

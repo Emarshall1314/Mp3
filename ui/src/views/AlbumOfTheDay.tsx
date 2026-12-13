@@ -85,10 +85,7 @@ export function AlbumOfTheDay() {
         <h2 className="section-title">Album of the Day</h2>
         <Card className="daily-intro">
           <p className="muted">
-            Each day, one album you don’t have that you’d likely enjoy, from what’s in your library
-            and what you’ve been playing lately, with a little room for something different. Cadenza
-            asks Deezer which artists fans of yours also play, so a few of your artists’ names are
-            sent to Deezer once a day.
+            A new album to try each day. Turning it on sends a few of your artists’ names to Deezer.
           </p>
           <button className="pill" disabled={busy} onClick={() => void turnOn()}>
             Turn on Album of the Day

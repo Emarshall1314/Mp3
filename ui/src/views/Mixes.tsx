@@ -18,6 +18,7 @@ import { Artwork } from '../components/Artwork';
 import { menuHandler, trackMenu } from '../actions';
 import { duration } from '../format';
 import { useModal } from '../hooks/useModal';
+import { usePhone } from '../hooks/usePhone';
 
 export const GROUP_LABELS: Record<MixGroup, string> = {
   timeOfDay: 'Time of day',
@@ -183,75 +184,80 @@ export function YourMixesShelf() {
 }
 
 /// Library → Mixes: every mix by group, with its current edition, past editions and why a mix
-/// isn't there yet.
+/// isn't there yet. On a phone every mix sits in one grid, so a group with a single mix
+/// leaves no gap.
 export function MixesView() {
   const mixes = useMixes();
   const navigate = useStore((s) => s.navigate);
+  const phone = usePhone();
   const [tuning, setTuning] = useState<MixInfo | null>(null);
   if (!mixes) return <section className="view" aria-busy="true" />;
+  const entry = (m: MixInfo, showGroup: boolean) => {
+    const current = m.editions[0];
+    const onDemand = m.schedule.kind === 'onDemand';
+    return (
+      <li key={m.id} className="mix-entry">
+        <MixTile mix={m} big={false} />
+        <div className="mix-entry-text">
+          {showGroup && <span className="mix-entry-group">{GROUP_LABELS[m.group]}</span>}
+          <span className="mix-entry-about">{m.description}</span>
+          <span className="muted small">
+            {!current && m.hidden ? m.hidden : scheduleText(m.schedule)}
+          </span>
+          {m.editions.length > 1 && (
+            <span className="mix-past">
+              Earlier:{' '}
+              {m.editions.slice(1).map((e) => (
+                <button
+                  key={e.id}
+                  className="link-button"
+                  onClick={() => navigate({ name: 'mix', id: m.id, edition: e.id })}
+                >
+                  {new Date(e.createdAt).toLocaleDateString(undefined, {
+                    day: 'numeric',
+                    month: 'short',
+                  })}
+                  {e.pinned ? ' (pinned)' : ''}
+                </button>
+              ))}
+            </span>
+          )}
+          {(onDemand || m.params.length > 0) && (
+            <div className="row-actions">
+              <button className="pill" onClick={() => setTuning(m)}>
+                <SlidersHorizontal size={14} aria-hidden /> {onDemand ? 'Make…' : 'Tune…'}
+              </button>
+            </div>
+          )}
+        </div>
+      </li>
+    );
+  };
+  const enabled = (group: MixGroup) => mixes.filter((m) => m.group === group && m.enabled);
   return (
     <section className="view scroll mixes-view">
       <header className="view-header">
         <h1>Mixes</h1>
       </header>
       <p className="mixes-intro">
-        Made from your own library and listening, on this device. They refresh by themselves; pin an
-        edition to keep it, or save a copy as a playlist.
+        Made from your library on this device, and refreshed by themselves.
       </p>
-      <div className="mix-groups">
-        {GROUP_ORDER.map((group) => {
-          const list = mixes.filter((m) => m.group === group && m.enabled);
-          if (!list.length) return null;
-          return (
-            <section key={group} className="mix-group" aria-label={GROUP_LABELS[group]}>
-              <h2 className="section-title">{GROUP_LABELS[group]}</h2>
-              <ul className="mix-grid">
-                {list.map((m) => {
-                  const current = m.editions[0];
-                  const onDemand = m.schedule.kind === 'onDemand';
-                  return (
-                    <li key={m.id} className="mix-entry">
-                      <MixTile mix={m} big={false} />
-                      <div className="mix-entry-text">
-                        <span className="mix-entry-about">{m.description}</span>
-                        <span className="muted small">
-                          {!current && m.hidden ? m.hidden : scheduleText(m.schedule)}
-                        </span>
-                        {m.editions.length > 1 && (
-                          <span className="mix-past">
-                            Earlier:{' '}
-                            {m.editions.slice(1).map((e) => (
-                              <button
-                                key={e.id}
-                                className="link-button"
-                                onClick={() => navigate({ name: 'mix', id: m.id, edition: e.id })}
-                              >
-                                {new Date(e.createdAt).toLocaleDateString(undefined, {
-                                  day: 'numeric',
-                                  month: 'short',
-                                })}
-                                {e.pinned ? ' (pinned)' : ''}
-                              </button>
-                            ))}
-                          </span>
-                        )}
-                        {(onDemand || m.params.length > 0) && (
-                          <div className="row-actions">
-                            <button className="pill" onClick={() => setTuning(m)}>
-                              <SlidersHorizontal size={14} aria-hidden />{' '}
-                              {onDemand ? 'Make…' : 'Tune…'}
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
+      {phone ? (
+        <ul className="mix-grid flat">{GROUP_ORDER.flatMap(enabled).map((m) => entry(m, true))}</ul>
+      ) : (
+        <div className="mix-groups">
+          {GROUP_ORDER.map((group) => {
+            const list = enabled(group);
+            if (!list.length) return null;
+            return (
+              <section key={group} className="mix-group" aria-label={GROUP_LABELS[group]}>
+                <h2 className="section-title">{GROUP_LABELS[group]}</h2>
+                <ul className="mix-grid">{list.map((m) => entry(m, false))}</ul>
+              </section>
+            );
+          })}
+        </div>
+      )}
       {tuning && (
         <TuneSheet
           mix={tuning}

@@ -54,19 +54,19 @@ export function HomeView() {
               value={stats.albums.toLocaleString()}
               label="Albums"
               icon={<Disc3 size={18} />}
-              mood="stress"
+              mood="glass"
             />
             <StatTile
               value={stats.artists.toLocaleString()}
               label="Artists"
               icon={<MicVocal size={18} />}
-              mood="distraction"
+              mood="glass"
             />
             <StatTile
               value={hoursOf(stats.durationMs)}
               label="Hours of music"
               icon={<Clock3 size={18} />}
-              mood="calm"
+              mood="glass"
             />
           </div>
         )}
