@@ -48,8 +48,18 @@ function CastSheet({ onClose }: { onClose: () => void }) {
   const close = useCallback(() => onClose(), [onClose]);
   useModal(true, ref, close);
 
+  // Search again every half minute while open; after a while with nothing, say how it's going.
+  const [slow, setSlow] = useState(false);
   useEffect(() => {
-    void attempt(api.castSearch()).then((s) => s && useStore.getState().setCast(s));
+    const search = () =>
+      void attempt(api.castSearch()).then((s) => s && useStore.getState().setCast(s));
+    search();
+    const again = setInterval(search, 30_000);
+    const late = setTimeout(() => setSlow(true), 8_000);
+    return () => {
+      clearInterval(again);
+      clearTimeout(late);
+    };
   }, []);
 
   const connected = status?.connected ?? null;
@@ -116,10 +126,17 @@ function CastSheet({ onClose }: { onClose: () => void }) {
           {devices.length === 0 && (
             <li className="cast-searching" role="status">
               <span className="ui-spinner" aria-hidden />
-              Looking for devices
+              {slow ? 'Nothing found yet' : 'Looking for devices'}
             </li>
           )}
         </ul>
+        {slow && devices.length === 0 && (status?.details.length ?? 0) > 0 && (
+          <ul className="cast-details" aria-label="Search details">
+            {status?.details.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+        )}
         {status?.error && (
           <p className="cast-error" role="alert">
             {status.error}

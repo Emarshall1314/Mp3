@@ -1008,6 +1008,10 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
   the device refuses is retried as WAV once, then skipped.
 - Android while casting: no audio focus taken (the phone is silent), the volume buttons and the
   notification control the device, and a Wi-Fi lock keeps the phone reachable with the screen off.
+- Owner's first try (Galaxy A54, Google TV Streamer): the TV wasn't found. The core's mDNS
+  browse finds a Cast device fine on Linux, so on Android the sheet now also uses Android's own
+  discovery (NsdManager, `CastDiscovery.kt`), and after 8 s with nothing it lists what the search
+  heard (this device's address, replies per method, Android's discovery state) to report back.
 - Not done: ReplayGain and the DSP chain don't apply on a Cast device (it decodes itself);
   crossfade and gapless across songs are the device's own (a short gap between songs).
 

@@ -609,6 +609,7 @@ dependencies = [
  "cadenza-decode",
  "cadenza-engine",
  "crossbeam-channel",
+ "if-addrs",
  "mdns-sd",
  "rustls",
  "serde",

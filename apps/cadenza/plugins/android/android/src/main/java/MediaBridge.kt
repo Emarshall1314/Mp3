@@ -24,6 +24,17 @@ object MediaBridge {
      */
     @JvmStatic external fun waitState(after: Long, timeoutMs: Long): String?
 
+    /** Blocks until the Cast sheet asks for a search (true) or [timeoutMs] passes (false). */
+    @JvmStatic external fun waitCastSearch(timeoutMs: Long): Boolean
+
+    /** A Cast device Android's discovery found. */
+    @JvmStatic external fun castFound(id: String, name: String, model: String, host: String, port: Int)
+
+    @JvmStatic external fun castLost(id: String)
+
+    /** A line for the Cast sheet's search details (what Android's discovery is doing). */
+    @JvmStatic external fun castNote(note: String)
+
     /** Whether the core is running in this process (false, or a link error, if not). */
     @JvmStatic external fun ready(): Boolean
 }

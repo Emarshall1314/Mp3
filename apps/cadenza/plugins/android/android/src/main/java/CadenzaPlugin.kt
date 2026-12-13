@@ -59,6 +59,7 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
             activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 7301)
         }
         PlaybackService.watch(activity.applicationContext)
+        CastDiscovery.watch(activity.applicationContext)
         // Opened by holding the power button (Cadenza as the digital assistant).
         noteAssist(activity.intent)
         // Android drops multicast packets unless an app holds this lock, and mDNS (finding the

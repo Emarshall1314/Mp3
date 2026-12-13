@@ -591,6 +591,9 @@ fn cast_status(app: App<'_>) -> CastStatus {
 
 #[tauri::command(async)]
 fn cast_search(app: App<'_>) -> CastStatus {
+    // Android also looks with its own discovery, which hears devices some phones hide from apps.
+    #[cfg(target_os = "android")]
+    android::cast_search_requested();
     app.cast_search()
 }
 

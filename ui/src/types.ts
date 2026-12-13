@@ -263,6 +263,8 @@ export interface CastStatus {
   connected: CastDevice | null;
   /** Why the last connection failed or ended. */
   error: string | null;
+  /** How the search is going (addresses, replies heard), shown when nothing turns up. */
+  details: string[];
 }
 
 export interface SyncSettings {

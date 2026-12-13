@@ -795,6 +795,20 @@ impl Cadenza {
         self.cast.disconnect();
     }
 
+    /// A Cast device found by the platform's own discovery (Android's NsdManager).
+    pub fn cast_found(&self, device: CastDevice) {
+        self.cast.platform_found(device);
+    }
+
+    pub fn cast_lost(&self, id: &str) {
+        self.cast.platform_lost(id);
+    }
+
+    /// What the platform's own discovery is doing, for the Cast sheet's search details.
+    pub fn cast_note(&self, note: &str) {
+        self.cast.platform_note(note);
+    }
+
     /// An artist's page: releases by type, top songs by plays, albums they appear on.
     pub fn artist_page(&self, name: &str) -> Result<ArtistPage> {
         Ok(self.library.artist_page(name)?)

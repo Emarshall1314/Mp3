@@ -13,9 +13,10 @@ pub mod proto;
 pub mod server;
 mod session;
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
 use cadenza_engine::{CastTarget, QueueItem, Remote};
@@ -48,6 +49,10 @@ pub struct CastStatus {
     pub connected: Option<Device>,
     /// Why the last connection failed or ended, for the UI to say.
     pub error: Option<String>,
+    /// How the search is going, for when nothing turns up: this device's addresses, how many
+    /// Cast replies each way of looking heard, and the latest note from the platform's own
+    /// discovery.
+    pub details: Vec<String>,
 }
 
 /// What a Cast device shows for a track.
@@ -78,6 +83,10 @@ struct Inner {
     error: Mutex<Option<String>>,
     /// Counts sessions, so notes from an old one are ignored.
     generation: AtomicU64,
+    /// Devices the platform's own discovery found (Android's NsdManager), by id.
+    platform_found: Mutex<HashMap<String, Device>>,
+    platform_note: Mutex<Option<String>>,
+    platform_seen: AtomicU32,
 }
 
 /// Casting for the whole app: one device at a time.
@@ -137,6 +146,9 @@ impl Caster {
                 session: Mutex::new(None),
                 error: Mutex::new(None),
                 generation: AtomicU64::new(0),
+                platform_found: Mutex::new(HashMap::new()),
+                platform_note: Mutex::new(None),
+                platform_seen: AtomicU32::new(0),
             }),
         }
     }
@@ -221,6 +233,41 @@ impl Caster {
         Ok(())
     }
 
+    /// A device the platform's own discovery found (Android: NsdManager, which hears the network
+    /// on phones that don't pass multicast replies to apps).
+    pub fn platform_found(&self, device: Device) {
+        self.inner.platform_seen.fetch_add(1, Ordering::AcqRel);
+        let changed = self
+            .inner
+            .platform_found
+            .lock()
+            .map(|mut f| f.insert(device.id.clone(), device.clone()).as_ref() != Some(&device))
+            .unwrap_or(false);
+        if changed {
+            self.inner.publish();
+        }
+    }
+
+    pub fn platform_lost(&self, id: &str) {
+        let removed = self
+            .inner
+            .platform_found
+            .lock()
+            .map(|mut f| f.remove(id).is_some())
+            .unwrap_or(false);
+        if removed {
+            self.inner.publish();
+        }
+    }
+
+    /// What the platform's discovery is doing, for the search details.
+    pub fn platform_note(&self, note: &str) {
+        if let Ok(mut n) = self.inner.platform_note.lock() {
+            *n = Some(note.to_owned());
+        }
+        self.inner.publish();
+    }
+
     /// Stops casting: the device's player closes and playback comes back here, paused.
     pub fn disconnect(&self) {
         self.stop_session();
@@ -294,11 +341,55 @@ fn note_from(weak: &Weak<Inner>, generation: u64, note: Note) {
 
 impl Inner {
     fn devices(&self) -> Vec<Device> {
-        self.discovery
+        let mut all = self
+            .discovery
             .lock()
             .ok()
             .and_then(|d| d.as_ref().map(|d| d.devices()))
+            .unwrap_or_default();
+        if let Ok(found) = self.platform_found.lock() {
+            for d in found.values() {
+                if !all.iter().any(|a| a.id == d.id) {
+                    all.push(d.clone());
+                }
+            }
+        }
+        all.sort_by_key(|d| d.name.to_lowercase());
+        all
+    }
+
+    fn details(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let ips: Vec<String> = if_addrs::get_if_addrs()
             .unwrap_or_default()
+            .into_iter()
+            .filter(|i| !i.is_loopback() && i.ip().is_ipv4())
+            .map(|i| format!("{} {}", i.name, i.ip()))
+            .collect();
+        out.push(if ips.is_empty() {
+            "No network address: is Wi-Fi on?".to_owned()
+        } else {
+            format!("This device: {}", ips.join(", "))
+        });
+        let (seen, err) = self
+            .discovery
+            .lock()
+            .ok()
+            .and_then(|d| d.as_ref().map(|d| (d.seen(), d.error())))
+            .unwrap_or((0, None));
+        out.push(format!("mDNS replies: {seen}"));
+        if let Some(e) = err {
+            out.push(format!("mDNS: {e}"));
+        }
+        let platform = self.platform_seen.load(Ordering::Acquire);
+        let note = self.platform_note.lock().ok().and_then(|n| n.clone());
+        if platform > 0 || note.is_some() {
+            out.push(format!("Android replies: {platform}"));
+        }
+        if let Some(n) = note {
+            out.push(n);
+        }
+        out
     }
 
     fn server(&self) -> Result<Arc<server::Server>, String> {
@@ -334,6 +425,7 @@ impl Inner {
             connecting,
             connected,
             error: self.error.lock().ok().and_then(|e| e.clone()),
+            details: self.details(),
         }
     }
 

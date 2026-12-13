@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use mdns_sd::{ServiceDaemon, ServiceEvent};
@@ -14,6 +15,9 @@ const SERVICE: &str = "_googlecast._tcp.local.";
 pub(crate) struct Discovery {
     daemon: ServiceDaemon,
     found: Arc<Mutex<HashMap<String, Device>>>,
+    /// Cast services heard about (found or resolved), and the last thing that went wrong.
+    seen: Arc<AtomicU32>,
+    error: Arc<Mutex<Option<String>>>,
 }
 
 impl std::fmt::Debug for Discovery {
@@ -29,6 +33,9 @@ impl Discovery {
         let events = daemon.browse(SERVICE).map_err(|e| e.to_string())?;
         let found: Arc<Mutex<HashMap<String, Device>>> = Arc::default();
         let into = Arc::clone(&found);
+        let seen: Arc<AtomicU32> = Arc::default();
+        let error: Arc<Mutex<Option<String>>> = Arc::default();
+        let (seen_in, error_in) = (Arc::clone(&seen), Arc::clone(&error));
         std::thread::Builder::new()
             .name("cadenza-cast-mdns".into())
             .spawn(move || {
@@ -36,6 +43,16 @@ impl Discovery {
                     let did_change = {
                         let Ok(mut found) = into.lock() else { return };
                         match event {
+                            ServiceEvent::ServiceFound(..) => {
+                                seen_in.fetch_add(1, Ordering::AcqRel);
+                                true
+                            }
+                            ServiceEvent::SearchStopped(_) => {
+                                if let Ok(mut e) = error_in.lock() {
+                                    *e = Some("the search stopped".into());
+                                }
+                                true
+                            }
                             ServiceEvent::ServiceResolved(s) => {
                                 let prop = |k: &str| {
                                     s.txt_properties
@@ -89,7 +106,20 @@ impl Discovery {
                 }
             })
             .map_err(|e| e.to_string())?;
-        Ok(Self { daemon, found })
+        Ok(Self {
+            daemon,
+            found,
+            seen,
+            error,
+        })
+    }
+
+    pub(crate) fn seen(&self) -> u32 {
+        self.seen.load(Ordering::Acquire)
+    }
+
+    pub(crate) fn error(&self) -> Option<String> {
+        self.error.lock().ok().and_then(|e| e.clone())
     }
 
     /// Devices seen, by name.

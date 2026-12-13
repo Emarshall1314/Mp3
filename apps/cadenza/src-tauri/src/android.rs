@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use cadenza_api::{Cadenza, PlayerEvent, PlayerState, Status};
 use jni::JNIEnv;
-use jni::objects::JClass;
+use jni::objects::{JClass, JString};
 use jni::sys::{JNI_FALSE, JNI_TRUE, jboolean, jint, jlong, jstring};
 
 /// A seek shows up as a position this far from where playback should be.
@@ -20,6 +20,85 @@ static APP: OnceLock<Arc<Cadenza>> = OnceLock::new();
 /// The latest state as JSON, with a version that increases on every change.
 static SESSION: Mutex<(u64, String)> = Mutex::new((0, String::new()));
 static CHANGED: Condvar = Condvar::new();
+
+/// Cast searches asked for and not yet picked up by Android's discovery (`CastDiscovery.kt`).
+static CAST_SEARCH: Mutex<bool> = Mutex::new(false);
+static CAST_ASKED: Condvar = Condvar::new();
+
+/// The Cast sheet opened: Android's discovery looks too.
+pub fn cast_search_requested() {
+    *CAST_SEARCH.lock().unwrap_or_else(PoisonError::into_inner) = true;
+    CAST_ASKED.notify_all();
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_cadenza_android_MediaBridge_waitCastSearch(
+    _env: JNIEnv<'_>,
+    _class: JClass<'_>,
+    timeout_ms: jlong,
+) -> jboolean {
+    let asked = CAST_SEARCH.lock().unwrap_or_else(PoisonError::into_inner);
+    let (mut asked, _) = CAST_ASKED
+        .wait_timeout_while(
+            asked,
+            Duration::from_millis(timeout_ms.max(0) as u64),
+            |a| !*a,
+        )
+        .unwrap_or_else(PoisonError::into_inner);
+    if std::mem::take(&mut *asked) {
+        JNI_TRUE
+    } else {
+        JNI_FALSE
+    }
+}
+
+fn text(env: &mut JNIEnv<'_>, s: &JString<'_>) -> String {
+    env.get_string(s).map(String::from).unwrap_or_default()
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_cadenza_android_MediaBridge_castFound<'l>(
+    mut env: JNIEnv<'l>,
+    _class: JClass<'l>,
+    id: JString<'l>,
+    name: JString<'l>,
+    model: JString<'l>,
+    host: JString<'l>,
+    port: jint,
+) {
+    let Some(app) = APP.get() else { return };
+    let Ok(ip) = text(&mut env, &host).parse::<std::net::IpAddr>() else {
+        return;
+    };
+    app.cast_found(cadenza_api::CastDevice {
+        id: text(&mut env, &id),
+        name: text(&mut env, &name),
+        model: text(&mut env, &model),
+        addr: std::net::SocketAddr::new(ip, port.clamp(0, 65_535) as u16),
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_cadenza_android_MediaBridge_castLost<'l>(
+    mut env: JNIEnv<'l>,
+    _class: JClass<'l>,
+    id: JString<'l>,
+) {
+    if let Some(app) = APP.get() {
+        app.cast_lost(&text(&mut env, &id));
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_app_cadenza_android_MediaBridge_castNote<'l>(
+    mut env: JNIEnv<'l>,
+    _class: JClass<'l>,
+    note: JString<'l>,
+) {
+    if let Some(app) = APP.get() {
+        app.cast_note(&text(&mut env, &note));
+    }
+}
 
 /// What the media session shows for the current track.
 #[derive(Default)]

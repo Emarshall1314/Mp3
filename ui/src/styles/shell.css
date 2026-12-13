@@ -1028,3 +1028,16 @@ body {
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-semibold);
 }
+
+/* What the search heard, when nothing turned up: for reporting what went wrong. */
+.cast-details {
+  list-style: none;
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-secondary);
+  overflow-wrap: anywhere;
+}
