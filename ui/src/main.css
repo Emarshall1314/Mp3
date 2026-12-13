@@ -4574,7 +4574,7 @@ kbd {
 }
 
 .app[data-phone] .pill {
-  min-height: 38px;
+  min-height: 48px;
   padding: 0 var(--space-4);
 }
 
@@ -5388,8 +5388,8 @@ kbd {
 
 :is(.settings-page, .sound-view, .sync-view, .folders-view) .settings-group {
   margin: 0 var(--space-6) var(--space-5);
-  padding: var(--space-4) var(--space-5);
-  border-radius: var(--radius-l);
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-xl);
 }
 
 /* One kind of section heading in every card page (Settings, Sound, Sync, Folders, Repair). */
@@ -5397,11 +5397,10 @@ kbd {
 :is(.settings-page, .sound-view) .settings-group > .check-row.heading > h2,
 .repair-card:not(.repair-album) > h2 {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-size-100);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary);
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+  color: var(--color-text);
 }
 
 .about-list {

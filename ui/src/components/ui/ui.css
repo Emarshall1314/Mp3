@@ -487,3 +487,21 @@
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-4);
 }
+
+/* ---------- Touch targets on phones ----------
+ * At least 48dp for anything pressed with a finger: older button styles and text links grow
+ * their hit area (with padding, so the look stays the same). */
+.app[data-phone] :is(.icon-button, .pill, .play-overlay) {
+  min-width: 48px;
+  min-height: 48px;
+}
+
+.app[data-phone] .icon-button.small {
+  width: 48px;
+  height: 48px;
+}
+
+.app[data-phone] .see-all {
+  min-height: 48px;
+  padding-inline: var(--space-2);
+}
