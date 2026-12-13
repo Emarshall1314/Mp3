@@ -1,0 +1,210 @@
+/*
+ * The shared components in components/ui. Every value comes from theme/tokens.css.
+ */
+
+/* ---------- Button ---------- */
+
+.ui-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+  white-space: nowrap;
+  transition:
+    scale var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.ui-button:active:not(:disabled) {
+  scale: var(--press-scale);
+}
+
+.ui-button-primary {
+  background: var(--gradient-accent);
+  color: var(--color-accent-text);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-button-secondary {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  color: var(--color-text);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.ui-button-secondary:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+.ui-button-quiet {
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+}
+
+.ui-button-quiet:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.ui-spinner {
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin calc(var(--duration-slow) * 2) linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+:root[data-reduce-motion] .ui-spinner {
+  animation: none;
+  border-right-color: currentColor;
+  opacity: 0.6;
+}
+
+/* ---------- IconButton ---------- */
+
+.ui-icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--color-text);
+  transition:
+    scale var(--duration-fast) var(--ease-standard),
+    background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-icon-button:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.ui-icon-button:active:not(:disabled) {
+  scale: var(--press-scale);
+}
+
+.ui-icon-chip {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.ui-icon-button.on {
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.app[data-phone] .ui-icon-button {
+  width: 48px;
+  height: 48px;
+}
+
+/* ---------- Card ---------- */
+
+.ui-card {
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-soft);
+}
+
+.ui-card-solid {
+  background: var(--color-surface-solid);
+  backdrop-filter: none;
+}
+
+/* ---------- Chip ---------- */
+
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-badge);
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-medium);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.ui-chip:hover:not(:disabled) {
+  background: var(--color-selected);
+}
+
+.ui-chip.on {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.ui-chip-check {
+  width: 0.5em;
+  height: 0.85em;
+  margin-right: var(--space-1);
+  border: solid var(--color-accent);
+  border-width: 0 2px 2px 0;
+  rotate: 45deg;
+  translate: 0 -10%;
+}
+
+/* ---------- EmptyState ---------- */
+
+.ui-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  max-width: 420px;
+  margin: var(--space-12) auto;
+  padding: var(--space-6);
+  text-align: center;
+}
+
+.ui-empty.compact {
+  margin: var(--space-6) auto;
+}
+
+.ui-empty h2 {
+  margin: 0;
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.ui-empty p {
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.ui-orb {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background:
+    var(--grain-image), radial-gradient(circle at 30% 30%, var(--color-mood-calm), transparent 60%),
+    radial-gradient(circle at 70% 60%, var(--color-mood-distraction), transparent 60%),
+    var(--color-mood-stress);
+  box-shadow: var(--shadow-float);
+}
+
+.ui-empty.compact .ui-orb {
+  width: 64px;
+  height: 64px;
+}
