@@ -30,6 +30,7 @@ import app.tauri.annotation.Permission
 import app.tauri.annotation.PermissionCallback
 import app.tauri.annotation.TauriPlugin
 import app.tauri.plugin.Invoke
+import app.tauri.plugin.JSArray
 import app.tauri.plugin.JSObject
 import app.tauri.plugin.Plugin
 
@@ -334,6 +335,7 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         if (!fromIntent && !AssistActivity.requested) return
         AssistActivity.requested = false
         assistPending = true
+        AssistLog.add(activity, "Cadenza told to listen")
         // Heard by the app if it's running; otherwise it asks (takeAssist) as it starts.
         trigger("assist", JSObject())
     }
@@ -348,8 +350,29 @@ class CadenzaPlugin(private val activity: Activity) : Plugin(activity) {
         activity.runOnUiThread {
             val pending = assistPending
             assistPending = false
+            if (pending) AssistLog.add(activity, "app took the request at start")
             invoke.resolve(JSObject().put("pending", pending))
         }
+    }
+
+    /** The last assistant-button presses, step by step (see AssistLog). */
+    @Command
+    fun assistantLog(invoke: Invoke) {
+        val lines = JSArray()
+        AssistLog.lines(activity).forEach { lines.put(it) }
+        invoke.resolve(JSObject().put("lines", lines))
+    }
+
+    @InvokeArg
+    class NoteArgs {
+        var step: String = ""
+    }
+
+    /** A step the app took on an assistant press (it heard the request, it started listening). */
+    @Command
+    fun assistantNote(invoke: Invoke) {
+        AssistLog.add(activity, invoke.parseArgs(NoteArgs::class.java).step.take(80))
+        invoke.resolve()
     }
 
     /** Whether Cadenza is the phone's digital assistant (Android 10+; false when unknown). */

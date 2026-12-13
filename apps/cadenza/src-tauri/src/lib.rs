@@ -993,6 +993,34 @@ fn assistant_status(handle: AppHandle) -> Res<bool> {
     }
 }
 
+/// Android: what happened on the last assistant-button presses, step by step.
+#[tauri::command(async)]
+fn assistant_log(handle: AppHandle) -> Res<Vec<String>> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).assistant_log().map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = handle;
+        Ok(Vec::new())
+    }
+}
+
+/// Android: notes a step the app took on an assistant press in that log.
+#[tauri::command(async)]
+fn assistant_note(handle: AppHandle, step: String) -> Res<()> {
+    #[cfg(target_os = "android")]
+    {
+        storage(&handle).assistant_note(&step).map_err(e)
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (handle, step);
+        Ok(())
+    }
+}
+
 /// Android: opens the settings page where the digital assistant app is chosen.
 #[tauri::command(async)]
 fn open_assistant_settings(handle: AppHandle) -> Res<()> {
@@ -1258,6 +1286,8 @@ pub fn run() {
             voice_wake_resume,
             voice_take_assist,
             assistant_status,
+            assistant_log,
+            assistant_note,
             open_assistant_settings,
             voice_pick,
             voice_settings,

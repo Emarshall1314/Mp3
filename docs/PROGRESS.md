@@ -863,6 +863,13 @@ with AI → Repair without AI → Repair with AI.
       passes each request on to the phone's own recogniser unchanged, so other apps' voice
       input keeps working. The app also takes a waiting request whenever it comes on screen.
       Choose Cadenza again as the Digital assistant app after updating.
+- [x] …then the button did nothing at all. The session asked Android to start Cadenza's main
+      screen as an assistant activity, which it can't be (it keeps a single task of its own).
+      The session now starts a see-through trampoline (`AssistActivity`) as its assistant
+      activity, which is always allowed while it shows; the trampoline, being on screen, brings
+      Cadenza to the front and only then hides the session (or after 4 s at most). Each step
+      of a press is logged on the phone: Settings → Voice → "What happened on the last
+      presses", so where it stops shows what's wrong. Untested on a phone.
 
 ### Next
 1. **Owner tests**:

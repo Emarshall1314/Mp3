@@ -234,6 +234,28 @@ function AssistantButton() {
       <button className="text-button" onClick={() => void attempt(api.openAssistantSettings())}>
         {held ? 'Change in Android settings' : 'Set up in Android settings'}
       </button>
+      <AssistantLog />
     </div>
+  );
+}
+
+/** What happened on the last presses, step by step: where it stops is what's wrong. */
+function AssistantLog() {
+  const [lines, setLines] = useState<string[] | null>(null);
+  const load = () => void api.assistantLog().then(setLines, () => setLines([]));
+  return (
+    <details onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && load()}>
+      <summary className="muted small">What happened on the last presses</summary>
+      {lines === null ? null : lines.length === 0 ? (
+        <p className="muted small">
+          Nothing yet: Android hasn’t handed Cadenza a press. Check the two settings above.
+        </p>
+      ) : (
+        <pre className="muted small assist-log">{lines.slice(-20).join('\n')}</pre>
+      )}
+      <button className="text-button" onClick={load}>
+        Refresh
+      </button>
+    </details>
   );
 }

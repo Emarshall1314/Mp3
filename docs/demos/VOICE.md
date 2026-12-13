@@ -22,6 +22,10 @@ On the **phone** (speech recognition is Android-only for now; the desktop takes 
      Cadenza as the Digital assistant app, and (Samsung) Settings → Advanced features → Side
      button → Press and hold → Digital assistant. Back in Cadenza the setting shows "✓ Cadenza
      is the phone's assistant". Close Cadenza, hold the power button: it opens listening.
+     If not, open Settings → Voice → "What happened on the last presses": it should read
+     "button pressed", "assistant activity started", "trampoline opened", "Cadenza brought to
+     the front", "Cadenza told to listen", "app started listening". The last line shown is
+     where it stopped; nothing at all means Android never handed Cadenza the press.
      Also try it with another app open (Calendar) and with Cadenza already open. Voice typing
      in other apps (a keyboard's microphone) should still work as before.
    - For fully offline recognition the phone needs its offline language pack (Settings → System →

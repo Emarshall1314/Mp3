@@ -96,6 +96,26 @@ impl<R: Runtime> Storage<R> {
         Ok(self.0.run_mobile_plugin::<Out>("assistantStatus", ())?.held)
     }
 
+    /// The last assistant-button presses, step by step, oldest first.
+    pub fn assistant_log(&self) -> Result<Vec<String>, PluginInvokeError> {
+        #[derive(serde::Deserialize)]
+        struct Out {
+            lines: Vec<String>,
+        }
+        Ok(self.0.run_mobile_plugin::<Out>("assistantLog", ())?.lines)
+    }
+
+    /// Adds a step the app took on an assistant press to that log.
+    pub fn assistant_note(&self, step: &str) -> Result<(), PluginInvokeError> {
+        #[derive(serde::Serialize)]
+        struct Args<'a> {
+            step: &'a str,
+        }
+        self.0
+            .run_mobile_plugin::<serde::de::IgnoredAny>("assistantNote", Args { step })?;
+        Ok(())
+    }
+
     /// Opens Android's default-apps settings, where the digital assistant app is chosen.
     pub fn open_assistant_settings(&self) -> Result<(), PluginInvokeError> {
         self.0

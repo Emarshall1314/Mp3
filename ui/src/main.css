@@ -6242,3 +6242,11 @@ kbd {
   height: 100px;
   flex: none;
 }
+
+.assist-log {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 14rem;
+  overflow: auto;
+  margin: 0.4rem 0;
+}

@@ -339,6 +339,9 @@ export const api = {
   /** Android: whether Cadenza is the phone's digital assistant app. */
   assistantStatus: () => invoke<boolean>('assistant_status'),
   openAssistantSettings: () => invoke<null>('open_assistant_settings'),
+  /** Android: the last power-button presses, step by step (for when it doesn't work). */
+  assistantLog: () => invoke<string[]>('assistant_log'),
+  assistantNote: (step: string) => invoke<null>('assistant_note', { step }),
   /// Android: to the background (back from Home); nothing elsewhere.
   toBackground: () => invoke<null>('to_background'),
 };

@@ -129,12 +129,14 @@ jobs:
           tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           manifest=$("$tools/aapt2" dump xmltree --file AndroidManifest.xml "$apk")
           for want in app.cadenza.android.PlaybackService foregroundServiceType \
+            app.cadenza.android.CadenzaVoiceService android.voice_interaction \
             android.permission.MANAGE_EXTERNAL_STORAGE \
             android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK; do
             echo "$manifest" | grep -q "$want" || { echo "::error::manifest lacks $want"; exit 1; }
           done
           dex=$(unzip -p "$apk" 'classes*.dex' | strings)
-          for class in PlaybackService CadenzaPlugin MediaBridge; do
+          for class in PlaybackService CadenzaPlugin MediaBridge CadenzaVoiceService \
+            CadenzaSession AssistActivity AssistLog; do
             echo "$dex" | grep -q "Lapp/cadenza/android/$class;" \
               || { echo "::error::$class missing from the APK"; exit 1; }
           done

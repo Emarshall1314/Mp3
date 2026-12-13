@@ -66,8 +66,10 @@ export async function initWake(listen: () => Promise<void>) {
   // Holding the power button, with Cadenza as the phone's digital assistant: listen at once.
   // Asked once at start too, for when the button is what launched the app.
   const assist = async () => {
-    if (await api.voiceTakeAssist().catch(() => false))
+    if (await api.voiceTakeAssist().catch(() => false)) {
+      void api.assistantNote('app started listening').catch(() => undefined);
       void listen().finally(() => void api.voiceWakeResume().catch(() => undefined));
+    }
   };
   await addPluginListener('cadenza-android', 'assist', () => void assist());
   void assist();
