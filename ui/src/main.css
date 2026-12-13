@@ -396,10 +396,10 @@ input[type='range'] {
 
 input[type='range']::-webkit-slider-thumb {
   appearance: none;
-  width: 12px;
-  height: 12px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: var(--color-bg);
+  background: var(--color-knob);
   box-shadow:
     0 0 0 1px var(--color-separator),
     var(--shadow-knob);
@@ -447,11 +447,41 @@ input[type='range']::-webkit-slider-thumb {
 }
 
 .artwork-placeholder {
+  --tone-a: var(--color-mood-stress);
+  --tone-b: var(--color-mood-distraction);
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  color: var(--color-text-secondary);
+  /* A grainy gradient from the mood colours, never a grey box. */
+  background:
+    radial-gradient(circle at 25% 20%, var(--tone-b), transparent 65%),
+    linear-gradient(150deg, var(--tone-a), var(--tone-b));
+  color: var(--color-mood-text);
+}
+
+.artwork-placeholder svg {
+  opacity: 0.45;
+}
+
+.artwork-placeholder[data-tone='1'] {
+  --tone-a: var(--color-mood-calm);
+  --tone-b: var(--color-mood-stress);
+}
+
+.artwork-placeholder[data-tone='2'] {
+  --tone-a: var(--color-mood-distraction);
+  --tone-b: var(--color-mood-sunny);
+}
+
+.artwork-placeholder[data-tone='3'] {
+  --tone-a: var(--color-mood-focus);
+  --tone-b: var(--color-mood-calm);
+}
+
+.artwork-placeholder[data-tone='4'] {
+  --tone-a: var(--color-mood-sunny);
+  --tone-b: var(--color-mood-distraction);
 }
 
 .quality-badge {
@@ -4697,10 +4727,10 @@ kbd {
   position: absolute;
   left: var(--value);
   top: 50%;
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
-  background: var(--color-text);
+  background: var(--color-knob);
   box-shadow: var(--shadow-knob);
   translate: -50% -50%;
   scale: 0;

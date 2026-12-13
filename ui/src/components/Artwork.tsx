@@ -9,7 +9,15 @@ interface Props {
   className?: string;
 }
 
-/// Album art from the thumbnail cache, or a quiet placeholder when there is none (or it fails).
+/// Which of the five placeholder gradients an album gets: the same one every time for the same
+/// name, so the grid doesn't look like a row of identical boxes.
+function tone(name: string): number {
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 5;
+}
+
+/// Album art from the thumbnail cache, or a soft gradient placeholder when there is none (or it fails).
 /// When the picture changes, the old one stays until the new one has loaded, which then fades in
 /// over it: no flash of the placeholder between songs. A failed load is tried once more (the
 /// core may still have been opening) before the placeholder shows.
@@ -40,7 +48,7 @@ export function Artwork({ hash, size, alt, className }: Props) {
           }}
         />
       ) : (
-        <div className="artwork-placeholder" role="img" aria-label={alt}>
+        <div className="artwork-placeholder" data-tone={tone(alt)} role="img" aria-label={alt}>
           <Disc3 size={Math.max(16, size * 0.35)} strokeWidth={1.25} />
         </div>
       )}

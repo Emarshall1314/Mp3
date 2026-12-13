@@ -414,7 +414,10 @@ export function AppearanceSettings() {
               id="look-font"
               value={look.font}
               options={[
-                { value: 'inter', label: 'Theme font (Outfit in Aurora and Night, Inter in most others)' },
+                {
+                  value: 'inter',
+                  label: 'Theme font (Outfit in Aurora and Night, Inter in most others)',
+                },
                 { value: 'system', label: 'System' },
                 { value: 'serif', label: 'Serif' },
                 { value: 'rounded', label: 'Rounded' },

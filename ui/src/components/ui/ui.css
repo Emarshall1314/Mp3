@@ -2,6 +2,27 @@
  * The shared components in components/ui. Every value comes from theme/tokens.css.
  */
 
+/* ---------- Grain ---------- */
+
+/* Film grain over gradient artwork, orbs and pastel tiles, at the theme's grain strength
+ * (doubled: small areas need a little more to show). */
+:is(.ui-orb, .ui-stat, .artwork-placeholder) {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.ui-orb, .ui-stat, .artwork-placeholder)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
 /* ---------- Button ---------- */
 
 .ui-button {
@@ -207,4 +228,125 @@
 .ui-empty.compact .ui-orb {
   width: 64px;
   height: 64px;
+}
+
+/* ---------- ArtworkTile ---------- */
+
+.ui-tile {
+  position: relative;
+  flex: none;
+}
+
+.ui-tile .artwork {
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-artwork);
+}
+
+.ui-tile-open {
+  display: block;
+  border-radius: var(--radius-l);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.ui-tile-open:active {
+  scale: var(--press-scale);
+}
+
+/* Glass over the artwork: blur plus a solid-enough surface that the label always reads. */
+.ui-tile-label {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+  pointer-events: none;
+}
+
+.ui-tile-text {
+  display: grid;
+  min-width: 0;
+  padding-right: var(--space-8);
+}
+
+.ui-tile-title,
+.ui-tile-subtitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-tile-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-tile-subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.ui-tile-action {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+}
+
+/* ---------- StatTile ---------- */
+
+.ui-stat {
+  --mood: var(--color-mood-stress);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: space-between;
+  gap: var(--space-4);
+  min-height: 132px;
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--mood);
+  color: var(--color-mood-text);
+  box-shadow: var(--shadow-soft);
+}
+
+.ui-stat[data-mood='focus'] {
+  --mood: var(--color-mood-focus);
+}
+
+.ui-stat[data-mood='calm'] {
+  --mood: var(--color-mood-calm);
+}
+
+.ui-stat[data-mood='distraction'] {
+  --mood: var(--color-mood-distraction);
+}
+
+.ui-stat[data-mood='sunny'] {
+  --mood: var(--color-mood-sunny);
+}
+
+.ui-stat-label {
+  font-size: var(--font-size-100);
+  font-weight: var(--font-weight-medium);
+}
+
+.ui-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-knob);
+  color: var(--color-mood-text);
+}
+
+.ui-stat-value {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-700);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
 }
