@@ -1,0 +1,105 @@
+{
+ "data": [
+  {
+   "id": 66,
+   "name": "50 Cent",
+   "picture": "https://api.deezer.com/artist/66/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/58da3cca2d598e43c7a7823cf75277e5/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/58da3cca2d598e43c7a7823cf75277e5/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 59,
+   "nb_fan": 7903120,
+   "type": "artist"
+  },
+  {
+   "id": 167095,
+   "name": "2Pac",
+   "picture": "https://api.deezer.com/artist/167095/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/dc2743d871b5935004292eed2cd55f68/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/dc2743d871b5935004292eed2cd55f68/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 24,
+   "nb_fan": 4158244,
+   "type": "artist"
+  },
+  {
+   "id": 267,
+   "name": "DMX",
+   "picture": "https://api.deezer.com/artist/267/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/6c9736b65a2a759dda59b6bba2329a62/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/6c9736b65a2a759dda59b6bba2329a62/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 61,
+   "nb_fan": 1452621,
+   "type": "artist"
+  },
+  {
+   "id": 393,
+   "name": "The Game",
+   "picture": "https://api.deezer.com/artist/393/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/2ae3ca3551516cf84058ac22122658b3/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/2ae3ca3551516cf84058ac22122658b3/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 79,
+   "nb_fan": 1936956,
+   "type": "artist"
+  },
+  {
+   "id": 2544,
+   "name": "G-Unit",
+   "picture": "https://api.deezer.com/artist/2544/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/b91f747cafa9b388efc81aef6729e6a4/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/b91f747cafa9b388efc81aef6729e6a4/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 8,
+   "nb_fan": 676282,
+   "type": "artist"
+  },
+  {
+   "id": 737,
+   "name": "Lloyd Banks",
+   "picture": "https://api.deezer.com/artist/737/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/c4f14fd5a80ce7b77ac818536f970b52/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/c4f14fd5a80ce7b77ac818536f970b52/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 37,
+   "nb_fan": 345661,
+   "type": "artist"
+  },
+  {
+   "id": 4722774,
+   "name": "50 Cent Haircut",
+   "picture": "https://api.deezer.com/artist/4722774/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/412ad8fd303440599c31017d1661917b/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/412ad8fd303440599c31017d1661917b/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 2,
+   "nb_fan": 145,
+   "type": "artist"
+  },
+  {
+   "id": 980893,
+   "name": "5 Cent Coffee",
+   "picture": "https://api.deezer.com/artist/980893/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist//250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist//1000x1000-000000-80-0-0.jpg",
+   "nb_album": 3,
+   "nb_fan": 26,
+   "type": "artist"
+  },
+  {
+   "id": 467404,
+   "name": "5 Gentlemen",
+   "picture": "https://api.deezer.com/artist/467404/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/75a58425dc859504c466319c58f5f865/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/75a58425dc859504c466319c58f5f865/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 0,
+   "nb_fan": 154,
+   "type": "artist"
+  },
+  {
+   "id": 4790294,
+   "name": "50 HERTZ",
+   "picture": "https://api.deezer.com/artist/4790294/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/d4e30f73124cff52d72e33f1a2ea53da/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/d4e30f73124cff52d72e33f1a2ea53da/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 13,
+   "nb_fan": 98,
+   "type": "artist"
+  }
+ ],
+ "total": 91
+}

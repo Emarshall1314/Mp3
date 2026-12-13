@@ -197,16 +197,21 @@ impl Cadenza {
             return Err(Error::Other(format!("Deezer answered {status}")));
         }
         let found = deezer::parse_artists(&body).map_err(Error::Other)?;
-        let mut found: Vec<_> = found.into_iter().filter(|a| a.has_picture()).collect();
-        // Same name first (most followed first), then the rest as Deezer ranked them.
-        found.sort_by_key(|a| {
-            (
-                !deezer::same_name(&a.name, name),
-                std::cmp::Reverse(deezer::same_name(&a.name, name).then_some(a.nb_fan)),
-            )
-        });
+        let found: Vec<_> = found.into_iter().filter(|a| a.has_picture()).collect();
+        // Deezer's search mixes in artists its users also play (2Pac for "50 Cent"): only the
+        // artists with this very name are offered, most followed first. Only when none has it
+        // are the closest few offered, marked as a different name.
+        let (mut same, other): (Vec<_>, Vec<_>) = found
+            .into_iter()
+            .partition(|a| deezer::same_name(&a.name, name));
+        same.sort_by_key(|a| std::cmp::Reverse(a.nb_fan));
+        let offered: Vec<_> = if same.is_empty() {
+            other.into_iter().take(3).collect()
+        } else {
+            same.into_iter().take(6).collect()
+        };
         let mut out = Vec::new();
-        for a in found.into_iter().take(6) {
+        for a in offered {
             let preview = match fetch.get_bytes(&a.picture_medium) {
                 Ok((200, bytes)) if !bytes.is_empty() => {
                     format!("data:{};base64,{}", mime(&bytes), base64(&bytes))

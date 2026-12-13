@@ -7,9 +7,9 @@ An artist shows the cover of their latest album unless the owner chooses a pictu
 (an artist's page → **Picture…**, an artist's right-click menu → **Change Picture…**, or several
 chosen artists → **Change Picture…**) offers:
 
-- **Search Online**: Deezer's artist search (`api.deezer.com/search/artist`, no key). Results
-  with the same name come first, most followed first; each shows Deezer's follower and album
-  counts to tell same-named artists apart. Previews are fetched by the core and shown as data:
+- **Search Online**: Deezer's artist search (`api.deezer.com/search/artist`, no key). Only
+  artists with the same name are shown, most followed first (if none has it, the closest three,
+  marked as other names), each as its picture and name only. Previews are fetched by the core and shown as data:
   URLs (the app's content security policy keeps remote images out of the page). Choosing one
   downloads the 1000 px picture into the artwork cache. Searching sends only the typed name.
 - **Find Pictures for N Artists** (several chosen): each artist is looked up by name and gets the

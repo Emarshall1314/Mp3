@@ -1,5 +1,16 @@
 import type { ReactNode } from 'react';
-import { CheckSquare, ListPlus, Pencil, Play, Trash2, X } from 'lucide-react';
+import {
+  CheckSquare,
+  Heart,
+  ListEnd,
+  ListPlus,
+  MoreHorizontal,
+  Pencil,
+  Play,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { usePhone } from '../hooks/usePhone';
 import { api } from '../api';
 import { addToPlaylist, moveToTrash, setFavourite } from '../actions';
 import { attempt, useStore } from '../store';
@@ -12,8 +23,12 @@ export interface BarAction {
   primary?: boolean;
 }
 
+/// How many actions show as buttons on a phone before the rest go under More.
+const PHONE_SHOWN = 3;
+
 /// The bar along the bottom while things are chosen: how many, what to do with them all,
-/// Select All and Done.
+/// Select All and Done. On a phone: one line for the count, All and Done, then a row of
+/// equal buttons (icon over label), the rest under More, so nothing runs off the edge.
 export function SelectionBar({
   selection,
   noun,
@@ -26,36 +41,67 @@ export function SelectionBar({
   count: number;
   actions: BarAction[];
 }) {
+  const phone = usePhone();
   if (selection.size === 0 && !selection.mode) return null;
   const n = selection.size;
+  const shown = phone && actions.length > PHONE_SHOWN + 1 ? actions.slice(0, PHONE_SHOWN) : actions;
+  const more = actions.slice(shown.length);
   return (
     <div className="selection-bar" role="toolbar" aria-label={`Actions for chosen ${noun}`}>
-      <span className="selection-count" aria-live="polite">
-        {n === 0
-          ? `Tap ${noun} to choose them`
-          : `${n.toLocaleString()} ${n === 1 ? noun.replace(/s$/, '') : noun} chosen`}
-      </span>
-      <div className="selection-actions">
-        {actions.map((a) => (
+      <div className="selection-top">
+        <span className="selection-count" aria-live="polite">
+          {n === 0
+            ? `Tap ${noun} to choose them`
+            : `${n.toLocaleString()} ${n === 1 ? noun.replace(/s$/, '') : noun} chosen`}
+        </span>
+        {n < count && (
+          <button className="pill" onClick={selection.all}>
+            Select All
+          </button>
+        )}
+        <button className="pill" onClick={selection.clear} aria-label="Done choosing">
+          <X size={16} aria-hidden /> Done
+        </button>
+      </div>
+      <div
+        className="selection-actions"
+        style={{ '--n': shown.length + (more.length > 0 ? 1 : 0) } as React.CSSProperties}
+      >
+        {shown.map((a) => (
           <button
             key={a.label}
-            className={`pill ${a.primary ? 'primary' : ''}`}
+            className={`pill selection-action ${a.primary ? 'primary' : ''}`}
             disabled={n === 0}
             onClick={a.run}
           >
             {a.icon}
-            {a.label}
+            <span>{a.label}</span>
           </button>
         ))}
+        {more.length > 0 && (
+          <button
+            className="pill selection-action"
+            disabled={n === 0}
+            aria-haspopup="menu"
+            onClick={(e) => {
+              const button = e.currentTarget;
+              const r = button.getBoundingClientRect();
+              useStore.getState().openMenu(
+                r.left,
+                r.top,
+                more.map((a) => ({
+                  label: a.label,
+                  // Actions that place something by their button get the More button.
+                  run: () => a.run({ currentTarget: button } as unknown as React.MouseEvent),
+                })),
+              );
+            }}
+          >
+            <MoreHorizontal size={16} aria-hidden />
+            <span>More</span>
+          </button>
+        )}
       </div>
-      {n < count && (
-        <button className="pill" onClick={selection.all}>
-          Select All
-        </button>
-      )}
-      <button className="pill" onClick={selection.clear} aria-label="Done choosing">
-        <X size={14} aria-hidden /> Done
-      </button>
     </div>
   );
 }
@@ -94,6 +140,7 @@ export function songActions(ids: () => Promise<number[]>, what: () => string): B
     },
     {
       label: 'Play Next',
+      icon: <ListEnd size={14} aria-hidden />,
       run: withIds((i) => api.playNext(i).then(() => s().showToast(`${what()} will play next`))),
     },
     {
@@ -109,6 +156,7 @@ export function songActions(ids: () => Promise<number[]>, what: () => string): B
     },
     {
       label: 'Favourite',
+      icon: <Heart size={14} aria-hidden />,
       run: withIds((i) =>
         setFavourite(i, true).then(() => s().showToast(`Added ${what()} to Favourites`)),
       ),

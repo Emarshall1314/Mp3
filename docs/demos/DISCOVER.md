@@ -3,8 +3,8 @@
 Design: `docs/DISCOVER.md`.
 
 ## Artist pictures
-1. Artists → open an artist → **Picture…**. Search Online shows Deezer's pictures for the name,
-   the same-named artist first with its follower count. Choose one: the artist page and the
+1. Artists → open an artist → **Picture…**. Search Online shows Deezer's picture of the artist
+   with that name (2Pac and the like aren't offered for 50 Cent). Choose one: the artist page and the
    Artists grid show it.
 2. **Their Covers**: pick one of their album covers. **Your Image**: pick a file.
 3. **Use Latest Cover** goes back.

@@ -1,0 +1,55 @@
+{
+ "data": [
+  {
+   "id": 464,
+   "name": "Rammstein",
+   "picture": "https://api.deezer.com/artist/464/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/f22cac6a41e838f54d2c7b4ea47b5f94/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/f22cac6a41e838f54d2c7b4ea47b5f94/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 56,
+   "nb_fan": 2743442,
+   "type": "artist"
+  },
+  {
+   "id": 263091911,
+   "name": "Ramslien",
+   "picture": "https://api.deezer.com/artist/263091911/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/45de6c0cfb921420d794d6343393cc31/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/45de6c0cfb921420d794d6343393cc31/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 2,
+   "nb_fan": 1,
+   "type": "artist"
+  },
+  {
+   "id": 55810822,
+   "name": "Rammsie Hartman",
+   "picture": "https://api.deezer.com/artist/55810822/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/c891929155038c2ba674fb0175569371/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/c891929155038c2ba674fb0175569371/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 9,
+   "nb_fan": 5,
+   "type": "artist"
+  },
+  {
+   "id": 127491,
+   "name": "Ram Science",
+   "picture": "https://api.deezer.com/artist/127491/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/1e9d132ce6a4b7cf709a623c3c64881c/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/1e9d132ce6a4b7cf709a623c3c64881c/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 4,
+   "nb_fan": 17,
+   "type": "artist"
+  },
+  {
+   "id": 8358526,
+   "name": "Duo Jatekok",
+   "picture": "https://api.deezer.com/artist/8358526/image",
+   "picture_medium": "https://cdn-images.dzcdn.net/images/artist/51377f38ca6bbdd27192db64cbfa86f0/250x250-000000-80-0-0.jpg",
+   "picture_xl": "https://cdn-images.dzcdn.net/images/artist/51377f38ca6bbdd27192db64cbfa86f0/1000x1000-000000-80-0-0.jpg",
+   "nb_album": 9,
+   "nb_fan": 803,
+   "type": "artist"
+  }
+ ],
+ "total": 5
+}

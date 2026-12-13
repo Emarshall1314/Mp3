@@ -599,17 +599,17 @@ export function RepairView() {
         {(shown.kind === 'done' || (shown.kind === 'busy' && shown.stop) || canUndo) && (
           <div className="repair-activity-actions">
             {shown.kind === 'busy' && shown.stop && (
-              <button className="link" onClick={() => void attempt(api.repairStop())}>
+              <button className="pill" onClick={() => void attempt(api.repairStop())}>
                 Stop
               </button>
             )}
             {canUndo && (
-              <button className="link" onClick={undo}>
+              <button className="pill" onClick={undo}>
                 Undo Last Write
               </button>
             )}
             {shown.kind === 'done' && (
-              <button className="link" onClick={() => setActivity({ kind: 'idle' })}>
+              <button className="pill" onClick={() => setActivity({ kind: 'idle' })}>
                 Dismiss
               </button>
             )}

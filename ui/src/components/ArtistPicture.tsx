@@ -180,15 +180,23 @@ function SearchOne({ name, onDone }: { name: string; onDone: (what: string) => v
           aria-label="Artist to search for"
           onChange={(e) => setQuery(e.target.value)}
         />
-        <button className="pill" type="submit" disabled={searching}>
-          <Search size={14} aria-hidden /> Search
+        <button className="pill" type="submit" disabled={searching} aria-label="Search">
+          <Search size={16} aria-hidden />
+          <span className="picture-search-label">Search</span>
         </button>
       </form>
       <p className="muted small">Searching sends the name to Deezer.</p>
       {searching && <p className="muted">Searching Deezer…</p>}
       {error && <p className="error">{error}</p>}
       {found && !searching && found.length === 0 && (
-        <p className="muted">Deezer has no picture for “{query}”.</p>
+        <p className="muted">
+          Deezer has no picture for “{query}”. Try their covers or your own image.
+        </p>
+      )}
+      {found && found.length > 0 && !searching && !found.some((p) => p.exact) && (
+        <p className="picture-other">
+          No artist is called “{query}” on Deezer. These have similar names; check before choosing.
+        </p>
       )}
       {found && found.length > 0 && !searching && (
         <ul className="picture-grid" aria-label="Pictures found">
@@ -201,11 +209,7 @@ function SearchOne({ name, onDone }: { name: string; onDone: (what: string) => v
               >
                 <img src={p.preview} alt="" width={120} height={120} />
                 <span>{p.name}</span>
-                <span className="subtitle">
-                  {saving === p.url
-                    ? 'Saving…'
-                    : `${p.fans.toLocaleString()} fans · ${p.albums} ${p.albums === 1 ? 'album' : 'albums'}`}
-                </span>
+                {saving === p.url && <span className="subtitle">Saving…</span>}
               </button>
             </li>
           ))}

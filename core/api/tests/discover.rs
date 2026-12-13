@@ -26,6 +26,10 @@ impl RepairFetch for Recorded {
         self.asked.lock().unwrap().push(url.to_owned());
         let file = if url.contains("/search/artist?q=Rammstein") {
             "recorded-deezer-search-rammstein.json".to_owned()
+        } else if url.contains("/search/artist?q=50%20Cent") {
+            "recorded-deezer-search-50-cent.json".to_owned()
+        } else if url.contains("/search/artist?q=Rammstien") {
+            "recorded-deezer-search-rammstien.json".to_owned()
         } else if let Some(rest) = url.strip_prefix("https://api.deezer.com/artist/") {
             let (id, what) = rest.split_once('/').unwrap();
             format!(
@@ -148,7 +152,23 @@ fn artist_pictures_found_chosen_and_reset() {
         &found[0].preview[..40]
     );
     assert!(found[0].url.contains("1000x1000"));
-    assert!(found.iter().skip(1).all(|p| !p.exact));
+    // Deezer also answers Apocalyptica, Till Lindemann…: only Rammstein is offered.
+    assert_eq!(
+        found.len(),
+        1,
+        "{:?}",
+        found.iter().map(|p| &p.name).collect::<Vec<_>>()
+    );
+    // "50 Cent" brings 2Pac, DMX, The Game… from Deezer; only 50 Cent is offered.
+    let fifty = app.artist_photo_search("50 Cent").unwrap();
+    let names: Vec<_> = fifty.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["50 Cent"]);
+    assert!(fifty[0].exact);
+    // Misspelt: nobody has the name, so the closest three, marked as other names.
+    let close = app.artist_photo_search("Rammstien").unwrap();
+    let names: Vec<_> = close.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["Rammstein", "Ramslien", "Rammsie Hartman"]);
+    assert!(close.iter().all(|p| !p.exact));
 
     // Choosing it downloads the full picture and uses it.
     let hash = app

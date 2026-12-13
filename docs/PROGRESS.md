@@ -956,6 +956,30 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
   in the edit history, where Undo can take them back. Test: `saved_composer_guesses_are_set_aside`;
   `classical_conventions` now checks no composer is guessed.
 
+### Phone screens that ran off the edge; artist search shows only that artist (2026-12-13, owner's screenshots: the picture dialog cut off, "why does it recommend pictures from different artists", the selection bar, the repair page, AI settings)
+- **Artist picture search**: Deezer's search also answers the artists its users play alongside
+  (2Pac, DMX, The Game for "50 Cent"). Now only artists with the searched name are offered
+  (most followed first, for same-named artists); only if none has the name are the closest
+  three offered, under "No artist is called … These have similar names; check before choosing."
+  Tests use recorded Deezer answers for "50 Cent" and a misspelt "Rammstien". Each choice is
+  its picture and name only (no fan or album counts).
+- **Dialogs on a phone** are sheets up from the bottom, the screen's width. The cause of the cut
+  off picture dialog: `width: 100%` inside the centring grid sized to its content, so wide
+  content pushed it past the edge. Tabs share the width, the search button is an icon, the
+  pictures are two columns, the footer button is full width.
+- **Choosing several on a phone**: the bar is a card with the count, Select All and Done on one
+  line, then up to four equal buttons, icon over label (Edit Info, the view's own action, Play,
+  More); the rest (Play Next, Add to Playlist, Favourite, Move to Trash) are under More.
+- **Text boxes on a phone** all look alike: inputs without a `type` (Model, Address…) had no
+  phone styling, and password and number boxes kept the browser's 3-D border. One rule now
+  covers every text box and list box.
+- **Library Repair**: cards rounded like the phone's settings cards (they followed the theme's
+  corner size, square beside round buttons); Stop, Undo Last Write and Dismiss are buttons, not
+  indented links.
+- Not done: more photos per artist. Wikidata links many artists to their Deezer id and has a
+  photo for them (on Wikimedia Commons), but this development environment can't reach the
+  image server or get past Wikimedia's rate limit to test it.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

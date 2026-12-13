@@ -4338,15 +4338,31 @@ kbd {
   padding: 0 var(--space-3);
 }
 
+/* Every text box on a phone looks the same, typed or not (an <input> without a type is a text
+ * box too), with no 3-D border from the browser. */
 .app[data-phone]
   :is(
+    input:not([type]),
     input[type='text'],
     input[type='search'],
     input[type='password'],
     input[type='url'],
+    input[type='email'],
     input[type='number']
-  ) {
+  ),
+.app[data-phone] select {
   min-height: 42px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-separator);
+  border-radius: 14px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  box-shadow: none;
+  appearance: none;
+}
+
+.app[data-phone] .ai-status {
   border-radius: 14px;
 }
 
@@ -6191,30 +6207,89 @@ kbd {
   z-index: 3;
 }
 
+/* The count, Select All and Done; the actions after them (one line on a wide screen). */
+.selection-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
 .selection-count {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .selection-actions {
   display: flex;
   flex: 1;
-  min-width: 0;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .selection-bar .pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
   flex-shrink: 0;
 }
 
-.selection-bar .pill,
 .view-controls .pill[aria-pressed] {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+/* A phone: a card above the dock; the count line on top, then up to four equal buttons with
+ * the icon over the label, so the row always fits the width. */
+.app[data-phone] .selection-bar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  margin: 0 var(--space-3) calc(var(--dock-height, 140px) + var(--space-2));
+  border: 1px solid var(--color-separator);
+  border-radius: 22px;
+}
+
+.app[data-phone] .selection-top {
+  padding-left: var(--space-1);
+}
+
+.app[data-phone] .selection-actions {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.app[data-phone] .selection-action {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 64px;
+  padding: var(--space-2) 4px;
+  border-radius: 16px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.app[data-phone] .selection-action svg {
+  width: 20px;
+  height: 20px;
+}
+
+.app[data-phone] .selection-action span {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .view-controls .pill.on {
@@ -6248,22 +6323,96 @@ kbd {
   outline-offset: 2px;
 }
 
-.app[data-phone] .selection-bar {
-  padding: var(--space-3) var(--space-4);
-  margin: 0 var(--space-3) calc(var(--dock-height, 140px) + var(--space-2));
-  border: 1px solid var(--color-separator);
-  border-radius: var(--radius-m);
-}
-
-.app[data-phone] .selection-actions {
-  order: 3;
-  flex-basis: 100%;
-}
-
 /* ---------- Artist pictures ---------- */
 
 .sheet.artist-picture {
-  width: min(720px, 100%);
+  width: min(720px, calc(100vw - 48px));
+}
+
+.picture-other {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: 14px;
+  background: color-mix(in srgb, #ff9f0a 16%, transparent);
+}
+
+/* ---- Dialogs on a phone: a sheet up from the bottom, the screen's width, every part inside
+ * it (a percentage width in the centring grid let wide content push it past the edge). ---- */
+.app[data-phone] .sheet-backdrop {
+  place-items: end stretch;
+}
+
+.app[data-phone] .sheet,
+.app[data-phone] .sheet.artist-picture {
+  width: 100%;
+  max-width: 100vw;
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px);
+  min-width: 0;
+  border-radius: 22px 22px 0 0;
+  border-bottom: none;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.app[data-phone] .sheet > * {
+  min-width: 0;
+}
+
+.app[data-phone] .sheet-header,
+.app[data-phone] .sheet-body,
+.app[data-phone] .sheet-footer {
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+.app[data-phone] .sheet-footer {
+  flex-wrap: wrap;
+}
+
+.app[data-phone] .sheet-footer > .muted {
+  flex: 1 1 100%;
+}
+
+.app[data-phone] .sheet-footer > .pill {
+  flex: 1;
+  justify-content: center;
+}
+
+/* Tabs share the width instead of scrolling off the side. */
+.app[data-phone] .sheet .tabs {
+  padding: 0 var(--space-4);
+}
+
+.app[data-phone] .sheet .tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.app[data-phone] .picture-query input {
+  min-width: 0;
+}
+
+.app[data-phone] .picture-search-label {
+  display: none;
+}
+
+.app[data-phone] .picture-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.app[data-phone] .picture-choice {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.app[data-phone] .picture-choice img,
+.app[data-phone] .picture-choice .artwork {
+  width: min(120px, 100%);
+  height: auto;
+  aspect-ratio: 1;
 }
 
 .picture-query {
@@ -6466,6 +6615,11 @@ kbd {
   padding-bottom: var(--space-6);
 }
 
+/* Phone cards are rounded like the phone's settings cards, to sit with the round buttons. */
+.app[data-phone] .repair-card {
+  border-radius: 22px;
+}
+
 .app[data-phone] .repair-view {
   /* Clear of the dock, the mini player and the microphone button. */
   padding-bottom: calc(var(--dock-height, 140px) + 88px);
@@ -6495,7 +6649,7 @@ kbd {
 .repair-card {
   min-width: 0;
   padding: var(--space-4);
-  border-radius: var(--radius-m);
+  border-radius: var(--radius-l);
   background: var(--color-surface);
   overflow-wrap: anywhere;
 }
@@ -6557,13 +6711,8 @@ kbd {
 .repair-activity-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
+  gap: var(--space-2);
   margin-top: var(--space-3);
-  padding-left: 24px;
-}
-
-.repair-activity-actions .link {
-  font-weight: 600;
 }
 
 /* More checks: a column of full-width rows on a phone, a wrapping row otherwise. */
