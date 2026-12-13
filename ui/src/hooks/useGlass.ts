@@ -4,13 +4,17 @@
 import { type RefObject, useEffect } from 'react';
 import { fullGlass, useLook } from './useAppearance';
 import { lensFilter } from '../theme/liquid';
+import { isAndroid } from '../api';
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
 
 /// Whether panels are liquid glass right now (the look asks for it and nothing turns it off).
 export function useLiquid(): boolean {
+  // Phones get the plain frosted look: the lens and its live refraction are too heavy for
+  // mid-range phones behind the moving gradient.
   return useLook(
     (s) =>
+      !isAndroid &&
       s.look.panels === 'liquid' &&
       !s.appearance.reduceTransparency &&
       !matchMedia('(prefers-reduced-transparency: reduce)').matches,
