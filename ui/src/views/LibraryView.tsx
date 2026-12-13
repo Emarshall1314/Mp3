@@ -24,7 +24,7 @@ const ENTRIES: { label: string; route: Route; icon: typeof Clock; mood: Mood }[]
   { label: 'Albums', route: { name: 'albums' }, icon: Disc3, mood: 'focus' },
   { label: 'Songs', route: { name: 'songs' }, icon: Music2, mood: 'calm' },
   { label: 'Playlists', route: { name: 'playlists' }, icon: ListMusic, mood: 'distraction' },
-  { label: 'Mixes', route: { name: 'mixes' }, icon: Sparkles, mood: 'sunny' },
+  { label: 'Mixes', route: { name: 'mixes' }, icon: Sparkles, mood: 'focus' },
 ];
 
 const MORE: { label: string; route: Route; icon: typeof Clock }[] = [

@@ -122,7 +122,7 @@ function HeroAlbum({ album, resume }: { album: AlbumRow; resume: boolean }) {
         onClick={() => navigate({ name: 'album', id: album.id })}
         aria-label={`Open ${album.title}`}
       >
-        <Artwork hash={album.artHash} size={phone ? 120 : 152} alt="" />
+        <Artwork hash={album.artHash} size={phone ? 88 : 152} alt="" />
       </button>
       <div className="home-feature-label">
         <div className="home-feature-text">

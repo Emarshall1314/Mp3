@@ -101,6 +101,7 @@ describe('theme engine', () => {
       accent: '#e8344e',
       background: 'solid',
       blur: 30,
+      radius: 0,
     });
     expect(moved.version).toBe(DEFAULT_LOOK.version);
     expect(moved.lightTheme).toBe('aurora');
@@ -108,6 +109,7 @@ describe('theme engine', () => {
     expect(moved.accent).toBe(DEFAULT_LOOK.accent);
     expect(moved.background).toBe('gradient');
     expect(moved.blur).toBe(DEFAULT_LOOK.blur);
+    expect(moved.radius).toBe(DEFAULT_LOOK.radius);
     // Once saved under the new version, the old values are choices and stay.
     const kept = normaliseLook({ version: 2, lightTheme: 'default-light', background: 'solid' });
     expect(kept.lightTheme).toBe('default-light');

@@ -8242,3 +8242,290 @@ kbd {
   align-items: center;
   gap: var(--space-1) var(--space-3);
 }
+
+/* ==========================================================================
+ * Phone layouts
+ * Built for a screen about 390 px wide: pages start below the status bar, end clear of the
+ * bottom bar, keep headers compact and give titles room for two lines.
+ * ========================================================================== */
+
+/* Top-level pages (no back button above them) start below the status bar. */
+.app[data-phone] .page-layer > .view:first-child:not(.search-view) {
+  padding-top: var(--safe-top);
+}
+
+/* Every page's end scrolls clear of the bottom bar and the gesture bar. */
+.app[data-phone] .phone-main .view.scroll {
+  padding-bottom: calc(var(--dock-height, 140px) + var(--safe-bottom) + var(--space-6));
+  scroll-padding-bottom: calc(var(--dock-height, 140px) + var(--space-4));
+}
+
+.app[data-phone] .view-header {
+  padding-top: var(--space-4);
+  padding-bottom: var(--space-3);
+}
+
+.app[data-phone] .view-header h1 {
+  font-size: var(--font-size-700);
+}
+
+/* Home */
+.app[data-phone] .home-hero {
+  padding: var(--space-4) var(--space-4) var(--space-3);
+}
+
+.app[data-phone] .greeting {
+  font-size: var(--font-size-700);
+  line-height: 1.1;
+}
+
+.app[data-phone] .greeting strong {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-200);
+  font-weight: var(--font-weight-medium);
+}
+
+.app[data-phone] .home-top {
+  gap: var(--space-3);
+  margin: 0 var(--space-4) var(--space-6);
+}
+
+/* The feature as one row: cover, what it is, play. A veil keeps the text readable over the
+ * blurred artwork. */
+.app[data-phone] .home-feature {
+  min-height: 0;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+}
+
+.app[data-phone] .home-feature::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--color-surface-glass);
+}
+
+.app[data-phone] .home-feature-art,
+.app[data-phone] .home-feature-art .artwork {
+  flex: none;
+  border-radius: var(--radius-l);
+}
+
+.app[data-phone] .home-feature-label {
+  position: static;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  gap: var(--space-2);
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+.app[data-phone] .home-feature-text {
+  gap: 2px;
+}
+
+.app[data-phone] .home-feature-title {
+  font-size: var(--font-size-300);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.app[data-phone] .home-feature-play {
+  width: 52px;
+  height: 52px;
+}
+
+/* Stats: a compact row of three, number over label. */
+.app[data-phone] .home-stats {
+  gap: var(--space-2);
+}
+
+.app[data-phone] .home-stats .ui-stat {
+  grid-template-rows: auto auto;
+  padding: var(--space-3);
+  gap: 0;
+  border-radius: var(--radius-l);
+  min-height: 0;
+}
+
+.app[data-phone] .home-stats .ui-stat-icon {
+  display: none;
+}
+
+.app[data-phone] .home-stats .ui-stat-value {
+  grid-row: 1;
+  font-size: var(--font-size-400);
+}
+
+.app[data-phone] .home-stats .ui-stat-label {
+  grid-row: 2;
+  font-size: var(--font-size-75);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Mixes on Home: a row you swipe, each cover with its full name below it. */
+.app[data-phone] .mix-mosaic {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+  padding: 0 var(--space-4) var(--space-2);
+  scrollbar-width: none;
+}
+
+.app[data-phone] .mix-mosaic .mix-tile {
+  flex: none;
+  width: 148px;
+  scroll-snap-align: start;
+}
+
+/* On phones a mix tile is a rounded cover with its name below, not over it. */
+.app[data-phone] .mix-tile {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow: visible;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: auto;
+}
+
+.app[data-phone] .mix-tile::after {
+  display: none;
+}
+
+.app[data-phone] .mix-tile-open,
+.app[data-phone] .mix-tile.waiting .mix-tile-art {
+  position: relative;
+  inset: auto;
+  aspect-ratio: 1;
+  width: 100%;
+  overflow: hidden;
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-soft);
+}
+
+.app[data-phone] .mix-tile.waiting .mix-tile-art {
+  display: block;
+}
+
+.app[data-phone] .mix-tile-label {
+  position: static;
+  align-items: flex-start;
+  min-height: 0;
+  padding: 0 var(--space-1);
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+  border-radius: 0;
+}
+
+.app[data-phone] .mix-tile-title {
+  font-size: var(--font-size-100);
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  line-height: 1.25;
+}
+
+.app[data-phone] .mix-tile-subtitle {
+  display: none;
+}
+
+/* The play button sits on the cover's corner. */
+.app[data-phone] .mix-tile-play {
+  position: absolute;
+  right: var(--space-2);
+  top: calc(100cqw - 44px - var(--space-2));
+  width: 44px;
+  height: 44px;
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: var(--shadow-soft);
+}
+
+/* Mixes page: two columns of covers per group. */
+.app[data-phone] .mix-groups {
+  gap: var(--space-6);
+}
+
+/* Each group is a row you swipe, like the mixes on Home. */
+.app[data-phone] .mix-groups {
+  padding-inline: 0;
+}
+
+.app[data-phone] .mix-group .section-title {
+  padding-inline: var(--space-4);
+}
+
+.app[data-phone] .mix-grid {
+  display: flex;
+  gap: var(--space-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: var(--space-4);
+  padding: 0 var(--space-4) var(--space-1);
+  scrollbar-width: none;
+}
+
+.app[data-phone] .mix-entry {
+  flex: none;
+  width: 156px;
+  gap: var(--space-1);
+  scroll-snap-align: start;
+}
+
+.app[data-phone] .mix-entry .mix-tile {
+  aspect-ratio: auto;
+}
+
+.app[data-phone] .mix-entry-text {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.app[data-phone] .mix-entry-about {
+  color: var(--color-text-secondary);
+}
+
+/* Library tab: shorter tiles with the icon beside the name. */
+.app[data-phone] .library-tiles {
+  gap: var(--space-2);
+  margin: 0 var(--space-4) var(--space-6);
+}
+
+.app[data-phone] .library-tile {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-3);
+  border-radius: var(--radius-l);
+}
+
+.app[data-phone] .library-tile-icon {
+  flex: none;
+}
+
+.app[data-phone] .library-tile-label {
+  font-size: var(--font-size-200);
+  line-height: 1.2;
+}
+
+.app[data-phone] .library-list {
+  margin: 0 var(--space-4) var(--space-6);
+  border-radius: var(--radius-l);
+}

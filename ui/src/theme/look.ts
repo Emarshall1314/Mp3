@@ -398,7 +398,9 @@ export function normaliseLook(value: unknown): Look {
     panels: pick(v.panels, ['glass', 'liquid', 'solid'], d.panels),
     blur: num(was(v.blur, 30, d.blur), 0, 60, d.blur),
     transparency: num(v.transparency, 0, 90, d.transparency),
-    radius: num(v.radius, 0, 200, d.radius),
+    // The redesign is built on soft, rounded shapes, so corner rounding starts again from the
+    // default once.
+    radius: old ? d.radius : num(v.radius, 0, 200, d.radius),
     density: pick(v.density, ['compact', 'comfortable', 'spacious'], d.density),
     font: pick(v.font, ['inter', 'system', 'serif', 'rounded', 'mono', 'custom'], d.font),
     customFont: safeFontName(str(v.customFont, '')),

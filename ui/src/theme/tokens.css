@@ -4,6 +4,10 @@
  * chosen theme and look; the values here are Default Light and Dark for the first paint.
  */
 :root {
+  /* The phone's status bar and gesture bar, which pages run under. */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
   color-scheme: light dark;
 
   /* Outfit (Aurora and Night) and Inter (the other themes) are bundled. */
