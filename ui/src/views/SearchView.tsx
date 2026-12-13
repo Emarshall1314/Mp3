@@ -10,6 +10,17 @@ import { usePhone } from '../hooks/usePhone';
 import { useLiquid } from '../hooks/useGlass';
 import { useLook } from '../hooks/useAppearance';
 import { EmptyState } from '../components/ui/EmptyState';
+import { Chip } from '../components/ui/Chip';
+
+/// Filters shown on an empty search, each with what it finds. Tapping one starts the query
+/// with it.
+const FILTERS: { text: string; finds: string }[] = [
+  { text: 'year:>2000', finds: 'Released after 2000' },
+  { text: 'format:flac', finds: 'FLAC files' },
+  { text: 'quality:hires', finds: 'Hi-res audio' },
+  { text: 'plays:>10', finds: 'Played more than 10 times' },
+  { text: 'added:<30', finds: 'Added in the last 30 days' },
+];
 
 const HELP =
   'Try artist:"Name", year:>2000, format:flac, quality:hires, plays:>10, added:<30, -exclude';
@@ -49,7 +60,7 @@ export function SearchView({ query }: { query: string }) {
   // The app's own dialog: the web view's prompt doesn't show on Android, and looks out of
   // place elsewhere.
   const save = () =>
-    useStore.getState().askText('Save Search', query, 'Save', (name) => {
+    useStore.getState().askText('Save search', query, 'Save', (name) => {
       if (!name.trim()) return;
       void attempt(api.saveSearch(name, query)).then((created) => {
         if (!created) return;
@@ -80,12 +91,34 @@ export function SearchView({ query }: { query: string }) {
           <h1>{query ? `“${query}”` : 'Search'}</h1>
           <div className="view-controls">
             <button className="pill" onClick={() => void save()} disabled={saved || !query}>
-              <Bookmark size={14} aria-hidden /> {saved ? 'Saved' : 'Save Search'}
+              <Bookmark size={14} aria-hidden /> {saved ? 'Saved' : 'Save search'}
             </button>
           </div>
         </header>
       )}
-      {query === '' && <p className="muted search-help">{HELP}</p>}
+      {query === '' && (
+        <div className="search-start">
+          <h2 className="search-start-title">Find anything in your library</h2>
+          <p className="search-start-text">
+            Type a song, artist or album. Add a filter to narrow it down, and put a minus in front
+            of a word to leave it out.
+          </p>
+          <div className="search-filters">
+            {FILTERS.map((f) => (
+              <Chip
+                key={f.text}
+                className="search-filter"
+                onClick={() =>
+                  useStore.setState({ route: { name: 'search', query: `${f.text} ` } })
+                }
+              >
+                <span className="search-filter-code">{f.text}</span>
+                <span className="search-filter-finds">{f.finds}</span>
+              </Chip>
+            ))}
+          </div>
+        </div>
+      )}
       {error && (
         <p role="alert" className="muted">
           {error}

@@ -16,14 +16,15 @@ import {
 import { api } from '../api';
 import { type Route, useStore } from '../store';
 import type { SavedSearch } from '../types';
+import type { Mood } from '../components/ui/StatTile';
 
-const ENTRIES: { label: string; route: Route; icon: typeof Clock }[] = [
-  { label: 'Recently added', route: { name: 'recent' }, icon: Clock },
-  { label: 'Artists', route: { name: 'artists' }, icon: Mic2 },
-  { label: 'Albums', route: { name: 'albums' }, icon: Disc3 },
-  { label: 'Songs', route: { name: 'songs' }, icon: Music2 },
-  { label: 'Playlists', route: { name: 'playlists' }, icon: ListMusic },
-  { label: 'Mixes', route: { name: 'mixes' }, icon: Sparkles },
+const ENTRIES: { label: string; route: Route; icon: typeof Clock; mood: Mood }[] = [
+  { label: 'Recently added', route: { name: 'recent' }, icon: Clock, mood: 'sunny' },
+  { label: 'Artists', route: { name: 'artists' }, icon: Mic2, mood: 'stress' },
+  { label: 'Albums', route: { name: 'albums' }, icon: Disc3, mood: 'focus' },
+  { label: 'Songs', route: { name: 'songs' }, icon: Music2, mood: 'calm' },
+  { label: 'Playlists', route: { name: 'playlists' }, icon: ListMusic, mood: 'distraction' },
+  { label: 'Mixes', route: { name: 'mixes' }, icon: Sparkles, mood: 'sunny' },
 ];
 
 const MORE: { label: string; route: Route; icon: typeof Clock }[] = [
@@ -46,6 +47,34 @@ function Row({ label, route, icon: Icon }: { label: string; route: Route; icon: 
   );
 }
 
+/// A main part of the library as a big pastel tile, in its own mood colour.
+function Tile({
+  label,
+  route,
+  icon: Icon,
+  mood,
+}: {
+  label: string;
+  route: Route;
+  icon: typeof Clock;
+  mood: Mood;
+}) {
+  return (
+    <li>
+      <button
+        className="library-tile"
+        data-mood={mood}
+        onClick={() => useStore.getState().navigate(route)}
+      >
+        <span className="library-tile-icon" aria-hidden>
+          <Icon size={20} />
+        </span>
+        <span className="library-tile-label">{label}</span>
+      </button>
+    </li>
+  );
+}
+
 /// The phone's Library tab: everything the desktop sidebar holds.
 export function LibraryView() {
   const libraryVersion = useStore((s) => s.libraryVersion);
@@ -58,9 +87,9 @@ export function LibraryView() {
       <header className="view-header">
         <h1>Library</h1>
       </header>
-      <ul className="library-list">
+      <ul className="library-tiles">
         {ENTRIES.map((e) => (
-          <Row key={e.label} {...e} />
+          <Tile key={e.label} {...e} />
         ))}
       </ul>
       {saved.length > 0 && (

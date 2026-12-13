@@ -3781,14 +3781,93 @@ kbd {
   font-size: var(--font-size-300);
 }
 
-.search-help {
-  margin: var(--space-3) var(--space-6);
-}
-
 .library-list {
   list-style: none;
-  margin: 0 var(--space-6) var(--space-4);
+  margin: 0 var(--space-6) var(--space-6);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--color-surface-glass);
+  border: 1px solid var(--color-glass-edge);
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(var(--blur));
+}
+
+.library-list li:last-child .library-row {
+  border-bottom: 0;
+}
+
+.library-tiles {
+  list-style: none;
+  margin: 0 var(--space-6) var(--space-8);
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.library-tile {
+  --tile: var(--color-mood-focus);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 104px;
+  padding: var(--space-4);
+  border-radius: var(--radius-l);
+  background: var(--tile);
+  color: var(--color-mood-text);
+  box-shadow: var(--shadow-soft);
+  text-align: start;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.library-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain-image);
+  opacity: var(--grain-opacity);
+  pointer-events: none;
+}
+
+.library-tile:active {
+  transform: scale(var(--press-scale));
+}
+
+.library-tile[data-mood='calm'] {
+  --tile: var(--color-mood-calm);
+}
+
+.library-tile[data-mood='stress'] {
+  --tile: var(--color-mood-stress);
+}
+
+.library-tile[data-mood='distraction'] {
+  --tile: var(--color-mood-distraction);
+}
+
+.library-tile[data-mood='sunny'] {
+  --tile: var(--color-mood-sunny);
+}
+
+.library-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-pill);
+  background: var(--color-knob);
+  color: var(--color-mood-text);
+}
+
+.library-tile-label {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
 }
 
 .library-row {
@@ -3804,7 +3883,7 @@ kbd {
 }
 
 .library-row svg:first-child {
-  color: var(--color-accent);
+  color: var(--color-text-secondary);
 }
 
 .library-row span {
@@ -4710,34 +4789,6 @@ kbd {
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-accent);
-}
-
-.mix-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-  width: 170px;
-  flex: none;
-}
-
-.mix-card .subtitle {
-  font-size: var(--font-size-75);
-  line-height: 1.3;
-}
-
-.mix-card .play-overlay {
-  /* Top corner: the bottom of the cover carries the title. */
-  top: var(--space-2);
-  bottom: auto;
-  left: auto;
-  right: var(--space-2);
-}
-
-.mix-card:hover .play-overlay,
-.mix-card:has(:focus-visible) .play-overlay,
-.app[data-phone] .mix-card .play-overlay {
-  opacity: 1;
 }
 
 /* A mix's cover: a square of four artworks under a wash of colour, with the title on it. */
@@ -5847,43 +5898,11 @@ kbd {
   --mix-tint: color-mix(in srgb, var(--color-mood-distraction) 70%, transparent);
 }
 
-.mix-card .subtitle.small {
-  display: block;
-}
-
-.mix-list {
-  list-style: none;
-  margin: 0;
-  padding: 0 var(--space-6);
-  display: grid;
-  gap: var(--space-4);
-}
-
-.mix-entry {
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
-
-.mix-entry .mix-card .subtitle {
-  display: none;
-}
-
-.mix-empty {
-  flex: none;
-  border-radius: var(--radius-m);
-  background: var(--color-hover);
-}
-
 .mix-entry-text {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
-}
-
-.mix-entry-text .title {
-  font-weight: var(--font-weight-semibold);
 }
 
 .mix-past {
@@ -8066,4 +8085,151 @@ kbd {
   border-radius: 50%;
   background: var(--color-knob);
   box-shadow: var(--shadow-soft);
+}
+
+/* ---------- Mixes page ---------- */
+
+.mixes-intro {
+  max-width: 60ch;
+  margin: 0 0 var(--space-6);
+  padding: 0 var(--space-6);
+  color: var(--color-text-secondary);
+}
+
+/* Groups sit side by side as columns, each stacking its own mixes. */
+.mix-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  align-items: start;
+  gap: var(--space-8) var(--space-6);
+  padding: 0 var(--space-6) var(--space-8);
+}
+
+.mix-group .section-title {
+  padding: 0;
+  margin: 0 0 var(--space-3);
+}
+
+.mix-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+}
+
+.mix-entry {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mix-entry .mix-tile {
+  aspect-ratio: 4 / 3;
+}
+
+.mix-tile.waiting .mix-tile-art {
+  background: var(--wash);
+  opacity: 0.55;
+}
+
+.mix-entry-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-1);
+}
+
+.mix-entry-about {
+  color: var(--color-text);
+}
+
+.mix-entry-text .row-actions {
+  margin-top: var(--space-2);
+}
+
+.app[data-phone] .mix-groups {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: var(--space-4);
+}
+
+.app[data-phone] .mix-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+/* ---------- Search start ---------- */
+
+.search-start {
+  margin: var(--space-4) var(--space-6);
+  padding: var(--space-8) var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--gradient-accent);
+  color: var(--color-on-art);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  box-shadow: var(--shadow-float);
+}
+
+.search-start::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain-image);
+  opacity: var(--grain-opacity);
+  pointer-events: none;
+}
+
+.search-start-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+  line-height: 1.15;
+}
+
+.search-start-text {
+  max-width: 52ch;
+  margin: 0 0 var(--space-6);
+  color: var(--color-on-art-secondary);
+}
+
+.search-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.search-start .search-filter {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  height: auto;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--color-surface-glass);
+  color: var(--color-text);
+  text-align: start;
+}
+
+.search-filter-code {
+  font-weight: var(--font-weight-semibold);
+}
+
+.search-filter-finds {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.app[data-phone] .search-start {
+  margin: var(--space-4);
+  padding: var(--space-6) var(--space-4);
+}
+
+.search-start .search-filter:hover {
+  background: var(--color-surface-raised);
 }

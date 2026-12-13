@@ -20,10 +20,10 @@ import { duration } from '../format';
 import { useModal } from '../hooks/useModal';
 
 export const GROUP_LABELS: Record<MixGroup, string> = {
-  timeOfDay: 'Time of Day',
-  tempoEnergy: 'Tempo and Energy',
+  timeOfDay: 'Time of day',
+  tempoEnergy: 'Tempo and energy',
   theme: 'Themes',
-  history: 'From Your History',
+  history: 'From your history',
   rediscover: 'Rediscover',
 };
 
@@ -97,40 +97,24 @@ export function EditionCover({
   );
 }
 
-/// A mix's card for shelves: cover (opens it), play button, subtitle and when it was updated.
-export function MixCard({ mix, size = 170 }: { mix: MixInfo; size?: number }) {
-  const navigate = useStore((s) => s.navigate);
-  const e = mix.editions[0];
-  if (!e) return null;
-  return (
-    <div className="mix-card">
-      <button
-        className="mix-open"
-        onClick={() => navigate({ name: 'mix', id: mix.id })}
-        aria-label={`${e.title}: ${e.trackCount} songs`}
-      >
-        <EditionCover e={e} group={mix.group} size={size} />
-      </button>
-      <button
-        className="play-overlay"
-        aria-label={`Play ${e.title}`}
-        onClick={() => void attempt(api.playEdition(e.id))}
-      >
-        <Play size={18} fill="currentColor" />
-      </button>
-      <span className="subtitle">{e.stillLearning ? 'Still learning' : e.subtitle}</span>
-      <span className="subtitle muted small">{updated(e.createdAt)}</span>
-    </div>
-  );
-}
-
 /// A mix as a mosaic tile on Home: its cover washed in the mood colour of its group, grainy,
 /// with a frosted label (title and what it is) and a quiet play button. The first tile is
 /// twice the size.
 function MixTile({ mix, big }: { mix: MixInfo; big: boolean }) {
   const navigate = useStore((s) => s.navigate);
   const e = mix.editions[0];
-  if (!e) return null;
+  if (!e) {
+    return (
+      <div className="mix-tile waiting" data-group={mix.group}>
+        <span className="mix-tile-art" aria-hidden />
+        <div className="mix-tile-label">
+          <span className="mix-tile-text">
+            <span className="mix-tile-title">{mix.name}</span>
+          </span>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className={`mix-tile${big ? ' big' : ''}`} data-group={mix.group}>
       <button
@@ -210,67 +194,64 @@ export function MixesView() {
       <header className="view-header">
         <h1>Mixes</h1>
       </header>
-      <p className="muted home-hint">
+      <p className="mixes-intro">
         Made from your own library and listening, on this device. They refresh by themselves; pin an
         edition to keep it, or save a copy as a playlist.
       </p>
-      {GROUP_ORDER.map((group) => {
-        const list = mixes.filter((m) => m.group === group && m.enabled);
-        if (!list.length) return null;
-        return (
-          <section key={group} className="mix-group" aria-label={GROUP_LABELS[group]}>
-            <h2 className="section-title">{GROUP_LABELS[group]}</h2>
-            <ul className="mix-list">
-              {list.map((m) => {
-                const current = m.editions[0];
-                const onDemand = m.schedule.kind === 'onDemand';
-                return (
-                  <li key={m.id} className="mix-entry">
-                    {current ? (
-                      <MixCard mix={m} size={120} />
-                    ) : (
-                      <div className="mix-empty" style={{ width: 120, height: 120 }} aria-hidden />
-                    )}
-                    <div className="mix-entry-text">
-                      <span className="title">{current?.title ?? m.name}</span>
-                      <span className="subtitle">{m.description}</span>
-                      <span className="muted small">
-                        {!current && m.hidden ? m.hidden : scheduleText(m.schedule)}
-                      </span>
-                      {m.editions.length > 1 && (
-                        <span className="mix-past">
-                          Earlier:{' '}
-                          {m.editions.slice(1).map((e) => (
-                            <button
-                              key={e.id}
-                              className="link-button"
-                              onClick={() => navigate({ name: 'mix', id: m.id, edition: e.id })}
-                            >
-                              {new Date(e.createdAt).toLocaleDateString(undefined, {
-                                day: 'numeric',
-                                month: 'short',
-                              })}
-                              {e.pinned ? ' (pinned)' : ''}
-                            </button>
-                          ))}
+      <div className="mix-groups">
+        {GROUP_ORDER.map((group) => {
+          const list = mixes.filter((m) => m.group === group && m.enabled);
+          if (!list.length) return null;
+          return (
+            <section key={group} className="mix-group" aria-label={GROUP_LABELS[group]}>
+              <h2 className="section-title">{GROUP_LABELS[group]}</h2>
+              <ul className="mix-grid">
+                {list.map((m) => {
+                  const current = m.editions[0];
+                  const onDemand = m.schedule.kind === 'onDemand';
+                  return (
+                    <li key={m.id} className="mix-entry">
+                      <MixTile mix={m} big={false} />
+                      <div className="mix-entry-text">
+                        <span className="mix-entry-about">{m.description}</span>
+                        <span className="muted small">
+                          {!current && m.hidden ? m.hidden : scheduleText(m.schedule)}
                         </span>
-                      )}
-                      {(onDemand || m.params.length > 0) && (
-                        <div className="row-actions">
-                          <button className="pill" onClick={() => setTuning(m)}>
-                            <SlidersHorizontal size={14} aria-hidden />{' '}
-                            {onDemand ? 'Make…' : 'Tune…'}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        );
-      })}
+                        {m.editions.length > 1 && (
+                          <span className="mix-past">
+                            Earlier:{' '}
+                            {m.editions.slice(1).map((e) => (
+                              <button
+                                key={e.id}
+                                className="link-button"
+                                onClick={() => navigate({ name: 'mix', id: m.id, edition: e.id })}
+                              >
+                                {new Date(e.createdAt).toLocaleDateString(undefined, {
+                                  day: 'numeric',
+                                  month: 'short',
+                                })}
+                                {e.pinned ? ' (pinned)' : ''}
+                              </button>
+                            ))}
+                          </span>
+                        )}
+                        {(onDemand || m.params.length > 0) && (
+                          <div className="row-actions">
+                            <button className="pill" onClick={() => setTuning(m)}>
+                              <SlidersHorizontal size={14} aria-hidden />{' '}
+                              {onDemand ? 'Make…' : 'Tune…'}
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
       {tuning && (
         <TuneSheet
           mix={tuning}
