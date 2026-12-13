@@ -18,6 +18,8 @@
   --font-size-400: 1.25rem;
   --font-size-500: 1.5rem;
   --font-size-700: 2rem;
+  /* Rare hero moments: the big letter while scrolling the A–Z index. */
+  --font-size-900: 2.875rem;
   --font-weight-regular: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
@@ -98,6 +100,19 @@
   --color-mood-sunny: #f2d45e;
   /* Dark ink that reads on every mood colour. */
   --color-mood-text: #1c1830;
+
+  /* Over artwork and photos, whatever the theme: light text, a dark scrim behind dialogs. */
+  --color-on-art: #ffffff;
+  --color-on-art-secondary: rgb(255 255 255 / 72%);
+  --color-scrim: rgb(12 8 30 / 45%);
+  --shadow-on-art: 0 1px 6px rgb(0 0 0 / 40%);
+  /* Slider and switch knobs: white with a soft shadow, in every theme. */
+  --color-knob: #ffffff;
+  --shadow-knob: 0 2px 8px rgb(0 0 0 / 25%);
+  /* The selected segment of a segmented control. */
+  --shadow-control: 0 2px 8px rgb(40 20 80 / 14%);
+  /* The big now-playing artwork. */
+  --shadow-hero: 0 24px 60px rgb(0 0 0 / 40%);
 
   /* Follow whatever accent is in use (theme, custom or artwork). */
   --color-accent-soft: color-mix(in srgb, var(--color-accent) 16%, transparent);
