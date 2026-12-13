@@ -231,7 +231,8 @@ Ratings: Cadenza has favourites, not stars (D50). "Rate this five stars" favouri
 ### Style guide
 "The" handling and sort names; capitalisation (title case with exceptions, or as released);
 featured artists in the artist field or the title; version info in its own field or the title; a
-genre list with a mapping; original year or release year; classical work/movement/composer;
+genre list with a mapping; genres as broad families or specific genres; original year or
+release year; classical work/movement/composer;
 fill a missing album artist; join albums split by inconsistent years.
 
 Classical (built): "Symphony No. 5…: I. Allegro con brio" titles fill WORK, MOVEMENT and
@@ -239,6 +240,30 @@ MOVEMENTNAME when two or more songs on the album share the work (medium confiden
 title tag); the title can then hold only the movement. A composer named by surname alone takes
 the library's one fuller spelling (medium). MusicBrainz lookups ask for recording → work →
 composer relationships, so a match grounds COMPOSER, COMPOSERSORT and MUSICBRAINZ_WORKID.
+
+### Genres (built)
+A genre that doesn't fit the music ("Rock" on Rammstein, "Pop" on a film score) gets a proposed
+genre, from three sources in order of trust:
+- **MusicBrainz** (with a match): a release group typed "Soundtrack" is Soundtrack (sure);
+  otherwise the genres MusicBrainz users voted for the album (weighted 0.6) and its artist (0.4)
+  are folded into broad families (Metal, Rock, Punk, Pop, Hip-Hop, R&B, Electronic, Jazz, Blues,
+  Classical, Soundtrack, Country, Folk, Reggae, Latin, Gospel, World: "industrial metal" and
+  "neue deutsche härte" are Metal, "pop rock" Rock, "synth-pop" Pop). The winning family needs a
+  third of the weight and half again the runner-up's; sure when it has three times the
+  runner-up's and ten or more votes, otherwise likely. Close candidates count only when they all
+  agree. The lookup asks for `genres` with the release, so it costs no extra request.
+- **The album title** (no network): "Original Motion Picture Score", "Original Soundtrack",
+  "OST", "Original Cast Recording" → Soundtrack (likely).
+- **Check Genres with AI** (opt-in button): albums nothing else placed go to the Repair AI, 50 a
+  request, as album title, artist and current genre only. It answers one family from the list or
+  Unknown; Unknown and anything off the list are dropped. Always likely, never pre-ticked.
+
+A song whose genre is already in the proposed family is left alone ("Industrial Metal" is never
+flattened to "Metal"), and so is an album where most songs already fit. The new genre is spelled
+as the owner's genre list spells that family (no proposal if the list has none), else as the
+library already spells it ("Hip Hop" over "Hip-Hop" if that's what's used), else the family's
+name; with **specific genres** on, MusicBrainz's most-voted genre in the family ("Industrial
+Metal").
 
 ### When it runs
 On demand for a selection or the whole library; optionally on new imports, which land in a
@@ -254,6 +279,7 @@ On demand for a selection or the whole library; optionally on new imports, which
 | Repair, identify | MusicBrainz (`musicbrainz.org`) | Search terms from one album's tags (album, artist, track count) and release ids; a user agent naming the app |
 | Repair, artwork | Cover Art Archive (`coverartarchive.org`) | The MusicBrainz release id |
 | Repair, AI | The chosen AI provider | One album at a time: tags, file names (not paths), durations, folder name, and the candidate releases' track lists |
+| Repair, AI genres (button) | The chosen AI provider | Up to 50 albums a request: album title, album artist and current genre. No songs, paths or other tags |
 | Voice, other devices | Only the paired device named | Play: the queue as content hashes, the song's place and position. Pause / resume: nothing else. Over the encrypted sync link, never the internet |
 | Wake word (first use only) | alphacephei.com | Nothing: a plain download of the public speech model |
 | Keys, shared (opt-in) | Only the owner's paired devices that also share keys | The AI and AcoustID keys and when each was set, sealed with the library key, over the local network |

@@ -6,6 +6,7 @@ pub mod acoustid;
 pub mod ai;
 pub mod artwork;
 pub mod checks;
+pub mod genre;
 pub mod model;
 pub mod musicbrainz;
 pub mod style;

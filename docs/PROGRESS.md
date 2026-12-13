@@ -747,6 +747,22 @@ with AI → Repair without AI → Repair with AI.
 - [ ] Recorded AI answers: need AI keys (Anthropic plus one other provider) here, or the
       recorder run on the owner's computer.
 
+### Genre repair (2026-12-12, owner's report: "Pretty much all the genres are wrong. Rammstein was under rock instead of metal")
+- [x] Library Repair proposes genres that fit the music, not just spellings from the genre list.
+      MusicBrainz lookups now ask for genres (no extra request): a "Soundtrack" release group is
+      Soundtrack (sure); otherwise album and artist genre votes are folded into broad families
+      (likely, or sure on a landslide). Recorded answers: Mutter (Rammstein) → Metal from
+      "industrial metal" / "neue deutsche härte" votes; Spider-Man: Original Motion Picture
+      Score (Danny Elfman) → Soundtrack.
+- [x] Offline: albums titled "Original Motion Picture Score/Soundtrack", "OST" and the like are
+      proposed as Soundtrack in the plain scan.
+- [x] **Check Genres with AI**: albums nothing else placed, 50 a request (title, artist, current
+      genre only); one family or Unknown; always likely, never pre-ticked. Tested end to end with
+      a synthetic Anthropic answer.
+- [x] Genres already in the right family are kept ("Industrial Metal" stays); the new one is
+      spelled the genre list's or library's way. Style guide: **specific genres** names the
+      most-voted MusicBrainz genre instead ("Industrial Metal").
+
 ### Phone speed and the AI settings page (2026-12-12, owner's report: "CHUGGING on my A54")
 - [x] Playback position no longer redraws the app: the 250 ms position events update only a
       small `position` slice of the store; only the progress bars, lyrics and seek shortcuts read

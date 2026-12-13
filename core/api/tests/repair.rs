@@ -9,7 +9,7 @@ use cadenza_ai::secrets::MemoryStore;
 use cadenza_ai::{
     Ai, AiSettings, FeatureAi, Mode, ProviderKind, ProviderSettings, Replay, SecretStore,
 };
-use cadenza_api::{ApiEvent, Cadenza, RepairCheck, RepairConfidence, TrackEdit};
+use cadenza_api::{ApiEvent, Cadenza, RepairCheck, RepairConfidence, RepairSource, TrackEdit};
 use cadenza_engine::Capture;
 use cadenza_testkit::fixtures_dir;
 
@@ -554,6 +554,97 @@ fn tidy_text_with_the_repair_ai() {
     assert_eq!(report.tidied, vec![album_id]);
     // Done albums aren't asked again.
     app.repair_tidy(report.made_at).unwrap();
+    assert_eq!(replay.sent().len(), 1);
+}
+
+#[test]
+fn genres_from_the_repair_ai() {
+    // SAFETY: set before any library opens in this test binary.
+    unsafe { std::env::set_var("CADENZA_NO_DISCOVERY", "1") };
+    let tmp = tempfile::tempdir().unwrap();
+    let music = tmp.path().join("music");
+    copy_dir(
+        &fixtures_dir().join("library/Alpha Band"),
+        &music.join("Alpha Band"),
+    );
+    let events = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&events);
+    let app = Cadenza::open(
+        &tmp.path().join("data"),
+        Some(Box::new(Capture::new())),
+        move |e| sink.lock().unwrap().push(e),
+    )
+    .unwrap();
+    app.add_root(&music).unwrap();
+    wait("first scan", || {
+        events
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|e| matches!(e, ApiEvent::ScanFinished { .. }))
+    });
+    let report = app.repair_scan(None).unwrap();
+    assert!(app.repair_genres(report.made_at).is_err(), "needs an AI");
+    let album_id = *report.album_titles.keys().next().unwrap();
+
+    let replay = Replay::new();
+    replay.push(
+        200,
+        serde_json::json!({
+            "id": "msg_synthetic", "type": "message", "role": "assistant",
+            "model": "claude-opus-5-5",
+            "content": [{ "type": "tool_use", "id": "toolu_synthetic", "name": "album_genres",
+                "input": { "albums": [{ "i": 0, "genre": "Metal" }] } }],
+            "stop_reason": "tool_use",
+            "usage": { "input_tokens": 300, "output_tokens": 20 }
+        })
+        .to_string(),
+    );
+    let secrets = MemoryStore::default();
+    secrets.set("anthropic", "k").unwrap();
+    app.set_ai_settings(AiSettings {
+        repair: FeatureAi {
+            mode: Mode::Cloud,
+            cloud: Some(ProviderSettings {
+                kind: ProviderKind::Anthropic,
+                model: "claude-opus-5-5".into(),
+                base_url: None,
+            }),
+            local: None,
+        },
+        ..AiSettings::default()
+    })
+    .unwrap();
+    app.replace_ai(Ai::new(
+        &tmp.path().join("ai"),
+        AiSettings::default(),
+        Box::new(secrets),
+        Box::new(replay.clone()),
+    ));
+    let report = app.repair_genres(report.made_at).unwrap();
+    let f = report
+        .findings
+        .iter()
+        .find(|f| f.check == RepairCheck::Genre)
+        .unwrap();
+    assert_eq!(f.confidence, RepairConfidence::Medium);
+    assert_eq!(f.album_id, album_id);
+    assert_eq!(f.changes.len(), 3);
+    assert!(
+        f.changes
+            .iter()
+            .all(|c| c.after == vec!["Metal".to_owned()])
+    );
+    assert!(matches!(&f.source, RepairSource::AiGenre { .. }), "{f:?}");
+    assert_eq!(report.genres_checked, vec![album_id]);
+    // Only titles, artists and genres are sent.
+    let sent = replay.sent();
+    assert_eq!(sent.len(), 1);
+    let body = sent[0].body.to_string();
+    assert!(body.contains("Greatest Hits") && body.contains("Alpha Band"));
+    assert!(!body.contains("First Hit") && !body.contains(".flac"));
+    // Albums already asked about aren't asked again.
+    app.repair_genres(report.made_at).unwrap();
     assert_eq!(replay.sent().len(), 1);
 }
 

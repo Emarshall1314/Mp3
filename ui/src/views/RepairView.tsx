@@ -65,6 +65,8 @@ function sourceText(s: RepairSource): string {
       return `Cover Art Archive (${s.release})`;
     case 'reformatted':
       return `your ${s.field} tag, reformatted by ${s.model} (same words)`;
+    case 'aiGenre':
+      return `the genre ${s.model} gives this artist and album`;
   }
 }
 
@@ -206,6 +208,20 @@ export function RepairView() {
         setChosen(keep);
       })
       .finally(() => setTidying(false));
+  };
+
+  const [genring, setGenring] = useState(false);
+  const checkGenres = () => {
+    if (!report) return;
+    const keep = new Set(chosen);
+    setGenring(true);
+    void attempt(api.repairGenres(report.madeAt))
+      .then((r) => {
+        if (!r) return;
+        setReport(r);
+        setChosen(keep);
+      })
+      .finally(() => setGenring(false));
   };
 
   const choose = (r: RepairReport | null) => {
@@ -460,6 +476,14 @@ export function RepairView() {
               onClick={tidy}
             >
               {tidying ? 'Tidying…' : 'Tidy Text with AI'}
+            </button>
+            <button
+              className="pill"
+              disabled={genring || report.genresChecked.length >= report.albums}
+              title="Asks the AI set up for Library Repair for each album’s broad genre (sends album titles, artists and genres only); albums MusicBrainz already placed are skipped, and none start ticked"
+              onClick={checkGenres}
+            >
+              {genring ? 'Checking Genres…' : 'Check Genres with AI'}
             </button>
             <button className="pill" disabled={chosen.size === 0} onClick={apply}>
               Apply {changeCount} change{changeCount === 1 ? '' : 's'}

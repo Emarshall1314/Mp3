@@ -12,7 +12,7 @@ use cadenza_ai::Feature;
 use cadenza_repair::ai as repair_ai;
 use cadenza_repair::musicbrainz::{self, Fetch, Verdict};
 use cadenza_repair::{Album, Check, Confidence, Finding, Source, Style, Track};
-use cadenza_repair::{acoustid, artwork};
+use cadenza_repair::{acoustid, artwork, genre};
 use serde::{Deserialize, Serialize};
 
 use crate::edit::{PictureEdit, TrackEdit};
@@ -129,6 +129,9 @@ pub struct RepairReport {
     /// Albums whose text the AI has already looked at.
     #[serde(default)]
     pub tidied: Vec<i64>,
+    /// Albums whose genre the AI has already been asked about.
+    #[serde(default)]
+    pub genres_checked: Vec<i64>,
 }
 
 /// An online lookup in progress (or the last one's end).
@@ -292,6 +295,7 @@ impl Cadenza {
             applied: Vec::new(),
             identified: Vec::new(),
             tidied: Vec::new(),
+            genres_checked: Vec::new(),
         };
         self.repair.save(&report);
         *self
@@ -561,6 +565,15 @@ impl Cadenza {
             } else {
                 0
             };
+        // Genre spellings in use, so a proposed genre is written the library's way.
+        let library: BTreeMap<String, usize> = self
+            .library
+            .browse(None, None)?
+            .genres
+            .into_iter()
+            .filter(|g| !g.name.is_empty())
+            .map(|g| (g.name, usize::try_from(g.album_count).unwrap_or(0)))
+            .collect();
         let total = todo.len();
         let mut status = IdentifyStatus {
             running: true,
@@ -598,9 +611,31 @@ impl Cadenza {
                         ) {
                             found.push(f);
                         }
+                        found.extend(genre::from_musicbrainz(
+                            album,
+                            &release,
+                            &settings.style,
+                            &library,
+                        ));
                         status.matched += 1;
                     }
                     Ok(Verdict::Close { candidates }) => {
+                        // Close candidates are usually pressings of one album: where they agree
+                        // on the genre, it doesn't matter which one the files are.
+                        let verdicts: Vec<_> = candidates
+                            .iter()
+                            .map(|(r, _)| genre::from_release(r).map(|v| v.family))
+                            .collect();
+                        if verdicts.first().is_some_and(Option::is_some)
+                            && verdicts.windows(2).all(|w| w[0] == w[1])
+                        {
+                            found.extend(genre::from_musicbrainz(
+                                album,
+                                &candidates[0].0,
+                                &settings.style,
+                                &library,
+                            ));
+                        }
                         if let Some(f) = self.ai_choose_release(album, &candidates) {
                             found.push(f);
                             status.matched += 1;
@@ -741,6 +776,85 @@ impl Cadenza {
             if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
                 r.findings.extend(found);
                 r.tidied.push(id);
+                self.repair.save(r);
+            }
+        }
+        self.repair_report()
+            .ok_or_else(|| Error::Other("The repair report went away".into()))
+    }
+
+    /// Asks the Repair AI for the broad genre of albums whose genre nothing else settled
+    /// (MusicBrainz's votes, a soundtrack title), [`GENRE_BATCH`](repair_ai::GENRE_BATCH)
+    /// albums a request; a finding for each album whose genre is in another family. Findings
+    /// are medium, never applied unreviewed. Resumes after albums already asked about;
+    /// [`Cadenza::repair_stop`] stops after the current request.
+    pub fn repair_genres(&self, made_at: u64) -> Result<RepairReport> {
+        let ai = self.ai();
+        if !ai.available(Feature::Repair) {
+            return Err(Error::Other(
+                "Set up an AI for Library Repair in Settings → AI first".into(),
+            ));
+        }
+        let report = self
+            .repair_report()
+            .filter(|r| r.made_at == made_at)
+            .ok_or_else(|| Error::Other("That repair report is out of date; scan again".into()))?;
+        let style = self.settings().repair.style;
+        let settled: Vec<i64> = report
+            .findings
+            .iter()
+            .filter(|f| f.check == Check::Genre && !f.changes.is_empty())
+            .map(|f| f.album_id)
+            .collect();
+        let todo: Vec<i64> = report
+            .album_titles
+            .keys()
+            .copied()
+            .filter(|id| !report.genres_checked.contains(id) && !settled.contains(id))
+            .collect();
+        let library: BTreeMap<String, usize> = self
+            .library
+            .browse(None, None)?
+            .genres
+            .into_iter()
+            .filter(|g| !g.name.is_empty())
+            .map(|g| (g.name, usize::try_from(g.album_count).unwrap_or(0)))
+            .collect();
+        self.repair.stop.store(false, Ordering::Release);
+        for batch in todo.chunks(repair_ai::GENRE_BATCH) {
+            if self.repair.stop.load(Ordering::Acquire) {
+                break;
+            }
+            let (albums, _, _) = self.read_albums(batch)?;
+            let items = repair_ai::genre_items(&albums);
+            let mut found = Vec::new();
+            if !items.is_empty() {
+                let ask = repair_ai::genre_request(&items, &ai.config());
+                let answer = ai
+                    .ask(
+                        Feature::Repair,
+                        &ask,
+                        &repair_ai::genre_summary(items.len()),
+                        true,
+                    )
+                    .map_err(|e| Error::Other(e.to_string()))?;
+                found = repair_ai::genre_findings(
+                    &albums,
+                    &items,
+                    &answer.value,
+                    &answer.model,
+                    &style,
+                    &library,
+                );
+            }
+            let mut guard = self
+                .repair
+                .report
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            if let Some(r) = guard.as_mut().filter(|r| r.made_at == made_at) {
+                r.findings.extend(found);
+                r.genres_checked.extend_from_slice(batch);
                 self.repair.save(r);
             }
         }

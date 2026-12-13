@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+use crate::genre;
 use crate::model::{Album, Change, Check, Confidence, Finding, Source, Track};
 use crate::style::Style;
 use crate::text;
@@ -107,6 +108,9 @@ pub fn scan(albums: &[Album], style: &Style) -> Vec<Finding> {
         composer_variants(&work, &mut out);
         apply(&mut work, &out[from..]);
     }
+    let from = out.len();
+    soundtracks(&work, style, &mut out);
+    apply(&mut work, &out[from..]);
     if style.join_split_albums {
         split_albums(&work, &mut out);
     }
@@ -788,6 +792,40 @@ fn genres(a: &Album, style: &Style, out: &mut Vec<Finding>) {
         unknown_tracks.dedup();
         f.tracks = unknown_tracks;
         out.push(f);
+    }
+}
+
+/// Each genre spelling in the library and how many songs carry it.
+pub fn library_genres(albums: &[Album]) -> BTreeMap<String, usize> {
+    let mut out = BTreeMap::new();
+    for t in albums.iter().flat_map(|a| a.tracks.iter()) {
+        for g in t.values("genre") {
+            if !g.trim().is_empty() {
+                *out.entry(g).or_default() += 1;
+            }
+        }
+    }
+    out
+}
+
+/// Albums whose title says they're a film, show or game's music ("Original Motion Picture
+/// Score") but whose genre says otherwise.
+fn soundtracks(albums: &[Album], style: &Style, out: &mut Vec<Finding>) {
+    let library = library_genres(albums);
+    for a in albums.iter().filter(|a| genre::title_says_soundtrack(a)) {
+        let Some(to) = genre::spelling("Soundtrack", None, style, &library) else {
+            continue;
+        };
+        out.extend(genre::propose(
+            a,
+            "Soundtrack",
+            &to,
+            Confidence::Medium,
+            Source::Tag {
+                field: "album".into(),
+            },
+            "the album title says it's a soundtrack",
+        ));
     }
 }
 

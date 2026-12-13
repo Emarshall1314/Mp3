@@ -927,7 +927,8 @@ export type RepairSource =
   | { kind: 'musicBrainz'; release: string }
   | { kind: 'acoustId'; id: string }
   | { kind: 'coverArtArchive'; release: string }
-  | { kind: 'reformatted'; field: string; model: string };
+  | { kind: 'reformatted'; field: string; model: string }
+  | { kind: 'aiGenre'; model: string };
 
 export interface RepairChange {
   trackId: number;
@@ -955,6 +956,8 @@ export interface RepairReport {
   applied: number[];
   identified: number[];
   tidied: number[];
+  /** Albums whose genre the AI has been asked about. */
+  genresChecked: number[];
 }
 
 export interface IdentifyStatus {
@@ -975,6 +978,8 @@ export interface RepairStyle {
   joinSplitAlbums: boolean;
   genres: string[];
   genreMap: Record<string, string>;
+  /** Proposed genres name the specific genre ("Industrial Metal"), not the family ("Metal"). */
+  specificGenres: boolean;
   minArtworkPx: number;
   preferThe: boolean;
   featuredInTitle: boolean;

@@ -105,6 +105,10 @@ export function StyleGuide({
               }}
             />
           </label>
+          {check(
+            'specificGenres',
+            'Genre fixes name the specific genre (“Industrial Metal”); off: the family (“Metal”)',
+          )}
           <label className="field-col">
             <span>Genres to keep (one a line; empty means any genre is fine)</span>
             <textarea

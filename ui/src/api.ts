@@ -284,6 +284,7 @@ export const api = {
   /// Looks the report's albums up on MusicBrainz (about 4 s an album); resumes where it stopped.
   repairIdentify: (madeAt: number) => invoke<RepairReport>('repair_identify', { madeAt }),
   repairTidy: (madeAt: number) => invoke<RepairReport>('repair_tidy', { madeAt }),
+  repairGenres: (madeAt: number) => invoke<RepairReport>('repair_genres', { madeAt }),
   repairInbox: () => invoke<RepairInbox>('repair_inbox'),
   setAcoustidKey: (key: string | null) => invoke<boolean>('set_acoustid_key', { key }),
   hasAcoustidKey: () => invoke<boolean>('has_acoustid_key'),

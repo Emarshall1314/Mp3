@@ -47,6 +47,17 @@ pub struct ArtistRef {
     pub name: String,
     #[serde(rename = "sort-name", default)]
     pub sort_name: String,
+    /// With `genres`: the genres MusicBrainz users voted for this artist.
+    #[serde(default)]
+    pub genres: Vec<Genre>,
+}
+
+/// A genre and how many MusicBrainz users voted for it.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+pub struct Genre {
+    pub name: String,
+    #[serde(default)]
+    pub count: u32,
 }
 
 /// "Daft Punk feat. Pharrell Williams" from its parts.
@@ -169,6 +180,12 @@ pub struct ReleaseGroup {
     pub first_release_date: Option<String>,
     #[serde(rename = "primary-type", default)]
     pub primary_type: Option<String>,
+    /// "Soundtrack", "Compilation", "Live"…
+    #[serde(rename = "secondary-types", default)]
+    pub secondary_types: Vec<String>,
+    /// With `genres`: the genres voted for this album (all its releases).
+    #[serde(default)]
+    pub genres: Vec<Genre>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Deserialize)]
@@ -280,7 +297,7 @@ pub fn search_url(album: &Album) -> Option<String> {
 
 pub fn lookup_url(release_id: &str) -> String {
     format!(
-        "{BASE}/release/{}?inc=recordings+artist-credits+labels+release-groups+recording-level-rels+work-rels+work-level-rels+artist-rels&fmt=json",
+        "{BASE}/release/{}?inc=recordings+artist-credits+labels+release-groups+recording-level-rels+work-rels+work-level-rels+artist-rels+genres&fmt=json",
         encode(release_id)
     )
 }

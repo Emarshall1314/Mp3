@@ -114,3 +114,16 @@ Use a **copy** of some music the first time.
 3. **Look Up on MusicBrainz** on a well-known recording: the match adds the composer and its
    sort name ("Beethoven, Ludwig van").
 
+### Genres
+
+1. Tag a copy of a Rammstein album "Rock" and a film score (say Danny Elfman's Spider-Man)
+   "Pop". **Scan**: the score gets "Soundtrack, not “Pop”: the album title says it's a
+   soundtrack" (likely) without going online.
+2. **Look Up on MusicBrainz**: the Rammstein album gets "Metal, not “Rock”: MusicBrainz voters
+   call this album and its artist industrial metal, neue deutsche härte, …" (sure); the score's
+   finding comes again from MusicBrainz's "Soundtrack" type.
+3. Retag one song "Industrial Metal" and look up again: that song is left alone.
+4. Style guide: tick **Genre fixes name the specific genre**: the proposal becomes
+   "Industrial Metal".
+5. With a Repair AI set up, **Check Genres with AI**: albums MusicBrainz didn't place get a
+   family (likely, unticked); the request log shows only album titles, artists and genres sent.

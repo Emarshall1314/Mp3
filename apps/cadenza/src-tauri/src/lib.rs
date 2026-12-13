@@ -278,6 +278,11 @@ fn repair_tidy(app: App<'_>, made_at: u64) -> Res<cadenza_api::RepairReport> {
 }
 
 #[tauri::command(async)]
+fn repair_genres(app: App<'_>, made_at: u64) -> Res<cadenza_api::RepairReport> {
+    app.repair_genres(made_at).map_err(e)
+}
+
+#[tauri::command(async)]
 fn repair_identify(app: App<'_>, made_at: u64) -> Res<cadenza_api::RepairReport> {
     app.repair_identify(made_at).map_err(e)
 }
@@ -1234,6 +1239,7 @@ pub fn run() {
             repair_settings,
             repair_identify,
             repair_tidy,
+            repair_genres,
             repair_inbox,
             set_acoustid_key,
             remote_play_on,

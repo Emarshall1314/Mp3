@@ -84,6 +84,10 @@ pub enum Source {
         field: String,
         model: String,
     },
+    /// The genre family an AI model named for the artist and album.
+    AiGenre {
+        model: String,
+    },
 }
 
 impl Source {
@@ -100,6 +104,7 @@ impl Source {
             Source::Reformatted { field, model } => {
                 format!("existing {field} tag, reformatted by {model}")
             }
+            Source::AiGenre { model } => format!("genre suggested by {model}"),
         }
     }
 }

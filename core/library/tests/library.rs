@@ -592,9 +592,15 @@ fn rediscover_brings_back_resting_and_unplayed_albums() {
     // Today: nothing has waited long enough to be "still unplayed".
     let today = s.lib.rediscover(now, 0).unwrap();
     assert!(today.unplayed.is_empty());
+    // A minute later on the same day (earlier, in a day's last minute).
+    let same_day = if now % 86_400 < 86_340 {
+        now + 60
+    } else {
+        now - 60
+    };
     assert_eq!(
         today,
-        s.lib.rediscover(now + 60, 0).unwrap(),
+        s.lib.rediscover(same_day, 0).unwrap(),
         "fixed for the day"
     );
 

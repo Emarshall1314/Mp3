@@ -465,3 +465,158 @@ pub fn tidy_finding(
         tracks,
     })
 }
+
+pub const GENRE_TOOL: &str = "album_genres";
+
+/// Albums per genre request: only titles, artists and genres go, so many fit in one.
+pub const GENRE_BATCH: usize = 50;
+
+const GENRE_SYSTEM: &str = "You name the genre of music albums by calling the album_genres tool. \
+Never answer in prose.\n\
+Rules:\n\
+- For each album, choose the one broad genre from the list that best describes it, from what \
+you know of the artist and the album. A film, TV or game score or soundtrack album is \
+Soundtrack.\n\
+- `current` is the genre the files have now; it is often wrong, so don't rely on it.\n\
+- Choose Unknown when you don't know the artist or album well enough to be sure. Guessing \
+from the title alone is wrong.\n\
+- Return every album, by its index.";
+
+pub fn genre_schema() -> Value {
+    let mut names: Vec<&str> = crate::genre::FAMILIES.to_vec();
+    names.push("Unknown");
+    json!({
+        "type": "object",
+        "properties": {
+            "albums": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "i": { "type": "integer", "description": "Index into albums." },
+                        "genre": { "type": "string", "enum": names }
+                    },
+                    "required": ["i", "genre"],
+                    "additionalProperties": false
+                }
+            }
+        },
+        "required": ["albums"],
+        "additionalProperties": false
+    })
+}
+
+/// One album as the genre request describes it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GenreItem {
+    pub album_id: i64,
+    pub title: String,
+    pub artist: String,
+    pub current: Vec<String>,
+}
+
+/// The albums worth asking about: those with a title and an artist.
+pub fn genre_items(albums: &[Album]) -> Vec<GenreItem> {
+    albums
+        .iter()
+        .filter_map(|a| {
+            let t = a.tracks.first()?;
+            let title = t.get("album")?.to_owned();
+            let artist = t.get("albumartist").or_else(|| t.get("artist"))?.to_owned();
+            let mut current: Vec<String> =
+                a.tracks.iter().flat_map(|t| t.values("genre")).collect();
+            current.sort();
+            current.dedup();
+            Some(GenreItem {
+                album_id: a.id,
+                title,
+                artist,
+                current,
+            })
+        })
+        .collect()
+}
+
+pub fn genre_request(items: &[GenreItem], cfg: &AiConfig) -> Ask {
+    let list: Vec<Value> = items
+        .iter()
+        .enumerate()
+        .map(|(i, it)| {
+            json!({ "i": i, "album": it.title, "artist": it.artist, "current": it.current })
+        })
+        .collect();
+    Ask {
+        system: GENRE_SYSTEM.to_owned(),
+        user: json!({ "albums": list }).to_string(),
+        tool: ToolSpec {
+            name: GENRE_TOOL.to_owned(),
+            description: "Each album's broad genre, or Unknown.".to_owned(),
+            schema: genre_schema(),
+        },
+        max_tokens: cfg.repair_max_tokens,
+        effort: Some(cfg.repair_effort.clone()),
+        refusal_fallback: cfg.anthropic_refusal_fallback,
+    }
+}
+
+pub fn genre_summary(items: usize) -> String {
+    format!(
+        "{items} album titles, their artists and current genres (no songs, paths or other tags)."
+    )
+}
+
+/// The answer as findings: one per album whose genre isn't in the family the model named.
+/// Always medium (a model's knowledge, never applied unreviewed); Unknown and names outside
+/// the list are dropped.
+pub fn genre_findings(
+    albums: &[Album],
+    items: &[GenreItem],
+    value: &Value,
+    model: &str,
+    style: &crate::Style,
+    library: &std::collections::BTreeMap<String, usize>,
+) -> Vec<crate::model::Finding> {
+    let Some(answers) = value.get("albums").and_then(Value::as_array) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for a in answers {
+        let Some(it) = a
+            .get("i")
+            .and_then(Value::as_u64)
+            .and_then(|i| items.get(usize::try_from(i).ok()?))
+        else {
+            continue;
+        };
+        let Some(family) = a
+            .get("genre")
+            .and_then(Value::as_str)
+            .and_then(|g| crate::genre::FAMILIES.iter().find(|f| **f == g))
+        else {
+            continue;
+        };
+        let Some(album) = albums.iter().find(|x| x.id == it.album_id) else {
+            continue;
+        };
+        if out
+            .iter()
+            .any(|f: &crate::model::Finding| f.album_id == album.id)
+        {
+            continue;
+        }
+        let Some(to) = crate::genre::spelling(family, None, style, library) else {
+            continue;
+        };
+        out.extend(crate::genre::propose(
+            album,
+            family,
+            &to,
+            Confidence::Medium,
+            crate::model::Source::AiGenre {
+                model: model.to_owned(),
+            },
+            &format!("{model} knows {} as {family}", it.artist),
+        ));
+    }
+    out
+}

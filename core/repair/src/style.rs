@@ -17,6 +17,9 @@ pub struct Style {
     pub genres: Vec<String>,
     /// Genre spellings to change (matched ignoring case), e.g. "hip hop" → "Hip-Hop".
     pub genre_map: BTreeMap<String, String>,
+    /// Proposed genres name MusicBrainz's specific genre ("Industrial Metal") rather than the
+    /// broad family ("Metal").
+    pub specific_genres: bool,
     /// Front covers smaller than this (either side, pixels) are flagged.
     pub min_artwork_px: u32,
     /// "The Beatles" over "Beatles" when both appear equally often.
@@ -54,6 +57,7 @@ impl Default for Style {
             join_split_albums: true,
             genres: Vec::new(),
             genre_map: BTreeMap::new(),
+            specific_genres: false,
             min_artwork_px: 500,
             prefer_the: true,
             featured_in_title: false,

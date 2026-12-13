@@ -19,5 +19,7 @@ candidate list.
 (`meta=recordings+releaseids`), including an error answer.
 
 Recorded so far (2026-12-12, MusicBrainz web service v2): Kind of Blue (Miles Davis), OK Computer
-(Radiohead), and The Four Seasons (Vivaldi; work and composer relationships). Real facts about
+(Radiohead), and The Four Seasons (Vivaldi; work and composer relationships); Mutter (Rammstein)
+and Spider-Man: Original Motion Picture Score (Danny Elfman), looked up with `genres` for the
+genre checks. Real facts about
 public releases; no audio.
