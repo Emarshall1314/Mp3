@@ -90,7 +90,7 @@ export function AlbumOfTheDay() {
             asks Deezer which artists fans of yours also play, so a few of your artists’ names are
             sent to Deezer once a day.
           </p>
-          <button className="pill primary" disabled={busy} onClick={() => void turnOn()}>
+          <button className="pill" disabled={busy} onClick={() => void turnOn()}>
             Turn on Album of the Day
           </button>
         </Card>
@@ -129,7 +129,7 @@ export function AlbumOfTheDay() {
             <p className="muted">{state.album.reason}</p>
             <div className="daily-buttons">
               <button
-                className="pill primary"
+                className="pill"
                 onClick={() => void attempt(openUrl(youtubeLink(state.album)))}
                 title="Search for the album on YouTube"
               >

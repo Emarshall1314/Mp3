@@ -27,7 +27,7 @@ import { useLook } from '../hooks/useAppearance';
 import { useLens, useLiquid } from '../hooks/useGlass';
 import { NO_SWIPE, swipeAxis, swipeDone } from '../hooks/useSwipeBack';
 import { Visualizer } from './Visualizer';
-import { Scrubber } from './PlayerBar';
+import { Scrubber, VolumeControl } from './PlayerBar';
 import { QueuePanel } from './QueuePanel';
 
 type Rgb = [number, number, number];
@@ -149,7 +149,6 @@ export function NowPlaying() {
         >
           <ChevronDown size={22} />
         </button>
-        {style !== 'minimal' && !phone && toggles}
       </header>
 
       <div className={`np-body ${panel && style !== 'minimal' ? 'with-panel' : ''}`}>
@@ -167,7 +166,8 @@ export function NowPlaying() {
           <div className="np-info-row">
             <div className="np-info">
               <h1>{track?.title ?? 'Not playing'}</h1>
-              <p>{track ? [track.artist, track.album].filter(Boolean).join(' — ') : ''}</p>
+              <p className="np-artist">{track?.artist ?? ''}</p>
+              {track?.album && <p className="np-album">{track.album}</p>}
             </div>
             <button
               className={`icon-button${glass}`}
@@ -238,7 +238,12 @@ export function NowPlaying() {
                 {repeat === 'one' ? <Repeat1 size={22} /> : <Repeat size={22} />}
               </button>
             </div>
-            {style !== 'minimal' && phone && toggles}
+            {(style !== 'minimal' || !phone) && (
+              <div className="np-controls-foot">
+                {!phone && <VolumeControl />}
+                {style !== 'minimal' && toggles}
+              </div>
+            )}
           </div>
         </div>
         {panel && style !== 'minimal' && (

@@ -107,6 +107,10 @@ export function Sidebar() {
 
   return (
     <nav className="sidebar" aria-label="Library">
+      <div className="brand" aria-hidden>
+        <span className="ui-orb brand-orb" />
+        <span className="nav-label brand-name">Cadenza</span>
+      </div>
       <label
         className="search-field"
         title={collapsed ? 'Search' : undefined}

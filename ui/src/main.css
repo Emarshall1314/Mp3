@@ -7187,3 +7187,451 @@ kbd {
   flex: 1 1 0;
   min-height: 44px;
 }
+
+/* ==========================================================================
+ * The desktop shell (Aurora and Night redesign)
+ * The library rail is a frosted card floating on the gradient, running the full height; the
+ * player is a frosted pill floating over the page's end, centred under the content, with the
+ * play button as the one raised accent circle.
+ * ========================================================================== */
+
+.app:not([data-phone]) {
+  padding: var(--space-3) var(--space-3) 0;
+  column-gap: var(--space-3);
+}
+
+.app:not([data-phone]) .sidebar {
+  grid-row: 1 / -1;
+  margin-bottom: var(--space-3);
+  padding: var(--space-5) var(--space-3) var(--space-3);
+  border-radius: var(--radius-xl);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-float);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-2) var(--space-5);
+}
+
+.brand-orb {
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+
+.brand-name {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+:root[data-sidebar='collapsed'] .brand {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+:root:not([data-player^='top']) .app:not([data-phone]) .player-bar {
+  grid-column: 2;
+  justify-self: center;
+  width: min(960px, 100%);
+  margin: 0 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  padding: 0 var(--space-3) 0 var(--space-2);
+  box-shadow:
+    inset 0 1px 0 var(--color-glass-edge),
+    var(--shadow-float);
+}
+
+/* Round artwork in the player, like a record. */
+.app:not([data-phone]) .player-bar .np-open .artwork {
+  border-radius: 50%;
+}
+
+.player-bar .icon-button.play {
+  width: 48px;
+  height: 48px;
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.player-bar .icon-button.play:hover:not(:disabled) {
+  background: var(--gradient-accent);
+  filter: brightness(1.05);
+}
+
+/* Pages scroll under the floating player and clear it at the end. */
+.app:not([data-phone]) .toolbar {
+  padding-top: var(--space-3);
+}
+
+/* ==========================================================================
+ * Home
+ * A big two-weight greeting, then the album to pick up again as a wide artwork tile beside
+ * the library at a glance, then the shelves.
+ * ========================================================================== */
+
+.home-hero {
+  padding: var(--space-6) var(--space-6) var(--space-5);
+}
+
+.greeting {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-900);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.08;
+  letter-spacing: var(--letter-spacing-display);
+}
+
+.greeting strong {
+  font-size: var(--font-size-500);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+  color: var(--color-text-secondary);
+}
+
+.home-top {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: var(--space-5);
+  margin: 0 var(--space-6) var(--space-8);
+}
+
+.home-stats {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+
+.home-stats .ui-stat {
+  min-height: 0;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.home-stats .ui-stat-value {
+  grid-column: 1;
+  grid-row: 2;
+  font-size: var(--font-size-500);
+}
+
+.home-stats .ui-stat-icon {
+  grid-row: 1 / 3;
+  grid-column: 2;
+}
+
+/* The feature tile. */
+.home-feature {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  min-height: 320px;
+  padding: var(--space-6);
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: linear-gradient(135deg, var(--color-mood-stress), var(--color-mood-distraction));
+  box-shadow: var(--shadow-float);
+}
+
+.home-feature-bg {
+  position: absolute;
+  inset: -40px;
+  z-index: -2;
+  background-size: cover;
+  background-position: center;
+  filter: blur(48px) saturate(1.4);
+  scale: 1.2;
+}
+
+/* Grain over the blurred artwork. */
+.home-feature::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: var(--grain-image);
+  opacity: calc(var(--grain-opacity, 0) * 2.5);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+.home-feature-art {
+  border-radius: var(--radius-l);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.home-feature-art:active {
+  scale: var(--press-scale);
+}
+
+.home-feature-art .artwork {
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-hero);
+}
+
+.home-feature-label {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(var(--blur-glass));
+  box-shadow: inset 0 1px 0 var(--color-glass-edge);
+}
+
+.home-feature-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.home-feature-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-feature-kicker {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.home-feature-title {
+  font-size: var(--font-size-300);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-heading);
+}
+
+.home-feature-artist {
+  font-size: var(--font-size-100);
+  color: var(--color-text-secondary);
+}
+
+.home-feature-play {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+  transition: scale var(--duration-fast) var(--ease-standard);
+}
+
+.home-feature-play:active {
+  scale: var(--press-scale);
+}
+
+/* The rest of Home's shelves: the album play overlays stay quiet so the feature's button is
+ * the one accent. */
+.home-view .play-overlay {
+  background: var(--color-surface-glass);
+  color: var(--color-text);
+}
+
+/* Phones: the greeting smaller, the feature full width, the stats as a row. */
+.app[data-phone] .home-hero {
+  padding: var(--space-6) var(--space-4) var(--space-4);
+}
+
+.app[data-phone] .greeting {
+  font-size: var(--font-size-700);
+}
+
+.app[data-phone] .greeting strong {
+  font-size: var(--font-size-300);
+}
+
+.app[data-phone] .home-top,
+.home-top:has(> :only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.app[data-phone] .home-top {
+  margin: 0 var(--space-4) var(--space-6);
+}
+
+.app[data-phone] .home-stats {
+  grid-template-rows: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.app[data-phone] .home-stats .ui-stat {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto auto auto;
+  padding: var(--space-3);
+  gap: var(--space-1);
+}
+
+.app[data-phone] .home-stats .ui-stat-icon {
+  grid-row: 1;
+  grid-column: 1;
+  width: 28px;
+  height: 28px;
+}
+
+.app[data-phone] .home-stats .ui-stat-label {
+  grid-row: 3;
+}
+
+.app[data-phone] .home-stats .ui-stat-value {
+  grid-row: 2;
+  font-size: var(--font-size-400);
+}
+
+.app[data-phone] .home-feature {
+  min-height: 260px;
+  padding: var(--space-5);
+}
+
+/* Album of the Day, before it's turned on: the explanation and its button side by side. */
+.daily-intro {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.daily-intro p {
+  flex: 1;
+  margin: 0;
+}
+
+.app[data-phone] .daily-intro {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+/* ==========================================================================
+ * Now Playing
+ * Desktop: the artwork on the left, and beside it the title set large with the controls on a
+ * frosted panel under it. Phone: artwork and title at the top, the panel at the bottom.
+ * The panel ends in a pill toolbar (voice, lyrics, queue) and, on desktop, the volume.
+ * ========================================================================== */
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-main {
+  display: grid;
+  grid-template-columns: auto minmax(320px, 520px);
+  grid-template-rows: 1fr auto;
+  align-content: center;
+  justify-content: center;
+  column-gap: var(--space-12);
+  row-gap: var(--space-6);
+  padding: 0 var(--space-8);
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-art {
+  grid-row: 1 / 3;
+  align-self: center;
+  width: min(calc(62vh * var(--np-art-scale, 1)), calc(560px * var(--np-art-scale, 1)), 46vw);
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-info-row {
+  grid-column: 2;
+  align-self: end;
+  align-items: flex-end;
+  width: auto;
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-info h1 {
+  font-size: var(--font-size-900);
+  font-weight: var(--font-weight-semibold);
+  line-height: 1.05;
+  letter-spacing: var(--letter-spacing-display);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.app:not([data-phone]) .np-body:not(.with-panel) .np-controls {
+  grid-column: 2;
+  width: 100%;
+}
+
+.np-info .np-artist {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-300);
+  color: var(--color-text);
+}
+
+.np-info .np-album {
+  margin-top: 0;
+}
+
+/* The play button: the one raised accent circle. */
+.now-playing-view .np-transport .np-play {
+  width: 72px;
+  height: 72px;
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.now-playing-view .np-transport .np-play svg {
+  width: 30px;
+  height: 30px;
+}
+
+.np-controls-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.np-controls-foot .volume {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 220px;
+}
+
+.np-controls-foot .volume .slider {
+  flex: 1;
+}
+
+/* The pill toolbar of secondary actions; the open panel's button is filled with the accent. */
+.np-controls .np-panel-toggles {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-on-art) 10%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-on-art) 18%, transparent);
+}
+
+.np-controls .np-panel-toggles .icon-button {
+  width: 44px;
+  height: 44px;
+}
+
+.np-controls .np-panel-toggles .icon-button.active {
+  color: var(--color-accent-text);
+  background: var(--gradient-accent);
+  box-shadow: var(--shadow-float);
+}
+
+.app[data-phone] .np-controls-foot {
+  justify-content: center;
+}

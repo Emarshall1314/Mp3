@@ -246,7 +246,7 @@ export function Scrubber() {
   );
 }
 
-function VolumeControl() {
+export function VolumeControl() {
   const volume = useStore((s) => s.player?.volume ?? 1);
   const [local, setLocal] = useState<number | null>(null);
   const v = local ?? volume;
