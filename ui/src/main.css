@@ -58,6 +58,25 @@ body {
   user-select: none;
 }
 
+/* Film grain over the gradient background, so it doesn't look flat or banded. Themes without
+ * grain set its opacity to 0. */
+:root:not([data-background='solid']) body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: var(--grain-image);
+  opacity: var(--grain-opacity, 0);
+  mix-blend-mode: overlay;
+}
+
+/* Durations and track times don't jitter while they count. */
+.tabular,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 button {
   font: inherit;
   color: inherit;
@@ -93,8 +112,8 @@ html {
 
 h1 {
   font-size: var(--font-size-700);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: -0.02em;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-display);
   margin: 0;
 }
 

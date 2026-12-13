@@ -62,13 +62,13 @@ export interface Look {
 }
 
 export const DEFAULT_LOOK: Look = {
-  lightTheme: 'default-light',
-  darkTheme: 'default-dark',
+  lightTheme: 'aurora',
+  darkTheme: 'night',
   accentSource: 'theme',
-  accent: '#e8344e',
-  background: 'solid',
+  accent: '#b52fa5',
+  background: 'gradient',
   panels: 'glass',
-  blur: 30,
+  blur: 24,
   transparency: 28,
   radius: 100,
   density: 'comfortable',
@@ -84,6 +84,7 @@ export const DEFAULT_LOOK: Look = {
 };
 
 export const ACCENT_PRESETS = [
+  { name: 'Magenta', color: '#b52fa5' },
   { name: 'Red', color: '#e8344e' },
   { name: 'Orange', color: '#f0731f' },
   { name: 'Amber', color: '#e0a800' },
@@ -114,12 +115,22 @@ export const THEME_TOKENS: {
   { name: 'color-selected', label: 'Selection', group: 'Colours', kind: 'color' },
   { name: 'color-placeholder', label: 'Artwork placeholder', group: 'Colours', kind: 'color' },
   { name: 'color-badge', label: 'Badges', group: 'Colours', kind: 'color' },
+  { name: 'color-surface-solid', label: 'Solid panels', group: 'Colours', kind: 'color' },
+  { name: 'color-surface-raised', label: 'Menus and dialogs', group: 'Colours', kind: 'color' },
+  { name: 'color-glass-edge', label: 'Glass edge', group: 'Colours', kind: 'color' },
+  { name: 'color-danger', label: 'Errors', group: 'Colours', kind: 'color' },
+  { name: 'color-success', label: 'Confirmations', group: 'Colours', kind: 'color' },
+  { name: 'color-warning', label: 'Warnings', group: 'Colours', kind: 'color' },
   { name: 'background-gradient', label: 'Gradient', group: 'Background', kind: 'text' },
+  { name: 'grain-opacity', label: 'Film grain (0–1)', group: 'Background', kind: 'text' },
   { name: 'shadow-artwork', label: 'Artwork shadow', group: 'Shadows', kind: 'text' },
   { name: 'shadow-menu', label: 'Menu shadow', group: 'Shadows', kind: 'text' },
+  { name: 'shadow-soft', label: 'Card shadow', group: 'Shadows', kind: 'text' },
+  { name: 'shadow-float', label: 'Floating shadow', group: 'Shadows', kind: 'text' },
   { name: 'radius-s', label: 'Small corners', group: 'Shape and type', kind: 'text' },
   { name: 'radius-m', label: 'Medium corners', group: 'Shape and type', kind: 'text' },
   { name: 'radius-l', label: 'Large corners', group: 'Shape and type', kind: 'text' },
+  { name: 'radius-xl', label: 'Card corners', group: 'Shape and type', kind: 'text' },
   { name: 'font-sans', label: 'Font', group: 'Shape and type', kind: 'text' },
 ];
 
@@ -127,17 +138,48 @@ const shape = {
   'radius-s': '6px',
   'radius-m': '10px',
   'radius-l': '16px',
+  'radius-xl': '20px',
   'font-sans': "'Inter Variable', 'Inter', system-ui, sans-serif",
+};
+
+/// Aurora and Night: very rounded, in Outfit.
+const auroraShape = {
+  'radius-s': '12px',
+  'radius-m': '16px',
+  'radius-l': '24px',
+  'radius-xl': '28px',
+  'font-sans': "'Outfit Variable', 'Plus Jakarta Sans', 'Inter Variable', system-ui, sans-serif",
 };
 
 const lightShadows = {
   'shadow-artwork': '0 4px 16px rgb(0 0 0 / 14%)',
   'shadow-menu': '0 8px 28px rgb(0 0 0 / 18%)',
+  'shadow-soft': '0 6px 20px rgb(0 0 0 / 8%)',
+  'shadow-float': '0 12px 32px rgb(0 0 0 / 16%)',
 };
 
 const darkShadows = {
   'shadow-artwork': '0 4px 16px rgb(0 0 0 / 45%)',
   'shadow-menu': '0 8px 28px rgb(0 0 0 / 50%)',
+  'shadow-soft': '0 6px 20px rgb(0 0 0 / 30%)',
+  'shadow-float': '0 12px 32px rgb(0 0 0 / 45%)',
+};
+
+/// Status colours and the extras every theme has; a theme can set its own.
+const lightExtras = {
+  'color-glass-edge': 'rgb(255 255 255 / 60%)',
+  'color-danger': '#c43a3a',
+  'color-success': '#2f8a54',
+  'color-warning': '#b86e00',
+  'grain-opacity': '0',
+};
+
+const darkExtras = {
+  'color-glass-edge': 'rgb(255 255 255 / 8%)',
+  'color-danger': '#ff6b6b',
+  'color-success': '#5fd08a',
+  'color-warning': '#ffb547',
+  'grain-opacity': '0',
 };
 
 const lightTints = {
@@ -168,11 +210,60 @@ const theme = (
     ...shape,
     ...(scheme === 'light' ? lightShadows : darkShadows),
     ...(scheme === 'light' ? lightTints : darkTints),
+    ...(scheme === 'light' ? lightExtras : darkExtras),
+    'color-surface-solid': colors['color-surface'] ?? '',
+    'color-surface-raised': colors['color-surface'] ?? '',
     ...colors,
   },
 });
 
 export const BUILT_IN_THEMES: ThemeDef[] = [
+  // Aurora and Night come first: they're the defaults (see defaultTheme).
+  theme('aurora', 'Aurora', 'light', {
+    ...auroraShape,
+    'color-bg': '#f6f4fb',
+    'color-surface': '#ffffff',
+    'color-surface-solid': '#ffffff',
+    'color-surface-raised': 'rgb(255 255 255 / 88%)',
+    'color-glass-edge': 'rgb(255 255 255 / 80%)',
+    'color-text': '#1c1830',
+    'color-text-secondary': '#5a5572',
+    'color-accent': '#b52fa5',
+    'color-accent-text': '#ffffff',
+    'color-separator': 'rgb(60 40 110 / 10%)',
+    'color-hover': 'rgb(60 40 110 / 5%)',
+    'color-selected': 'rgb(60 40 110 / 9%)',
+    'color-placeholder': '#e9e2f6',
+    'color-badge': 'rgb(60 40 110 / 7%)',
+    'background-gradient':
+      'radial-gradient(at 0% 0%, #d8c7fb, transparent 60%), radial-gradient(at 100% 25%, #f5c4e8, transparent 55%), radial-gradient(at 35% 100%, #c3ddf8, transparent 60%), #f6f4fb',
+    'grain-opacity': '0.04',
+    'shadow-artwork': '0 8px 24px rgb(90 60 150 / 16%)',
+    'shadow-menu': '0 16px 40px rgb(90 60 150 / 18%)',
+    'shadow-soft': '0 8px 24px rgb(90 60 150 / 8%)',
+    'shadow-float': '0 16px 40px rgb(90 60 150 / 14%)',
+  }),
+  theme('night', 'Night', 'dark', {
+    ...auroraShape,
+    'color-bg': '#0b0d17',
+    'color-surface': '#161927',
+    'color-surface-solid': '#161927',
+    'color-surface-raised': 'rgb(255 255 255 / 10%)',
+    'color-glass-edge': 'rgb(255 255 255 / 12%)',
+    'color-text': '#f2f1f8',
+    'color-text-secondary': '#a3a3b8',
+    'color-accent': '#e45bd6',
+    'color-accent-text': '#1a0b1f',
+    'color-separator': 'rgb(255 255 255 / 8%)',
+    'color-placeholder': '#23263a',
+    'background-gradient':
+      'radial-gradient(at 15% 0%, rgb(75 68 214 / 45%), transparent 55%), radial-gradient(at 95% 30%, rgb(47 123 255 / 26%), transparent 50%), radial-gradient(at 60% 100%, rgb(255 111 181 / 14%), transparent 55%), #0b0d17',
+    'grain-opacity': '0.04',
+    'shadow-artwork': '0 8px 24px rgb(0 0 0 / 40%)',
+    'shadow-menu': '0 16px 40px rgb(0 0 0 / 50%)',
+    'shadow-soft': '0 8px 24px rgb(0 0 0 / 32%)',
+    'shadow-float': '0 16px 40px rgb(0 0 0 / 45%)',
+  }),
   theme('default-light', 'Default Light', 'light', {
     'color-bg': '#ffffff',
     'color-surface': '#f5f5f7',
@@ -521,6 +612,8 @@ export function buildLook(
   const panels: PanelStyle = reduceTransparency ? 'solid' : look.panels;
   if (panels === 'solid') {
     vars['--color-surface-glass'] = hexOf(surface);
+    vars['--color-surface-raised'] = hexOf(surface);
+    vars['--color-glass-edge'] = 'transparent';
     vars['--blur-glass'] = '0px';
   } else {
     const alpha = 1 - look.transparency / 100;
@@ -530,7 +623,7 @@ export function buildLook(
   }
 
   // Shape, density, type.
-  for (const r of ['radius-s', 'radius-m', 'radius-l']) {
+  for (const r of ['radius-s', 'radius-m', 'radius-l', 'radius-xl']) {
     const px = parseFloat(t[r] ?? '');
     if (Number.isFinite(px)) vars[`--${r}`] = `${Math.round(px * look.radius) / 100}px`;
   }
@@ -540,8 +633,10 @@ export function buildLook(
     ['space-2', 8],
     ['space-3', 12],
     ['space-4', 16],
+    ['space-5', 20],
     ['space-6', 24],
     ['space-8', 32],
+    ['space-12', 48],
   ] as const)
     vars[`--${name}`] = `${Math.round(px * d.space)}px`;
   vars['--row-height'] = `${d.row}px`;

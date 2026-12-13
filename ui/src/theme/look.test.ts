@@ -21,8 +21,8 @@ describe('theme engine', () => {
     expect(parseColor('linear-gradient(red, blue)')).toBeNull();
   });
 
-  it('has eight built-in themes that all meet WCAG AA and set every token', () => {
-    expect(BUILT_IN_THEMES).toHaveLength(8);
+  it('has ten built-in themes that all meet WCAG AA and set every token', () => {
+    expect(BUILT_IN_THEMES).toHaveLength(10);
     for (const t of BUILT_IN_THEMES) {
       for (const token of THEME_TOKENS)
         expect(t.tokens[token.name], `${t.id} ${token.name}`).toBeTruthy();
@@ -91,6 +91,6 @@ describe('theme engine', () => {
       white,
     );
     expect(a && contrast(a, white)).toBeGreaterThanOrEqual(3);
-    expect(themeFor({ ...DEFAULT_LOOK, lightTheme: 'gone' }, 'light', []).id).toBe('default-light');
+    expect(themeFor({ ...DEFAULT_LOOK, lightTheme: 'gone' }, 'light', []).id).toBe('aurora');
   });
 });
