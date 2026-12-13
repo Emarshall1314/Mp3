@@ -6453,3 +6453,274 @@ kbd {
   overflow: auto;
   margin: 0.4rem 0;
 }
+
+/* ---------- Choosing several (Songs, Albums, Artists) ---------- */
+
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-6);
+  border-top: 1px solid var(--color-separator);
+  background: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  font-size: var(--font-size-100);
+  z-index: 3;
+}
+
+.selection-count {
+  font-weight: 600;
+}
+
+.selection-actions {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: var(--space-2);
+}
+
+.selection-bar .pill {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.selection-bar .pill,
+.view-controls .pill[aria-pressed] {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.view-controls .pill.on {
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+}
+
+.album-art-button,
+.artist-card-art {
+  position: relative;
+  display: block;
+}
+
+.chosen-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-accent-text);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+}
+
+.album-card.chosen .artwork,
+.artist-card.chosen .artwork {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.app[data-phone] .selection-bar {
+  padding: var(--space-3) var(--space-4);
+  margin: 0 var(--space-3) calc(var(--dock-height, 140px) + var(--space-2));
+  border: 1px solid var(--color-separator);
+  border-radius: var(--radius-m);
+}
+
+.app[data-phone] .selection-actions {
+  order: 3;
+  flex-basis: 100%;
+}
+
+/* ---------- Artist pictures ---------- */
+
+.sheet.artist-picture {
+  width: min(720px, 100%);
+}
+
+.picture-query {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.picture-query input {
+  flex: 1;
+}
+
+.picture-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picture-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  padding: var(--space-2);
+  border-radius: var(--radius-m);
+  text-align: center;
+}
+
+.picture-choice:hover:not(:disabled) {
+  background: var(--color-hover);
+}
+
+.picture-choice img,
+.picture-choice .artwork {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  margin-bottom: var(--space-1);
+}
+
+.picture-choice .subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.picture-file,
+.picture-many {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.picture-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.picture-results {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picture-results li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-separator);
+}
+
+.picture-results li.warn > span:first-child::before {
+  content: '! ';
+  color: var(--color-accent);
+}
+
+/* ---------- Album of the Day ---------- */
+
+.daily-album.off p {
+  max-width: 60ch;
+  margin: 0 0 var(--space-3);
+}
+
+.daily-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-4);
+}
+
+.daily-body .artwork {
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-artwork);
+}
+
+.daily-text {
+  flex: 1;
+  min-width: 220px;
+}
+
+.daily-text h3 {
+  margin: 0;
+  font-size: var(--font-size-400);
+}
+
+.daily-artist {
+  margin: 2px 0 var(--space-2);
+  font-size: var(--font-size-200);
+}
+
+.daily-text .pill {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.daily-history {
+  margin-top: var(--space-3);
+}
+
+.daily-history summary {
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
+.daily-history ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.daily-history button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: left;
+}
+
+.daily-history .title,
+.daily-history .subtitle {
+  display: block;
+}
+
+.daily-history .subtitle {
+  font-size: var(--font-size-75);
+  color: var(--color-text-secondary);
+}
+
+.daily-off {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-75);
+}
+
+.daily-album > :not(.section-title) {
+  margin-inline: var(--space-6);
+}
+
+.app[data-phone] .daily-album > :not(.section-title) {
+  margin-inline: var(--space-4);
+}
+
+/* Under a floating (overlay) player bar, the selection bar sits above it. */
+:root:not([data-panels='solid'], [data-player^='top'])
+  .app:not([data-phone])
+  .workspace:not([data-dock='bottom']:has(> .dock))
+  .main
+  .selection-bar {
+  margin-bottom: var(--player-height);
+}

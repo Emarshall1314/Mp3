@@ -14,6 +14,7 @@ import { Dock } from './components/Dock';
 import { ContextMenu } from './components/ContextMenu';
 import { NowPlaying } from './components/NowPlaying';
 import { EditFailures, SongInfo } from './components/SongInfo';
+import { ArtistPicture } from './components/ArtistPicture';
 import { AlbumsView } from './views/AlbumsView';
 import { AlbumView } from './views/AlbumView';
 import { SongsView } from './views/SongsView';
@@ -283,6 +284,7 @@ function PhoneApp() {
       <NowPlaying />
       <ContextMenu />
       <SongInfo />
+      <ArtistPicture />
       <EditFailures />
       <Toast />
       <VoiceSheet />
@@ -431,6 +433,7 @@ export function App() {
       <NowPlaying />
       <ContextMenu />
       <SongInfo />
+      <ArtistPicture />
       <EditFailures />
       <Toast />
       <VoiceSheet />

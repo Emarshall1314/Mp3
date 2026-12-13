@@ -22,6 +22,7 @@ serde_json.workspace = true
 tauri = { version = "2.12", features = ["tray-icon", "image-png"] }
 tauri-plugin-dialog = "2.8"
 tauri-plugin-cadenza-android = { path = "../plugins/android" }
+tauri-plugin-opener = "2"
 
 [features]
 # Set by the Tauri CLI for production builds: serve the bundled UI instead of the dev server.

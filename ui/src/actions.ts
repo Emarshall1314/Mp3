@@ -133,6 +133,34 @@ export function albumMenu(a: AlbumRow): MenuItem[] {
   ];
 }
 
+/// The songs on these artists' own albums.
+export async function artistTrackIds(names: string[]): Promise<number[]> {
+  const albums = (await Promise.all(names.map((n) => api.artistAlbums(n)))).flat();
+  const details = await Promise.all(albums.map((a) => api.album(a.id)));
+  return details.flatMap((d) => d.tracks.map((t) => t.id));
+}
+
+export function artistMenu(name: string): MenuItem[] {
+  const what = `“${name || 'Unknown Artist'}”`;
+  return [
+    {
+      label: 'Play',
+      run: () => void attempt(artistTrackIds([name]).then((i) => api.playTracks(i, 0, false))),
+    },
+    {
+      label: 'Shuffle',
+      run: () => void attempt(artistTrackIds([name]).then((i) => api.playTracks(i, 0, true))),
+    },
+    addToPlaylist(() => artistTrackIds([name]), what),
+    { label: 'Change Picture…', run: () => useStore.getState().openArtistPicture([name]) },
+    {
+      label: 'Get Info…',
+      run: () =>
+        void attempt(artistTrackIds([name]).then((ids) => useStore.getState().openSongInfo(ids))),
+    },
+  ];
+}
+
 /// Asks for a name and makes a playlist (with these songs, if any); opens it unless `stay`.
 export function newPlaylist(ids: number[] = [], suggested = '', stay = false) {
   useStore.getState().askText(

@@ -11,6 +11,8 @@ import type {
   SavedTheme,
   ArtistPage,
   ArtistRow,
+  ArtistPhoto,
+  DailyAlbum,
   EditBatch,
   EditStatus,
   BuildInfo,
@@ -216,6 +218,19 @@ export const api = {
   cancelEdit: () => invoke<null>('cancel_edit'),
   editHistory: (limit: number) => invoke<EditBatch[]>('edit_history', { limit }),
   undoEdit: (batch: number) => invoke<number>('undo_edit', { batch }),
+  artistPhotoSearch: (name: string) => invoke<ArtistPhoto[]>('artist_photo_search', { name }),
+  setArtistPhoto: (names: string[], url: string) =>
+    invoke<string>('set_artist_photo', { names, url }),
+  findArtistPhoto: (name: string) => invoke<boolean>('find_artist_photo', { name }),
+  setArtistArt: (names: string[], hash: string, source: 'cover' | 'file') =>
+    invoke<null>('set_artist_art', { names, hash, source }),
+  resetArtistArt: (names: string[]) => invoke<null>('reset_artist_art', { names }),
+  /// Today's album (`day`: the local date); null when Album of the Day is off or found nothing.
+  albumOfTheDay: (day: string) => invoke<DailyAlbum | null>('album_of_the_day', { day }),
+  anotherAlbum: (day: string, notForMe: boolean) =>
+    invoke<DailyAlbum | null>('another_album', { day, notForMe }),
+  discoverHistory: () => invoke<DailyAlbum[]>('discover_history'),
+  setDiscover: (on: boolean) => invoke<null>('set_discover', { on }),
   importArtwork: (path: string) => invoke<StoredArt>('import_artwork', { path }),
   saveCoverToFolder: (trackId: number) => invoke<string>('save_cover_to_folder', { trackId }),
   previewOrganise: (ids: number[], pattern: string) =>
@@ -223,6 +238,7 @@ export const api = {
   organise: (ids: number[], pattern: string) => invoke<number>('organise', { ids, pattern }),
   setTagBackups: (on: boolean) => invoke<null>('set_tag_backups', { on }),
   startupProblems: () => invoke<string[]>('startup_problems'),
+  songIds: (sort: SongSort, desc: boolean) => invoke<number[]>('song_ids', { sort, desc }),
   setFavourite: (ids: number[], on: boolean) => invoke<null>('set_favourite', { ids, on }),
   trash: (ids: number[]) => invoke<TrashItem[]>('trash', { ids }),
   trashItems: () => invoke<TrashItem[]>('trash_items'),

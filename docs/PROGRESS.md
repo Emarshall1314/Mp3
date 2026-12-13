@@ -896,6 +896,26 @@ with AI → Repair without AI → Repair with AI.
       app's capability grants it. This also un-breaks the wake word's "heard" event and the live
       transcript and mic level while listening.
 
+### Artist pictures, choosing several, Album of the Day (2026-12-13)
+Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
+- [x] **Artist pictures**: found online (Deezer search, same name first, with follower counts),
+      one of their covers, or your own image; or back to the latest cover. Several artists at
+      once: each gets its same-named Deezer artist's picture, with progress; misses are listed.
+      Stored per artist in the library (migration 9, `artist_art`); files untouched.
+- [x] **Choosing several** in Songs, Albums and Artists (Ctrl/⌘-click, Shift-click, Ctrl/⌘-A, or
+      **Select** for touch), with a bar: Edit Info… on all their songs at once (the multi-song
+      editor), Play, Play Next, Add to Playlist…, Favourite, Move to Trash; artists also Change
+      Picture…. Artist pages gained **Picture…** and **Edit Info…**; artists a right-click menu.
+- [x] **Album of the Day** on Home (opt-in): seeds from recent plays and the library, Deezer's
+      related artists scored across seeds, a weighted daily draw, one day in four a step further
+      out; the most followed studio album not in the library and never suggested before; why,
+      Another, Not for Me, Listen on Deezer, earlier days.
+- Tests on Deezer answers recorded 2026-12-13 (`core/repair/tests/discover.rs`, and end to end
+  in `core/api/tests/discover.rs`). Seen in a browser preview at desktop and phone widths; not
+  yet on the phone or desktop app.
+- Not yet: artist pictures don't sync between devices; Album of the Day can't play the album
+  (it isn't in the library), only open it on deezer.com.
+
 ### Next
 1. **Owner tests**:
    - `docs/demos/Android.md` on the phone (decides whether Tauri stays the Android approach).

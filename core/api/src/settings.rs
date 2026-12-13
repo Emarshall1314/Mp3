@@ -34,6 +34,9 @@ pub struct Settings {
     pub voice: crate::voice::VoiceSettings,
     /// Library Repair: the style guide and auto-apply.
     pub repair: crate::repair::RepairSettings,
+    /// Album of the Day (sends a few library artist names to Deezer once a day). Off until the
+    /// owner turns it on.
+    pub discover: bool,
 }
 
 /// Auto-mix settings on this device (docs/AUTO_MIXES.md §5).
@@ -104,6 +107,7 @@ impl Default for Settings {
             ai: cadenza_ai::AiSettings::default(),
             voice: crate::voice::VoiceSettings::default(),
             repair: crate::repair::RepairSettings::default(),
+            discover: false,
         }
     }
 }

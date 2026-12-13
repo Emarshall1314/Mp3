@@ -319,6 +319,16 @@ const MIGRATIONS: &[&str] = &[
         PRIMARY KEY (mix_id, audio_hash)
     ) WITHOUT ROWID;
     "#,
+    // 9: artist pictures the owner chose (found online, one of their covers, or their own
+    // image). Without one, an artist shows their latest cover.
+    r#"
+    CREATE TABLE artist_art (
+        name TEXT NOT NULL PRIMARY KEY COLLATE NOCASE,
+        art_hash TEXT NOT NULL,
+        source TEXT NOT NULL,
+        set_at INTEGER NOT NULL
+    ) WITHOUT ROWID;
+    "#,
 ];
 
 pub(crate) struct Db {

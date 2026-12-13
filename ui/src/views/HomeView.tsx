@@ -8,6 +8,7 @@ import { useLook } from '../hooks/useAppearance';
 import { SHELF_LABELS } from '../theme/layout';
 import { RediscoverShelf } from './Rediscover';
 import { YourMixesShelf } from './Mixes';
+import { AlbumOfTheDay } from './AlbumOfTheDay';
 
 /// Home: shelves of what you've been listening to and what's new. Shelves without albums are
 /// left out rather than shown empty.
@@ -30,6 +31,7 @@ export function HomeView() {
       <header className="view-header">
         <h1>Home</h1>
       </header>
+      <AlbumOfTheDay />
       {shelves.map((id) =>
         id === 'rediscover' ? (
           <RediscoverShelf key={id} />

@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import { History, Play, Shuffle, X } from 'lucide-react';
+import { Check, History, ImageIcon, Pencil, Play, Shuffle, X } from 'lucide-react';
+import { artistMenu, artistTrackIds, menuHandler } from '../actions';
+import {
+  type BarAction,
+  SelectButton,
+  SelectionBar,
+  songActions,
+} from '../components/SelectionBar';
+import { useSelection } from '../hooks/useSelection';
 import { api } from '../api';
 import { attempt, useStore } from '../store';
 import type { ArtistPage, ArtistRow, ReleaseSection } from '../types';
@@ -27,6 +35,16 @@ export function ArtistsView({ selected }: { selected?: string }) {
   );
   const available = useMemo(() => new Set(lettered.flatMap((x) => x.letters)), [lettered]);
   const shown = letter ? lettered.filter((x) => x.letters.includes(letter)) : lettered;
+  const chosen = useSelection(shown.length, `${letter}-${libraryVersion}`);
+  const chosenNames = () => chosen.indexes().flatMap((i) => (shown[i] ? [shown[i].a.name] : []));
+  const chosenWhat = () =>
+    chosen.size === 1 ? 'the artist’s songs' : `${chosen.size} artists’ songs`;
+  const actions: BarAction[] = [...songActions(() => artistTrackIds(chosenNames()), chosenWhat)];
+  actions.splice(1, 0, {
+    label: 'Change Picture…',
+    icon: <ImageIcon size={14} aria-hidden />,
+    run: () => useStore.getState().openArtistPicture(chosenNames()),
+  });
 
   if (artists && artists.length === 0) return <EmptyLibrary />;
   if (selected !== undefined)
@@ -48,15 +66,29 @@ export function ArtistsView({ selected }: { selected?: string }) {
             {letter} · {shown.length} <X size={14} aria-hidden />
           </button>
         )}
+        <div className="view-controls">
+          <SelectButton selection={chosen} />
+        </div>
       </header>
       <ul className="artist-grid scroll" aria-label="Artists">
-        {shown.map(({ a }) => (
+        {shown.map(({ a }, i) => (
           <li key={a.name}>
             <button
-              className="artist-card"
-              onClick={() => navigate({ name: 'artist', artist: a.name })}
+              className={`artist-card ${chosen.has(i) ? 'chosen' : ''}`}
+              aria-pressed={chosen.mode || chosen.size > 0 ? chosen.has(i) : undefined}
+              onClick={(e) => {
+                if (!chosen.click(i, e)) navigate({ name: 'artist', artist: a.name });
+              }}
+              onContextMenu={menuHandler(() => artistMenu(a.name))}
             >
-              <Artwork hash={a.artHash} size={140} alt="" className="round" />
+              <span className="artist-card-art">
+                <Artwork hash={a.artHash} size={140} alt="" className="round" />
+                {chosen.has(i) && (
+                  <span className="chosen-mark" aria-hidden>
+                    <Check size={16} strokeWidth={3} />
+                  </span>
+                )}
+              </span>
               <span>{a.name || 'Unknown Artist'}</span>
               <span className="subtitle">
                 {a.albumCount} {a.albumCount === 1 ? 'album' : 'albums'}
@@ -65,6 +97,7 @@ export function ArtistsView({ selected }: { selected?: string }) {
           </li>
         ))}
       </ul>
+      <SelectionBar selection={chosen} noun="artists" count={shown.length} actions={actions} />
       {artists && artists.length > 12 && (
         <AlphabetIndex available={available} value={letter} onChange={setLetter} />
       )}
@@ -142,6 +175,25 @@ function ArtistDetail({ name }: { name: string }) {
               }
             >
               <History size={14} aria-hidden /> Career Retrospective
+            </button>
+            <button
+              className="pill"
+              title="A photo found online, one of their covers, or your own image"
+              onClick={() => useStore.getState().openArtistPicture([name])}
+            >
+              <ImageIcon size={14} aria-hidden /> Picture…
+            </button>
+            <button
+              className="pill"
+              disabled={!own.length}
+              title="Edit the tags of all their songs together"
+              onClick={() =>
+                void attempt(artistTrackIds([name])).then(
+                  (ids) => ids && useStore.getState().openSongInfo(ids),
+                )
+              }
+            >
+              <Pencil size={14} aria-hidden /> Edit Info…
             </button>
           </div>
         </div>

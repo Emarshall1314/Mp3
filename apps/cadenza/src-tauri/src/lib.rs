@@ -288,6 +288,55 @@ fn repair_verify(app: App<'_>, made_at: u64) -> Res<cadenza_api::RepairReport> {
 }
 
 #[tauri::command(async)]
+fn artist_photo_search(app: App<'_>, name: String) -> Res<Vec<cadenza_api::ArtistPhoto>> {
+    app.artist_photo_search(&name).map_err(e)
+}
+
+#[tauri::command(async)]
+fn set_artist_photo(app: App<'_>, names: Vec<String>, url: String) -> Res<String> {
+    app.set_artist_photo(&names, &url).map_err(e)
+}
+
+#[tauri::command(async)]
+fn find_artist_photo(app: App<'_>, name: String) -> Res<bool> {
+    app.find_artist_photo(&name).map_err(e)
+}
+
+#[tauri::command(async)]
+fn set_artist_art(app: App<'_>, names: Vec<String>, hash: String, source: String) -> Res<()> {
+    app.set_artist_art(&names, &hash, &source).map_err(e)
+}
+
+#[tauri::command(async)]
+fn reset_artist_art(app: App<'_>, names: Vec<String>) -> Res<()> {
+    app.reset_artist_art(&names).map_err(e)
+}
+
+#[tauri::command(async)]
+fn album_of_the_day(app: App<'_>, day: String) -> Res<Option<cadenza_api::DailyAlbum>> {
+    app.album_of_the_day(&day).map_err(e)
+}
+
+#[tauri::command(async)]
+fn another_album(
+    app: App<'_>,
+    day: String,
+    not_for_me: bool,
+) -> Res<Option<cadenza_api::DailyAlbum>> {
+    app.another_album(&day, not_for_me).map_err(e)
+}
+
+#[tauri::command(async)]
+fn discover_history(app: App<'_>) -> Vec<cadenza_api::DailyAlbum> {
+    app.discover_history()
+}
+
+#[tauri::command(async)]
+fn set_discover(app: App<'_>, on: bool) -> Res<()> {
+    app.set_discover(on).map_err(e)
+}
+
+#[tauri::command(async)]
 fn repair_undo(app: App<'_>, made_at: u64) -> Res<i64> {
     app.repair_undo(made_at).map_err(e)
 }
@@ -447,6 +496,11 @@ fn features_status(app: App<'_>) -> cadenza_api::FeatureStatus {
 #[tauri::command(async)]
 fn play_album(app: App<'_>, album_id: i64, start: usize, shuffle: bool) -> Res<()> {
     app.play_album(album_id, start, shuffle).map_err(e)
+}
+
+#[tauri::command(async)]
+fn song_ids(app: App<'_>, sort: SongSort, desc: bool) -> Res<Vec<i64>> {
+    app.song_ids(sort, desc).map_err(e)
 }
 
 #[tauri::command(async)]
@@ -1185,6 +1239,7 @@ fn global_shortcut_plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
 pub fn run() {
     let result = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
         .plugin(global_shortcut_plugin())
         .plugin(tauri_plugin_cadenza_android::init())
         .register_asynchronous_uri_scheme_protocol("cadenza", |ctx, request, responder| {
@@ -1280,6 +1335,16 @@ pub fn run() {
             repair_genres,
             repair_verify,
             repair_undo,
+            artist_photo_search,
+            song_ids,
+            set_artist_photo,
+            find_artist_photo,
+            set_artist_art,
+            reset_artist_art,
+            album_of_the_day,
+            another_album,
+            discover_history,
+            set_discover,
             repair_inbox,
             set_acoustid_key,
             remote_play_on,

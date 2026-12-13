@@ -1,6 +1,6 @@
 //! Composite pages: an artist's page, Home and the column browser.
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::Serialize;
 
 use crate::{ALBUM_COLUMNS, AlbumRow, Library, Result, TRACK_COLUMNS, TRACK_FROM, TrackRow};
@@ -29,13 +29,28 @@ pub struct ReleaseSection {
 #[serde(rename_all = "camelCase")]
 pub struct ArtistPage {
     pub name: String,
-    /// Artwork of the artist's most recent release.
+    /// The picture the owner chose for the artist, else their most recent release's cover.
     pub art_hash: Option<String>,
+    /// Where the chosen picture came from ("online", "cover", "file"); `None` when automatic.
+    pub art_source: Option<String>,
     /// Most played songs (played at least once), up to ten.
     pub top_songs: Vec<TrackRow>,
     pub sections: Vec<ReleaseSection>,
     /// Other artists' albums with songs by this artist.
     pub appears_on: Vec<AlbumRow>,
+}
+
+/// What Album of the Day starts from: who's been played lately and what the library holds.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct DiscoverBasis {
+    /// Album artists by plays since the cut-off, most first.
+    pub recent: Vec<(String, i64)>,
+    /// Album artists by album count, most first.
+    pub by_albums: Vec<(String, i64)>,
+    /// Every album artist and song artist.
+    pub artists: Vec<String>,
+    /// (album artist, title) of every album.
+    pub albums: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -91,7 +106,17 @@ impl Library {
             let own: Vec<(AlbumRow, Option<String>)> = s
                 .query_map([&name], |r| Ok((album_row(r)?, r.get(11)?)))?
                 .collect::<rusqlite::Result<_>>()?;
-            let art_hash = own.iter().find_map(|(a, _)| a.art_hash.clone());
+            let chosen: Option<(String, String)> = c
+                .query_row(
+                    "SELECT art_hash, source FROM artist_art WHERE name = ?",
+                    [&name],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            let (art_hash, art_source) = match chosen {
+                Some((hash, source)) => (Some(hash), Some(source)),
+                None => (own.iter().find_map(|(a, _)| a.art_hash.clone()), None),
+            };
             let sections = SECTIONS
                 .iter()
                 .map(|kind| ReleaseSection {
@@ -128,10 +153,74 @@ impl Library {
             Ok(ArtistPage {
                 name,
                 art_hash,
+                art_source,
                 top_songs,
                 sections,
                 appears_on,
             })
+        })
+    }
+
+    /// Uses `hash` (already in the artwork cache) as these artists' picture.
+    pub fn set_artist_art(&self, names: &[String], hash: &str, source: &str) -> Result<()> {
+        let names = names.to_vec();
+        let (hash, source) = (hash.to_owned(), source.to_owned());
+        let at = crate::db::now();
+        self.db.write(move |tx| {
+            let mut s = tx.prepare_cached(
+                "INSERT INTO artist_art(name, art_hash, source, set_at) VALUES (?, ?, ?, ?)
+                 ON CONFLICT(name) DO UPDATE SET art_hash = excluded.art_hash,
+                    source = excluded.source, set_at = excluded.set_at",
+            )?;
+            for n in &names {
+                s.execute(params![n, hash, source, at])?;
+            }
+            Ok(())
+        })
+    }
+
+    /// See [`DiscoverBasis`]; `since` in seconds since 1970.
+    pub fn discover_basis(&self, since: i64) -> Result<DiscoverBasis> {
+        self.db.read(move |c| {
+            let pairs = |sql: &str, p: &[&dyn rusqlite::ToSql]| -> Result<Vec<(String, i64)>> {
+                let mut s = c.prepare(sql)?;
+                let rows = s.query_map(p, |r| Ok((r.get(0)?, r.get(1)?)))?;
+                Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+            };
+            let recent = pairs(
+                "SELECT t.albumartist, COUNT(*) n FROM play_events e JOIN tracks t ON t.uid = e.track_uid
+                 WHERE e.at >= ? AND t.albumartist <> '' AND t.compilation = 0
+                 GROUP BY t.albumartist COLLATE NOCASE ORDER BY n DESC LIMIT 40",
+                &[&since],
+            )?;
+            let by_albums = pairs(
+                "SELECT albumartist, COUNT(*) n FROM albums WHERE albumartist <> '' AND compilation = 0
+                 GROUP BY albumartist COLLATE NOCASE ORDER BY n DESC LIMIT 200",
+                &[],
+            )?;
+            let mut s = c.prepare(
+                "SELECT albumartist FROM albums UNION SELECT value FROM tags WHERE field = 'artist'",
+            )?;
+            let artists = s
+                .query_map([], |r| r.get(0))?
+                .collect::<rusqlite::Result<Vec<String>>>()?;
+            let mut s = c.prepare("SELECT albumartist, title FROM albums")?;
+            let albums = s
+                .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<Vec<(String, String)>>>()?;
+            Ok(DiscoverBasis { recent, by_albums, artists, albums })
+        })
+    }
+
+    /// Back to showing these artists' latest cover.
+    pub fn clear_artist_art(&self, names: &[String]) -> Result<()> {
+        let names = names.to_vec();
+        self.db.write(move |tx| {
+            let mut s = tx.prepare_cached("DELETE FROM artist_art WHERE name = ?")?;
+            for n in &names {
+                s.execute([n])?;
+            }
+            Ok(())
         })
     }
 

@@ -6,6 +6,8 @@ pub mod acoustid;
 pub mod ai;
 pub mod artwork;
 pub mod checks;
+pub mod deezer;
+pub mod discover;
 pub mod genre;
 pub mod model;
 pub mod musicbrainz;

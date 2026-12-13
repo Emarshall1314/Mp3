@@ -9,6 +9,14 @@
     "cadenza-android:allow-registerListener",
     "cadenza-android:allow-removeListener",
     "dialog:allow-open",
-    "dialog:allow-save"
+    "dialog:allow-save",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        {
+          "url": "https://www.deezer.com/*"
+        }
+      ]
+    }
   ]
 }

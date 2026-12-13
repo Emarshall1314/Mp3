@@ -21,6 +21,8 @@ import { DENSITY } from '../theme/look';
 import { QualityBadge } from '../components/QualityBadge';
 import { usePhone } from '../hooks/usePhone';
 import { Select } from '../components/Select';
+import { SelectButton, SelectionBar, songActions } from '../components/SelectionBar';
+import { useSelection } from '../hooks/useSelection';
 
 const PAGE = 200;
 
@@ -173,6 +175,12 @@ export function SongsView() {
   // Grouped lists are sorted by their group (albums keep disc and track order within).
   const sortBy: SongSort = grouping === 'none' ? sort : grouping;
   const descending = grouping === 'none' ? desc : false;
+  const chosen = useSelection(count ?? 0, `${sortBy}-${descending}-${libraryVersion}`);
+  const chosenIds = async () => {
+    const all = await api.songIds(sortBy, descending);
+    return chosen.indexes().flatMap((i) => (all[i] === undefined ? [] : [all[i]]));
+  };
+  const chosenWhat = () => (chosen.size === 1 ? 'the song' : `${chosen.size} songs`);
   const density = DENSITY[useLook((s) => s.look.density)].row;
   const ROW = phone ? Math.max(56, density) : density;
 
@@ -297,6 +305,7 @@ export function SongsView() {
           >
             <Shuffle size={14} aria-hidden /> Shuffle All
           </button>
+          <SelectButton selection={chosen} />
         </div>
       </header>
       <div
@@ -347,13 +356,23 @@ export function SongsView() {
                   key={it.key}
                   role="row"
                   aria-rowindex={it.index + 1}
-                  aria-selected={selected === it.index}
+                  aria-selected={chosen.has(it.index) || selected === it.index}
                   tabIndex={it.index === tabRow ? 0 : -1}
-                  className={`song-row ${it.index % 2 ? 'odd' : ''} ${t && t.id === playingId ? 'playing' : ''} ${selected === it.index ? 'selected' : ''} ${starts ? 'group-start' : ''}`}
+                  className={`song-row ${it.index % 2 ? 'odd' : ''} ${t && t.id === playingId ? 'playing' : ''} ${chosen.has(it.index) || (selected === it.index && chosen.size === 0) ? 'selected' : ''} ${starts ? 'group-start' : ''}`}
                   style={{ transform: `translateY(${it.start}px)`, height: it.size }}
                   data-headed={phone && starts ? '' : undefined}
-                  // On a phone a tap plays, as in every phone music app.
-                  onClick={() => (phone ? play(it.index) : setSelected(it.index))}
+                  // On a phone a tap plays, as in every phone music app (unless choosing).
+                  onClick={(e) => {
+                    if (chosen.click(it.index, e)) {
+                      setSelected(it.index);
+                      return;
+                    }
+                    if (phone) play(it.index);
+                    else {
+                      setSelected(it.index);
+                      chosen.clear();
+                    }
+                  }}
                   onDoubleClick={() => play(it.index)}
                   onKeyDown={(e) => onRowKey(e, it.index)}
                   onContextMenu={t ? menuHandler(() => trackMenu(t)) : undefined}
@@ -394,6 +413,12 @@ export function SongsView() {
           </div>
         </div>
       </div>
+      <SelectionBar
+        selection={chosen}
+        noun="songs"
+        count={count ?? 0}
+        actions={songActions(chosenIds, chosenWhat)}
+      />
       {letters.length > 1 && (count ?? 0) > 40 && (
         <AlphabetIndex
           live

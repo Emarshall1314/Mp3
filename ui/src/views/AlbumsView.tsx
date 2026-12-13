@@ -4,6 +4,8 @@ import { useStore } from '../store';
 import type { AlbumSort, LetterStart } from '../types';
 import { AlphabetIndex } from '../components/AlphabetIndex';
 import { AlbumGrid, DESKTOP_SIZES, PHONE_COLUMNS } from './AlbumGrid';
+import { SelectButton, SelectionBar, songActions } from '../components/SelectionBar';
+import { SelectionContext, useSelection } from '../hooks/useSelection';
 import { EmptyLibrary } from './EmptyLibrary';
 import { GridZoom } from '../components/GridZoom';
 import { usePhone } from '../hooks/usePhone';
@@ -67,6 +69,24 @@ export function AlbumsView({ recent = false }: { recent?: boolean }) {
     [sort, recent],
   );
 
+  const shown = count === null ? 0 : recent ? Math.min(count, 300) : count;
+  const chosen = useSelection(shown, `${sort}-${recent}-${libraryVersion}`);
+  const chosenAlbums = async () => {
+    const at = chosen.indexes();
+    const from = at[0] ?? 0;
+    const rows = await load(from, (at.at(-1) ?? 0) - from + 1);
+    return at.flatMap((i) => {
+      const a = rows[i - from];
+      return a ? [a] : [];
+    });
+  };
+  const chosenIds = async () => {
+    const albums = await chosenAlbums();
+    const details = await Promise.all(albums.map((a) => api.album(a.id)));
+    return details.flatMap((d) => d.tracks.map((t) => t.id));
+  };
+  const chosenWhat = () => (chosen.size === 1 ? 'the album' : `${chosen.size} albums`);
+
   if (count === 0) return <EmptyLibrary />;
   return (
     <section className="view has-index">
@@ -93,18 +113,27 @@ export function AlbumsView({ recent = false }: { recent?: boolean }) {
             </label>
           )}
           <GridZoom value={zoom} levels={levels} onChange={setZoom} />
+          <SelectButton selection={chosen} />
         </div>
       </header>
       {count !== null && (
-        <AlbumGrid
-          count={recent ? Math.min(count, 300) : count}
-          load={load}
-          zoom={zoom}
-          onZoom={(step) => setZoom(zoom + step)}
-          resetKey={`${sort}-${recent}-${libraryVersion}`}
-          jump={jump}
-        />
+        <SelectionContext.Provider value={chosen}>
+          <AlbumGrid
+            count={shown}
+            load={load}
+            zoom={zoom}
+            onZoom={(step) => setZoom(zoom + step)}
+            resetKey={`${sort}-${recent}-${libraryVersion}`}
+            jump={jump}
+          />
+        </SelectionContext.Provider>
       )}
+      <SelectionBar
+        selection={chosen}
+        noun="albums"
+        count={shown}
+        actions={songActions(chosenIds, chosenWhat)}
+      />
       {letters.length > 1 && (count ?? 0) > 24 && (
         <AlphabetIndex
           live

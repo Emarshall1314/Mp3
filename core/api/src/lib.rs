@@ -6,6 +6,7 @@
 //! is needed.
 
 mod ai;
+mod discover;
 mod edit;
 mod features;
 mod keys;
@@ -53,6 +54,7 @@ pub use cadenza_repair::{
     Finding as RepairFinding, Source as RepairSource, Style as RepairStyle,
 };
 pub use cadenza_voice::{Choice as VoiceChoice, Field as VoiceField, Intent as VoiceIntent};
+pub use discover::{ArtistPhoto, DailyAlbum};
 pub use edit::{
     EditFailure, EditReport, EditStatus, LegacyFix, PictureEdit, PictureInfo, PictureRef,
     RenamePlan, TrackEdit, TrackTags,
@@ -260,6 +262,7 @@ pub struct Cadenza {
     voice: voice::VoiceCache,
     timers: Arc<timers::Timers>,
     repair: repair::RepairState,
+    discover: discover::DiscoverState,
     /// What went wrong while starting (settings that couldn't be read), for the UI to say.
     startup_problems: Vec<String>,
     _watcher: Mutex<Option<watch::Watcher>>,
@@ -420,6 +423,7 @@ impl Cadenza {
             keys,
             voice: voice::VoiceCache::default(),
             repair: repair::RepairState::new(data_dir),
+            discover: discover::DiscoverState::new(data_dir),
             timers,
             engine,
             settings: store,
@@ -689,6 +693,11 @@ impl Cadenza {
     ) -> Result<()> {
         let ids = self.library.song_ids(sort, desc)?;
         self.play_tracks(&ids, index, shuffle)
+    }
+
+    /// Every song's id in this order (for acting on rows chosen by position).
+    pub fn song_ids(&self, sort: SongSort, desc: bool) -> Result<Vec<i64>> {
+        Ok(self.library.song_ids(sort, desc)?)
     }
 
     pub fn play_next(&self, ids: &[i64]) -> Result<()> {

@@ -51,6 +51,8 @@ export interface ReleaseSection {
 export interface ArtistPage {
   name: string;
   artHash: string | null;
+  /// Where a chosen picture came from; null when it's the latest cover.
+  artSource: 'online' | 'cover' | 'file' | null;
   topSongs: TrackRow[];
   sections: ReleaseSection[];
   appearsOn: AlbumRow[];
@@ -493,6 +495,36 @@ export interface Settings {
   crossfadeS: number;
   appearance: Appearance;
   tagBackups: boolean;
+  /// Album of the Day (sends a few artist names to Deezer once a day).
+  discover?: boolean;
+}
+
+/// A picture Deezer has for an artist.
+export interface ArtistPhoto {
+  name: string;
+  fans: number;
+  albums: number;
+  exact: boolean;
+  /// A small data: URL.
+  preview: string;
+  url: string;
+}
+
+export interface DailyAlbum {
+  day: string;
+  albumId: number;
+  title: string;
+  artist: string;
+  artistId: number;
+  year: number | null;
+  link: string;
+  coverUrl: string;
+  because: string[];
+  recent: boolean;
+  via: string | null;
+  reason: string;
+  coverHash: string | null;
+  attempt: number;
 }
 
 export type Theme = 'auto' | 'light' | 'dark';

@@ -31,7 +31,7 @@ pub use history::{EditBatch, EditChange};
 pub use import::ImportReport;
 pub use lyrics::{LyricLine, Lyrics};
 pub use mixes::{EditionDetail, EditionSummary, EditionTrack, Exclusion, NewEdition};
-pub use pages::{ArtistPage, Browse, BrowseItem, Home, ReleaseSection};
+pub use pages::{ArtistPage, Browse, BrowseItem, DiscoverBasis, Home, ReleaseSection};
 pub use playlists::{Playlist, PlaylistDetail, PlaylistItem};
 pub use rediscover::Rediscover;
 pub use scan::{ScanPhase, ScanProgress, ScanReport};
@@ -569,7 +569,8 @@ impl Library {
     pub fn artists(&self) -> Result<Vec<ArtistRow>> {
         self.db.read(|c| {
             let mut s = c.prepare_cached(
-                "SELECT albumartist, COUNT(*), MAX(art_hash) FROM albums GROUP BY albumartist COLLATE NOCASE
+                "SELECT albumartist, COUNT(*), COALESCE((SELECT x.art_hash FROM artist_art x WHERE x.name = albumartist), MAX(art_hash))
+                 FROM albums GROUP BY albumartist COLLATE NOCASE
                  ORDER BY MIN(sort_artist)",
             )?;
             let rows = s.query_map([], |r| Ok(ArtistRow { name: r.get(0)?, album_count: r.get(1)?, art_hash: r.get(2)? }))?;
@@ -646,7 +647,8 @@ impl Library {
                 let cond = vec!["albumartist LIKE ?"; plain.len()].join(" AND ");
                 artists = c
                     .prepare(&format!(
-                        "SELECT albumartist, COUNT(*), MAX(art_hash) FROM albums WHERE {cond}
+                        "SELECT albumartist, COUNT(*), COALESCE((SELECT x.art_hash FROM artist_art x WHERE x.name = albumartist), MAX(art_hash))
+                         FROM albums WHERE {cond}
                          GROUP BY albumartist COLLATE NOCASE ORDER BY MIN(sort_artist) LIMIT 12"
                     ))?
                     .query_map(params_from_iter(likes.iter()), |r| {

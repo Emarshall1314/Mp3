@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { Play } from 'lucide-react';
+import { Check, Play } from 'lucide-react';
 import { api } from '../api';
 import { albumMenu, menuHandler } from '../actions';
 import { attempt, useStore } from '../store';
 import type { AlbumRow } from '../types';
 import { Artwork } from '../components/Artwork';
 import { usePhone } from '../hooks/usePhone';
+import { useGridSelection } from '../hooks/useSelection';
 
 const PAGE = 120;
 
@@ -218,15 +219,33 @@ export function AlbumCard({
 }) {
   const navigate = useStore((s) => s.navigate);
   const items = useMemo(() => () => albumMenu(album), [album]);
+  const selection = useGridSelection();
+  const choosing = selection !== null && index !== undefined;
+  const chosen = choosing && selection.has(index);
+  // In a grid that chooses, a choosing click (Ctrl/⌘, Shift, or Select mode) chooses.
+  const open = (e: React.MouseEvent, to: () => void) => {
+    if (choosing && selection.click(index, e)) return;
+    to();
+  };
   return (
-    <div className="album-card" style={{ width: size }} onContextMenu={menuHandler(items)}>
+    <div
+      className={`album-card ${chosen ? 'chosen' : ''}`}
+      style={{ width: size }}
+      onContextMenu={menuHandler(items)}
+    >
       <button
         className="album-art-button"
         data-index={index}
-        onClick={() => navigate({ name: 'album', id: album.id })}
+        onClick={(e) => open(e, () => navigate({ name: 'album', id: album.id }))}
         aria-label={`${album.title} by ${album.albumartist}`}
+        aria-pressed={choosing && (selection.mode || selection.size > 0) ? chosen : undefined}
       >
         <Artwork hash={album.artHash} size={size} alt="" />
+        {chosen && (
+          <span className="chosen-mark" aria-hidden>
+            <Check size={16} strokeWidth={3} />
+          </span>
+        )}
       </button>
       <button
         className="play-overlay"
@@ -241,7 +260,7 @@ export function AlbumCard({
       <button
         className="link title"
         tabIndex={-1}
-        onClick={() => navigate({ name: 'album', id: album.id })}
+        onClick={(e) => open(e, () => navigate({ name: 'album', id: album.id }))}
       >
         {album.title || 'Unknown Album'}
       </button>

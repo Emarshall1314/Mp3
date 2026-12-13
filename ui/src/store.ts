@@ -127,6 +127,10 @@ interface Store {
   songInfo: number[] | null;
   openSongInfo: (ids: number[]) => void;
   closeSongInfo: () => void;
+  /// The artist picture chooser, for these artists.
+  artistPicture: string[] | null;
+  openArtistPicture: (names: string[]) => void;
+  closeArtistPicture: () => void;
   /// Tag writing in progress, and the last finished batch with failures (shown until dismissed).
   edit: EditStatus | null;
   setEdit: (s: EditStatus) => void;
@@ -235,6 +239,9 @@ export const useStore = create<Store>((set, get) => ({
   songInfo: null,
   openSongInfo: (ids) => set({ songInfo: ids.length ? ids : null, menu: null }),
   closeSongInfo: () => set({ songInfo: null }),
+  artistPicture: null,
+  openArtistPicture: (names) => set({ artistPicture: names.length ? names : null, menu: null }),
+  closeArtistPicture: () => set({ artistPicture: null }),
   edit: null,
   setEdit: (edit) => set({ edit }),
   editFailures: null,
