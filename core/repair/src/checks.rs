@@ -103,11 +103,6 @@ pub fn scan(albums: &[Album], style: &Style) -> Vec<Finding> {
     let from = out.len();
     artist_variants(&work, style, &mut out);
     apply(&mut work, &out[from..]);
-    if style.full_composer_names {
-        let from = out.len();
-        composer_variants(&work, &mut out);
-        apply(&mut work, &out[from..]);
-    }
     let from = out.len();
     soundtracks(&work, style, &mut out);
     apply(&mut work, &out[from..]);
@@ -999,62 +994,6 @@ fn split_albums(albums: &[Album], out: &mut Vec<Finding>) {
                     changes,
                 ));
             }
-        }
-    }
-}
-
-/// A composer named by surname alone ("Beethoven") where the library has exactly one fuller
-/// name ending the same way ("Ludwig van Beethoven"). Two candidates (Johann Strauss I and II
-/// both as "… Strauss") leave it alone.
-fn composer_variants(albums: &[Album], out: &mut Vec<Finding>) {
-    let mut names: BTreeSet<&str> = BTreeSet::new();
-    for t in albums.iter().flat_map(|a| a.tracks.iter()) {
-        if let Some(c) = t.fields.get("composer") {
-            names.extend(
-                c.iter()
-                    .map(String::as_str)
-                    .filter(|s| !s.trim().is_empty()),
-            );
-        }
-    }
-    let fuller = |short: &str| -> Option<&str> {
-        let mut found = names.iter().filter(|f| text::shorter_name_of(short, f));
-        let one = found.next()?;
-        found.next().is_none().then_some(*one)
-    };
-    for a in albums {
-        let mut changes = Vec::new();
-        let mut why = BTreeSet::new();
-        for t in &a.tracks {
-            let Some(values) = t.fields.get("composer") else {
-                continue;
-            };
-            let fixed: Vec<String> = values
-                .iter()
-                .map(|v| match fuller(v) {
-                    Some(f) => {
-                        why.insert(format!("“{v}” → “{f}”"));
-                        f.to_owned()
-                    }
-                    None => v.clone(),
-                })
-                .collect();
-            if &fixed != values {
-                changes.push(change(t, "composer", fixed));
-            }
-        }
-        if !changes.is_empty() {
-            out.push(finding(
-                a,
-                Check::ComposerVariant,
-                Confidence::Medium,
-                Source::Library,
-                format!(
-                    "The composer's full name as written elsewhere in the library: {}",
-                    why.into_iter().collect::<Vec<_>>().join(", ")
-                ),
-                changes,
-            ));
         }
     }
 }

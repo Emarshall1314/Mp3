@@ -44,9 +44,6 @@ pub struct Style {
     /// Classical: once the work is in its own field, the title holds only the movement
     /// ("I. Allegro con brio"); otherwise "Work: Movement".
     pub movement_titles: bool,
-    /// Classical: one spelling per composer ("Beethoven" → "Ludwig van Beethoven" where the
-    /// fuller name is in the library).
-    pub full_composer_names: bool,
 }
 
 impl Default for Style {
@@ -68,7 +65,6 @@ impl Default for Style {
             case_exceptions: Vec::new(),
             classical_works: true,
             movement_titles: false,
-            full_composer_names: true,
         }
     }
 }

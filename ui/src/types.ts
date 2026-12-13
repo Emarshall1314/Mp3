@@ -1036,7 +1036,6 @@ export interface RepairStyle {
   sortThe: boolean;
   classicalWorks: boolean;
   movementTitles: boolean;
-  fullComposerNames: boolean;
   titleCase: boolean;
   caseExceptions: string[];
 }

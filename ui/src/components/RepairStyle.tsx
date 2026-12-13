@@ -79,10 +79,6 @@ export function StyleGuide({
             'movementTitles',
             'Classical: titles hold only the movement (“I. Allegro”); off: “Work: Movement”',
           )}
-          {check(
-            'fullComposerNames',
-            'Classical: one spelling per composer (“Beethoven” → “Ludwig van Beethoven”)',
-          )}
           <label className="field-row">
             <span>Keep these words as written</span>
             <input

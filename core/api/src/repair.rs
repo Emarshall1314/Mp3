@@ -221,6 +221,27 @@ impl std::fmt::Debug for RepairState {
     }
 }
 
+/// Composer "spellings" guessed from other albums (an old local check that took a whole
+/// credit list from one album for another) are set aside if still undecided: composers now
+/// come only from MusicBrainz.
+fn set_aside_composer_guesses(mut report: RepairReport) -> RepairReport {
+    for (i, f) in report.findings.iter().enumerate() {
+        if f.check == cadenza_repair::Check::ComposerVariant && !report.outcomes.contains_key(&i) {
+            report.outcomes.insert(
+                i,
+                Outcome {
+                    state: OutcomeState::Dismissed,
+                    batch: 0,
+                    done: 0,
+                    total: songs(f).len(),
+                    note: Some("Composers now come only from MusicBrainz".into()),
+                },
+            );
+        }
+    }
+    report
+}
+
 impl RepairState {
     pub(crate) fn new(data_dir: &std::path::Path) -> RepairState {
         let file = data_dir.join("repair-report.json");
@@ -231,7 +252,8 @@ impl RepairState {
             .unwrap_or_default();
         let report = std::fs::read(&file)
             .ok()
-            .and_then(|b| serde_json::from_slice(&b).ok());
+            .and_then(|b| serde_json::from_slice::<RepairReport>(&b).ok())
+            .map(set_aside_composer_guesses);
         RepairState {
             report: Mutex::new(report),
             file,
@@ -1571,4 +1593,62 @@ fn holds(file: &crate::edit::TrackTags, field: &str, want: &[String]) -> bool {
         return num(&has) == num(&want);
     }
     has == want
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cadenza_repair::{Change, Check, Source};
+
+    fn finding(check: Check) -> Finding {
+        Finding {
+            album_id: 1,
+            check,
+            confidence: Confidence::Medium,
+            source: Source::Library,
+            reason: String::new(),
+            changes: vec![Change {
+                track_id: 7,
+                field: "composer".into(),
+                before: vec!["A. Young".into()],
+                after: vec!["Drake, Shawn Carter & A. Young".into()],
+            }],
+            tracks: vec![7],
+        }
+    }
+
+    #[test]
+    fn saved_composer_guesses_are_set_aside() {
+        let mut report = RepairReport {
+            made_at: 1,
+            albums: 1,
+            tracks: 1,
+            findings: vec![
+                finding(Check::ComposerVariant),
+                finding(Check::ComposerVariant),
+                finding(Check::Genre),
+            ],
+            album_titles: BTreeMap::new(),
+            applied: Vec::new(),
+            identified: Vec::new(),
+            tidied: Vec::new(),
+            genres_checked: Vec::new(),
+            outcomes: BTreeMap::new(),
+        };
+        // One was already approved and written: left as it is.
+        report.outcomes.insert(
+            1,
+            Outcome {
+                state: OutcomeState::Applied,
+                batch: 3,
+                done: 1,
+                total: 1,
+                note: None,
+            },
+        );
+        let r = set_aside_composer_guesses(report);
+        assert_eq!(r.outcomes[&0].state, OutcomeState::Dismissed);
+        assert_eq!(r.outcomes[&1].state, OutcomeState::Applied);
+        assert!(!r.outcomes.contains_key(&2));
+    }
 }

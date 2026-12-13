@@ -251,8 +251,9 @@ fill a missing album artist; join albums split by inconsistent years.
 
 Classical (built): "Symphony No. 5…: I. Allegro con brio" titles fill WORK, MOVEMENT and
 MOVEMENTNAME when two or more songs on the album share the work (medium confidence, from the
-title tag); the title can then hold only the movement. A composer named by surname alone takes
-the library's one fuller spelling (medium). MusicBrainz lookups ask for recording → work →
+title tag); the title can then hold only the movement. Composers are never guessed from other songs
+in the library (an early "one spelling per composer" check, removed 2026-12-13, took whole
+credit lists from one album for another). MusicBrainz lookups ask for recording → work →
 composer relationships, so a match grounds COMPOSER, COMPOSERSORT and MUSICBRAINZ_WORKID.
 
 ### Genres (built)

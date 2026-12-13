@@ -685,7 +685,6 @@ fn classical_conventions() {
         ),
     ];
     let work = "Symphony No. 5 in C minor, Op. 67";
-    let full = "Ludwig van Beethoven";
     let findings = scan(&albums, &Style::default());
     let expected = key(&[
         (4000, "work", work),
@@ -694,8 +693,6 @@ fn classical_conventions() {
         (4001, "work", work),
         (4001, "movement", "2"),
         (4001, "movementname", "Andante con moto"),
-        (4000, "composer", full),
-        (4001, "composer", full),
     ]);
     assert_eq!(
         proposed(&findings, Confidence::Low),
@@ -703,11 +700,13 @@ fn classical_conventions() {
         "{findings:#?}"
     );
     assert!(findings.iter().all(|f| f.confidence < Confidence::High));
+    // Composers are never guessed from other songs ("Beethoven" stays): they come only from
+    // MusicBrainz's work credits.
+    assert!(!findings.iter().any(|f| f.check == Check::ComposerVariant));
 
-    // Titles by movement; composers left as they are.
+    // Titles by movement.
     let style = Style {
         movement_titles: true,
-        full_composer_names: false,
         ..Style::default()
     };
     let got = proposed(&scan(&albums, &style), Confidence::Low);
@@ -717,7 +716,6 @@ fn classical_conventions() {
     // Off: nothing classical.
     let style = Style {
         classical_works: false,
-        full_composer_names: false,
         ..Style::default()
     };
     assert!(proposed(&scan(&albums, &style), Confidence::Low).is_empty());

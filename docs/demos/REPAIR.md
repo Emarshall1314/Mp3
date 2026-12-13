@@ -138,12 +138,13 @@ Use a **copy** of some music the first time.
 ### Classical
 
 1. Pick a classical album whose titles read "Work: I. Movement" (or tag a copy that way, with
-   the composer as just a surname on some songs and in full on another album). **Scan**: a "Work
-   and movement" finding fills the work, movement number and name; a "Composer spelling"
-   finding gives the full name. A pop song like "Interlude: 1. Night" is left alone.
+   the composer as just a surname). **Scan**: a "Work and movement" finding fills the work,
+   movement number and name; the composer is left alone (no guessing from other albums). A
+   pop song like "Interlude: 1. Night" is left alone.
 2. Style guide: tick **titles hold only the movement**, scan again: titles become "I. Allegro…".
 3. **Look Up on MusicBrainz** on a well-known recording: the match adds the composer and its
-   sort name ("Beethoven, Ludwig van").
+   sort name ("Beethoven, Ludwig van"). This is the only place composers come from, for any
+   kind of music.
 
 ### Genres
 

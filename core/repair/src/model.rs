@@ -148,7 +148,8 @@ pub enum Check {
     SortName,
     /// Classical: work and movement only in the title.
     WorkMovement,
-    /// One composer spelled two ways ("Beethoven" / "Ludwig van Beethoven").
+    /// From an old local check, no longer made (composers come from MusicBrainz); kept so
+    /// saved reports still read.
     ComposerVariant,
 }
 

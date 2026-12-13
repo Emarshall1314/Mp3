@@ -735,8 +735,8 @@ with AI → Repair without AI → Repair with AI.
       [Bonus]" becomes title "Village Green", version "Remastered 2018, Bonus").
 - [x] Classical conventions in the style guide: "Work: I. Movement" titles fill work, movement
       and movement name (only where two songs on the album share the work; never a lone colon
-      title); optional movement-only titles; one spelling per composer ("Beethoven" → the one
-      fuller name in the library, none if two could fit). A MusicBrainz match also brings the
+      title); optional movement-only titles (the "one spelling per composer" check here was removed on
+      2026-12-13, see below). A MusicBrainz match also brings the
       composer, composer sort name and work id from the performed work's relationships. Tests:
       `classical_conventions`, and the composer in `a_clear_match_proposes_sourced_values`.
 - [x] The recorder, `cargo xtask record-fixtures`, and replay tests for whatever it records
@@ -943,6 +943,18 @@ Design: `docs/DISCOVER.md`; demo: `docs/demos/DISCOVER.md`.
 - **Album of the Day**: Listen on Deezer and Another are gone; **Listen on YouTube** (a YouTube
   search for the album; the opener now allows only `https://www.youtube.com/*`) and **Not for
   Me** remain, and wrap rather than run off the screen. Earlier days open on YouTube too.
+
+### Composers only from MusicBrainz (2026-12-13, owner's report: "it might be taking composers from one album and trying to apply them to another incorrectly")
+- The owner was right. The local "Composer spelling" check took any composer tag that ended a
+  longer credit elsewhere in the library as its short form, so "A. Young" on one Eminem song
+  became the whole "Drake, Shawn Carter, … & A. Young" list from another album. The check is
+  removed, along with its style option ("one spelling per composer"). Composers, composer sort
+  names and work ids now come only from a MusicBrainz match (the recording's performed work and
+  that work's composer credits), for every kind of music.
+- Suggestions of the old check still undecided in a saved report are moved to Disapproved
+  when the app starts ("Composers now come only from MusicBrainz"); ones already written stay
+  in the edit history, where Undo can take them back. Test: `saved_composer_guesses_are_set_aside`;
+  `classical_conventions` now checks no composer is guessed.
 
 ### Next
 1. **Owner tests**:
